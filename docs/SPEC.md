@@ -30,7 +30,7 @@ Aucun Go généré. Un module = SQL + ~100 lignes de déclarations.
 | Object storage | SeaweedFS 4.55 (S3), AWS SDK Go v2 |
 | OIDC | `navikt/mock-oauth2-server` 7.0 ; `coreos/go-oidc` v3 + `x/oauth2` |
 | PDF / OCR | Typst 0.15 (CLI), tesseract 5 (CLI, fra+deu+eng) |
-| UI | Svelte 5 (runes) + TypeScript + Vite 8, bits-ui 2 (primitives headless), CSS tokens maison, `unplugin-icons` + Fluent System Icons |
+| UI | Svelte 5 (runes) + TypeScript + Vite 8, bits-ui 2 (primitives headless), tokens maison, `unplugin-icons` (Fluent System Icons, Tabler, Material Symbols, Lucide), polices Inter et Roboto embarquées |
 | Client TS | `openapi-typescript` 7 (types) + `fetch` |
 | Perf | Playwright 1.65 |
 
@@ -311,7 +311,7 @@ type Wrap = { filter?: ({ col: string; op: string; value?: unknown } | { action:
 type Tile = { title: string /* clé de label, à défaut le texte */; view: string; params?: Record<string, string>; wrap?: Wrap;
               form: "number" | "bar" | "line" | "donut" | "progress" | "heatmap" | "table";
               stacked?: boolean; horizontal?: boolean; span?: 1 | 2 | 3 | 4 /* largeur, sur 4 colonnes */; link?: string /* écran ouvert au clic */ }
-type Screen = { id: string; group: string; icon?: string /* nom Fluent */; views: string[]; defaults: Record<string, string>; table?: string;
+type Screen = { id: string; group: string; icon?: string /* nom d'icône de l'app */; views: string[]; defaults: Record<string, string>; table?: string;
                 commands: string[]; wrap?: Wrap; children: Screen[]; link?: Record<string, string>; component?: string; tiles: Tile[] }
 type Meta = { version: string /* empreinte du registry */; tables: Table[]; views: View[]; commands: Command[]; screens: Screen[];
               enums: Record<string, string[]>; functions: string[]; groups: string[] }
@@ -553,7 +553,7 @@ type Screen struct {
 
 ### Design system
 
-Sérieux, dense, plat ; proche de Fluent. Tokens CSS (`ui/src/ds/tokens.css`), thèmes clair et sombre par `data-theme`, look par `data-look` (voir Looks).
+Ce qui suit décrit `dense`, le look par défaut : sérieux, dense, plat ; proche de Fluent. Les autres looks et la règle commune sont sous Looks. Chaque look a un thème clair et un thème sombre.
 
 | Token | Clair | Sombre |
 |---|---|---|
@@ -572,58 +572,83 @@ Sérieux, dense, plat ; proche de Fluent. Tokens CSS (`ui/src/ds/tokens.css`), t
 - Radius : 2 (inputs, cellules), 4 (boutons, popovers), 6 (dialogs) ; bordure 1 px ; ombre seulement sur overlays et drawer
 - Grid : pas de zèbre, filet horizontal, nombres à droite, sélection `selection`, négatif en `negative`, totaux en semibold sous un filet fort
 - Icônes : Fluent System Icons 16 px (20 en nav)
-- Composants (`ui/src/ds/`) : Button, IconButton, Input, NumberInput, DurationInput, TimeInput, DateInput, Checkbox, Select, Combobox, Dialog, Drawer, Tabs, Menu, Tooltip, Toast, Badge, Field, CommandBar, Grid
+- Composants (`ui/src/ds/`) : Button, IconButton, Icon, Input, NumberInput, DurationInput, TimeInput, DateInput, Checkbox, Select, Combobox, Dialog, Drawer, Tabs, Menu, Tooltip, Toast, Badge, Field, CommandBar, Grid
 
 ### Looks
 
-Un look est un jeu complet de valeurs pour les tokens. L'app en a deux, choisis par `data-look` sur `<html>`, indépendamment de `data-theme` (quatre combinaisons).
+Un look = des valeurs et une forme. L'app en a quatre ; le look et le thème (clair, sombre) sont deux préférences indépendantes du poste.
 
-- `dense` (défaut) : celui décrit ci-dessus
-- `glass` : doux, arrondi, chrome translucide ; proche des conventions de macOS
+| Look | Caractère | Row | Police | Icônes |
+|---|---|---|---|---|
+| `dense` (défaut) | sérieux, dense, plat ; décrit ci-dessus | 24 px | pile système | Fluent System Icons |
+| `mac` | conventions d'une app de bureau macOS, portées au web | 24 px | pile système | Tabler |
+| `material` | Material Design 3 : schéma tonal tiré d'une couleur | 52 px | Roboto | Material Symbols |
+| `craft` | sobre, aéré, typographique ; gris neutres et un seul accent | 40 px | Inter | Lucide |
+
+Déclaration : un fichier par look, `ui/src/ds/looks/<look>.ts`, un objet typé (`LookDef`) :
+
+- `tokens` : les valeurs qui ne dépendent pas du thème (tailles, espacements, radius, polices, durées, courbes)
+- `light`, `dark` : les couleurs et les ombres
+- `form` : une forme nommée par partie (table plus bas)
+- `icons` : le jeu d'icônes
 
 Règles :
 
-- Un composant lit des tokens, jamais le look : `[data-look]` n'apparaît que dans `tokens.css`, et toute valeur visuelle d'un composant (couleur, taille, radius, ombre, durée, police) est un token
-- Ce qu'un token ne peut pas dire n'est pas dans le look : la structure des composants et des écrans est la même pour tous les looks
-- Une taille lue par du code (row, row de groupe et header du grid, row d'un graphique) vient du token : `ds/look.svelte.ts` les lit par `getComputedStyle` à chaque changement de look et les expose en état réactif (`sizes`) ; le grid se redispose sans remonter l'écran
-- Matière translucide (`backdrop-filter`) sur le chrome (nav, command bar) et les overlays ; les surfaces de contenu sont opaques. Sous `prefers-reduced-transparency: reduce` les matières sont opaques
-- Texte sur fond plein (bouton, badge, sélection) : contraste ≥ 4.5:1 dans `glass`, clair et sombre
-- Préférence du poste : `localStorage` `look`, comme `theme` ; sélecteur dans le menu utilisateur, sous le thème
-- Aucune police ni icône embarquée par look : `glass` demande la police système du poste, les icônes restent les mêmes
-- Le grid marque ses rows impaires d'une classe, pour tout look (les rows sont virtuelles, `nth-child` changerait au défilement) ; le zèbre est la couleur `row-alt`, transparente en `dense`
+- Le type exige de chaque look la même liste de tokens et une forme permise pour chaque partie : un look incomplet ne compile pas
+- `ds/look.svelte.ts` est le seul à appliquer un look : il pose les tokens en propriétés CSS sur `<html>` et expose le look courant en état réactif (`form`, `size`, `icons`). Changer de look ou de thème ne remonte aucun écran
+- Un composant lit des tokens et des formes, jamais le nom du look. Toute valeur visuelle d'un composant (couleur, taille, radius, ombre, durée, police) est un token
+- Une forme existe quand deux looks diffèrent par l'anatomie d'une partie, pas par ses valeurs. Elle est écrite une fois, dans le composant de sa partie ; le contrat du composant (props, events) est le même pour toutes ses formes
+- Une forme est lue dans `ds/`, `shell/`, `grid/` et les composants génériques de `screen/`. Un écran fait main et un graphique ne lisent aucune forme : ils composent les composants du design system
+- Une taille lue par du code (row, row de groupe et header du grid, row d'un graphique) vient du look courant ; le grid se redispose sans remonter l'écran
+- Tout écran du registry existe dans chaque look sans rien écrire. Un look de plus = un fichier dans `ds/looks/`, une ligne dans la liste des looks, un label ; il choisit parmi les formes existantes
+- Chaque look garde sa densité propre : aucun n'est comprimé pour montrer plus de rows
+- Polices embarquées : Inter et Roboto (variables, `woff2`, `@font-face` dans `ds/fonts.css`) ; le navigateur ne charge que celle du look affiché. `mac` demande la police système du poste : exact sur un Mac, proche ailleurs
+- Icônes : l'UI nomme une icône par un nom de l'app ; `ds/icons/<jeu>.ts` donne à chaque nom l'icône du jeu (`Record<IconName, Icon>` : un jeu incomplet ne compile pas) ; `Icon` rend celle du jeu courant. Jeux à licence libre seulement
+- Mouvement : durées et courbes sont des tokens ; `prefers-reduced-motion: reduce` les annule
+- Texte sur fond plein (bouton, badge, sélection) : contraste ≥ 4.5:1, clair et sombre
+- Préférences du poste : `localStorage` `look` et `theme` ; sélecteurs dans le menu utilisateur
+- Le grid marque ses rows impaires d'une classe, pour tout look (les rows sont virtuelles, `nth-child` changerait au défilement) ; le zèbre est la couleur `row-alt`, transparente quand le look n'en a pas
+- `ui/dev/check-ds` (dans le build) refuse : une valeur visuelle écrite dans un composant, un `var(--x)` qui n'est pas un token, le nom d'un look hors de `ds/looks/`
 - Restent écrites dans les composants les valeurs de mise en page, les mêmes pour tout look : largeurs de formulaire et de dialog, gabarit de colonnes de la saisie, zones de clic, seuils des media queries, géométrie interne des graphiques
 
-Valeurs de `glass` :
+Formes :
 
-| Token | Clair | Sombre |
-|---|---|---|
-| bg-app / surface / surface-subtle | #ECECEC / #FFFFFF / #F6F6F6 | #1E1E1E / #282828 / #303030 |
-| chrome (nav, command bar) | rgb(246 246 246 / 0.72) | rgb(40 40 40 / 0.70) |
-| overlay | rgb(252 252 252 / 0.85) | rgb(44 44 44 / 0.85) |
-| header | #F6F6F6 | #2E2E2E |
-| border / border-strong | rgb(0 0 0 / 0.10) / rgb(0 0 0 / 0.22) | rgb(255 255 255 / 0.12) / rgb(255 255 255 / 0.26) |
-| text / text-muted | #1D1D1F / #6E6E73 | #F5F5F7 / #98989D |
-| accent (texte, traits) | #0068D1 | #409CFF |
-| accent-fill / hover / pressed | #0071E3 / #0068D1 / #0062C4 | #0071E3 / #0068D1 / #0062C4 |
-| accent-subtle / selection | #E5F1FF / #EAF3FF | #0A2F57 / #0A2240 |
-| positive / warning / negative | #1F7A35 / #B25000 / #D70015 | #30D158 / #FF9F0A / #FF453A |
-| row-alt | #F5F5F7 | #242424 |
+| Partie | Formes | dense | mac | material | craft |
+|---|---|---|---|---|---|
+| `nav` | `sidebar` : barre latérale à deux niveaux · `rail` : rail du premier niveau (icône, label, indicateur), second niveau en onglets au-dessus du contenu | sidebar | sidebar | rail | sidebar |
+| `primary` (créer) | `bar` : dans la barre de commands · `header` : dans l'en-tête de l'écran, avec son raccourci · `fab` : bouton flottant étendu | bar | bar | fab | header |
+| `actions` (commands sur la sélection) | `bar` : dans la barre de commands · `contextual` : une barre prend la place de l'en-tête de la liste tant qu'il y a une sélection · `floating` : barre flottante en bas, avec raccourcis | bar | bar | contextual | floating |
+| `search` | `none` · `field` : champ dans la barre du haut · `icon` | none | field | field | icon |
+| `filters` | `fields` : barre de params et ligne de filtre · `chips` : puces de filtre · `sentence` : phrase lisible, valeurs en pastilles | fields | fields | chips | sentence |
+| `list` | `scroll` : défilement virtuel · `pages` · `sections` | scroll | scroll | pages | sections |
+| `selection` | `check` : colonne de cases, fond teinté · `fill` : fond d'accent plein, rows contiguës fusionnées, sans case · `lead` : marque en tête de row, remplacée par la case au survol et à la sélection | check | fill | check | lead |
+| `detail` | `drawer` : par-dessus le contenu · `inspector` : colonne à côté du contenu | drawer | inspector | drawer | drawer |
+| `labels` (formulaire) | `left` · `right` : alignés à droite contre le champ · `stacked` · `properties` : liste de propriétés, valeur éditable au clic | left | right | stacked | properties |
+| `field` | `box` : cadre · `floating` : contour et label flottant · `bare` : sans cadre au repos | box | box | floating | bare |
+| `boolean` (champ d'un formulaire) | `check` · `switch` | check | check | switch | switch |
+| `press` | `none` · `ripple` | none | none | ripple | none |
+| `menu` | `list` · `searchable` : recherche intégrée | list | list | list | searchable |
+| `dialog` | `dialog` · `alert` : icône, texte centré | dialog | alert | dialog | dialog |
+| `feedback` (refus, confirmation) | `toast` · `alert` : feuille modale · `snackbar` · `inline` : encart dans la région d'où la command est partie (liste ou détail) | toast | alert | snackbar | inline |
+| `tabs` | `underline` · `segmented` | underline | segmented | underline | underline |
+| `tiles` (dashboard) | `cards` · `sections` : sections séparées par des filets, sans carte | cards | cards | cards | sections |
 
-Les valeurs d'accent, de sélection et de `positive` sont celles qui tiennent le contraste, mesuré. Écarts restants dans `glass` : texte sur fond de survol (4.1 à 4.3 ; 3.4 pour `negative` en sombre), `text-muted` sur `bg-app` en clair (4.3), `negative` sur `surface` en sombre (4.3). `dense`, validé tel quel, a quatre écarts du même ordre (`warning` sur `header` en clair ; `negative` en sombre).
-
-- Police : `-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif`
-- Tailles : 11 caption, 13 grid, 13 corps, 15 titre de section, 20 titre de page
-- Densité : row 28 px, header de grid 30, row de groupe 30, contrôle 30, command bar 52, onglet 30, item de nav 30 (en retrait de 8, arrondi), params 44, barre d'état 26
-- Radius : 6 (inputs), 7 (boutons), 10 (popovers, tuiles), 12 (dialogs)
-- Matière : `blur(30px) saturate(180%)` ; ombres larges et diffuses ; focus = anneau de 3 px en accent à 50 %
-- Grid : zèbre léger, sans filet horizontal
+- `primary` : la création de la Table de l'écran ; un écran sans Table n'a pas d'action principale
+- `pages` : la liste montre une page ; pied : plage, taille de page (25, 50, 100 ; préférence du poste), précédent / suivant. Flèche bas sur la dernière row = page suivante. Une row de groupe compte comme une ligne de la page. Totaux et sélection portent sur l'ensemble, comme en `scroll`
+- `sections` : défilement virtuel ; une liste dont l'état ne dit rien du group s'ouvre groupée par sa première colonne de date, groupes ouverts, rows de groupe dessinées en titres de section. Le wrap par défaut de l'écran et un choix de l'utilisateur, « aucun » compris, l'emportent
+- `lead` : la marque porte les initiales du premier `ref` vers `user` de la row, à défaut de sa valeur d'affichage
+- La case de sélection du grid reste une case dans tout look ; `boolean` ne concerne que les champs
+- Palette (Ctrl+K / Cmd+K, dans tout look) : écrans permis et commands de l'écran courant, depuis le registry. `search` dit seulement ce qui l'ouvre à l'écran : rien, un champ, une icône
 
 ### Shell
 
-- Rail de navigation à gauche (240 px, repliable à 48) : groupes Temps, Facturation, Analyse, Données de base, Système ; écrans filtrés par capability
-- Command bar (40 px) : titre, commands de l'écran, à droite le menu utilisateur (langue, thème, look, déconnexion)
-- Contenu : barre de params et filtres (36 px), grid, totaux collants, barre d'état (24 px : rows, sélection, état du live)
-- Drawer de détail à droite (420 px, redimensionnable) : formulaire, onglets enfants, historique
+Les parties sont les mêmes dans tout look ; leur forme vient du look. Dimensions données pour `dense`.
+
+- Navigation : groupes Temps, Facturation, Analyse, Données de base, Système ; écrans filtrés par capability. En `sidebar` : à gauche, 240 px, repliable à 48
+- Barre du haut (40 px) : titre, commands de l'écran, recherche, à droite le menu utilisateur (langue, thème, look, déconnexion)
+- Contenu : params et filtres (36 px), liste, totaux collants, barre d'état (24 px : rows, sélection, état du live ; en `pages`, le pied de pagination)
+- Détail à droite (420 px, redimensionnable) : formulaire, onglets enfants, historique
+- Palette : Ctrl+K / Cmd+K
 - Routage : `/#/<screen>` ; état d'un écran (params, wrap) dans l'URL
 
 ### Écran générique

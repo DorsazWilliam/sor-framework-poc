@@ -275,18 +275,20 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Aucun cache côté serveur : la vérité reste unique
 - 2e ordre, trouvé en construisant : le hub du live laissait tomber une clé quand un stream prenait du retard, sans le dire. Avec un cache qui croit ses entrées fraîches, c'est une donnée fausse affichée. Règle : un stream qui manque une clé est fermé, le client se reconnecte et revalide tout
 
-## Second look (demandé après la livraison)
+## Looks (demandé après la livraison)
 
-### D44. Look = un jeu de tokens, second axe à côté du thème
+### D44. Look = valeurs + forme, un objet typé par look
 
 - Constat : les couleurs passaient déjà par des tokens, mais ~120 valeurs visuelles étaient écrites dans les composants, et la hauteur de row du grid existait deux fois (token CSS et constante du code)
-- Décision : un look est un jeu complet de valeurs de tokens, choisi par `data-look`, indépendant de `data-theme`. Un composant lit des tokens, jamais le look. Les tailles lues par du code viennent des tokens
-- 1er ordre : toute valeur visuelle d'un composant devient un token ; le look `dense`, validé, garde ses valeurs et son rendu
-- 2e ordre : un troisième look, ou la charte d'un client, coûte un bloc dans `tokens.css` et aucun composant
-- Écarté : des composants qui se ramifient par look (sheets au lieu de dialogs, autre structure de toolbar) : deux UI à maintenir. Embarquer la police ou les icônes d'une plateforme : licence
-- Limite : `glass` demande la police système ; son rendu dépend du poste
-- Construit : 133 valeurs visuelles écrites dans les composants avant, 49 après (mise en page, identique pour tout look) ; `dense` identique au pixel sur les écrans comparés ; `[data-look]` dans `tokens.css` seulement
-- Ce que la règle « un look ne change pas la structure » coûte : le chrome est translucide mais rien ne défile dessous, donc la matière se voit sur les overlays et presque pas sur la nav et la command bar. Faire passer le contenu sous le chrome est une structure, pas un token : non fait
+- Décision : un look est un objet typé, un fichier : les valeurs des tokens (clair, sombre), une forme nommée par partie, un jeu d'icônes. Un composant lit des tokens et des formes, jamais le nom du look. Quatre looks : `dense`, `mac`, `material`, `craft`
+- Pourquoi la forme : ce qui distingue un style est l'anatomie de ses parties (rail ou sidebar, label flottant, snackbar, pagination), pas ses couleurs. Un look fait de valeurs seules donne la même app recolorée
+- Pourquoi un objet typé plutôt que des blocs CSS par attribut : le compilateur exige de chaque look tous les tokens et une forme permise par partie ; les formes et les tailles lues par du code n'ont pas à être relues depuis le CSS
+- 1er ordre : toute valeur visuelle d'un composant est un token ; chaque partie dont l'anatomie diffère a ses formes, écrites une fois dans son composant ; `dense`, validé, garde ses valeurs et son rendu
+- 2e ordre : un écran généré depuis le registry existe dans tous les looks sans rien écrire ; un écran fait main ne compose que les composants du design system, donc suit aussi. Un look de plus, ou la charte d'un client = un fichier
+- 2e ordre : ce qu'un look demandait et qui vaut pour tous devient une feature de l'app : palette Ctrl+K, action principale d'un écran, pagination comme forme de liste
+- Chaque look garde sa densité (24 à 52 px par row) : comprimer un look pour montrer plus de rows lui retire son caractère ; qui veut du dense choisit `dense`
+- Polices et icônes : un look embarque les siennes quand leur licence le permet (Inter, Roboto ; Fluent, Tabler, Material Symbols, Lucide). La police et les icônes système d'une plateforme ne s'embarquent pas : `mac` demande la police du poste, exact sur un Mac, proche ailleurs
+- Écarté : un look « liquid glass » (un navigateur donne un flou, pas une réfraction ; un grid de données blanc ne donne rien à voir au verre) ; un composant qui se ramifie sur le nom du look ; du code par look dans un écran
 - Trouvé en construisant, non corrigé : après un clic sur une row, le focus est sur l'élément de la row ; quand elle sort de la fenêtre virtuelle il tombe sur `body` et le clavier ne pilote plus le grid. Le smoke test lit le mois courant, vide dès que le mois change après le seed
 
 ### D39. Registres du kernel
