@@ -314,6 +314,7 @@
 
 <style>
   .entry {
+    --ind-col: 22px; /* the line status column, also the indent of day heads and totals */
     display: flex;
     flex-direction: column;
     flex: 1;
@@ -469,20 +470,30 @@
     flex: 1;
     min-width: 0;
   }
+  /* One column template for the header and every line (rows are subgrids): a column is at least as wide as its
+     header label (minmax(min-content, w): w when the label is narrower), so no label is cut at any width; folder,
+     task and description share the rest. */
   .lines {
-    --cols: 22px 56px 56px 48px minmax(150px, 300px) minmax(110px, 180px) 56px minmax(110px, 1fr) 56px 84px;
+    display: grid;
+    grid-template-columns:
+      var(--ind-col) minmax(min-content, 56px) minmax(min-content, 56px) minmax(min-content, 48px) minmax(150px, 300px)
+      minmax(110px, 180px) minmax(min-content, 56px) minmax(110px, 1fr) minmax(min-content, 56px) minmax(min-content, 84px);
+    align-content: start;
     flex: 1;
     overflow: auto;
     background: var(--surface);
     font-size: var(--fs-grid);
     font-variant-numeric: tabular-nums;
   }
+  .lines > :global(*) {
+    grid-column: 1 / -1;
+  }
   .head {
     position: sticky;
     top: 0;
     z-index: 2;
     display: grid;
-    grid-template-columns: var(--cols);
+    grid-template-columns: subgrid;
     height: var(--h-grid-header);
     border-bottom: var(--bw) solid var(--border-strong);
     background: var(--header);
@@ -503,7 +514,7 @@
     align-items: center;
     gap: var(--s-5);
     height: var(--h-group);
-    padding: 0 var(--s-4) 0 calc(22px + var(--s-4));
+    padding: 0 var(--s-4) 0 calc(var(--ind-col) + var(--s-4));
     border-bottom: var(--bw) solid var(--border);
     background: var(--bg-app);
   }
@@ -535,7 +546,7 @@
     align-items: center;
     gap: var(--s-7);
     height: var(--h-group);
-    padding: 0 var(--s-5) 0 calc(22px + var(--s-4));
+    padding: 0 var(--s-5) 0 calc(var(--ind-col) + var(--s-4));
     border-top: var(--bw) solid var(--border-strong);
     background: var(--surface);
     font-variant-numeric: tabular-nums;

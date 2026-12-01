@@ -115,7 +115,7 @@
 <style>
   .line {
     display: grid;
-    grid-template-columns: var(--cols);
+    grid-template-columns: subgrid;
     height: var(--h-control);
     border-bottom: var(--bw) solid var(--border);
     outline: none;
@@ -232,7 +232,7 @@
     align-items: center;
     gap: var(--s-3);
     height: var(--h-compact);
-    padding-left: calc(22px + var(--s-4));
+    padding-left: calc(var(--ind-col) + var(--s-4));
     border-bottom: var(--bw) solid var(--border);
     background: var(--negative-subtle);
     color: var(--negative);
