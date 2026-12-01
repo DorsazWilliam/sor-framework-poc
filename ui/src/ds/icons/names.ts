@@ -1,0 +1,24 @@
+import type { Icon } from "../types";
+
+// The app's icon names (SPEC §20 Looks). A screen names its icon in its declaration (SPEC §13 Screen.icon); `screen` is
+// the icon of a screen that names none. Each icon set gives every name an icon.
+export type ScreenIconName =
+  | "screen" | "calendar-edit" | "text-bullet-list-ltr" | "task-list-square-ltr" | "lock-closed" | "document-text" | "scales"
+  | "data-trending" | "building" | "briefcase" | "folder" | "tag" | "money" | "person" | "people-team" | "calendar-clock"
+  | "money-calculator" | "calendar-star" | "weather-moon" | "person-money" | "building-bank" | "arrow-sync" | "board";
+
+export type IconName =
+  | ScreenIconName
+  // shell
+  | "nav-toggle" | "nav-open" | "nav-closed" | "live" | "user" | "sign-out"
+  // controls
+  | "checked" | "indeterminate" | "dropdown" | "calendar" | "previous" | "next" | "close" | "more" | "selected"
+  | "error" | "success" | "info"
+  // grid
+  | "sort-up" | "sort-down" | "group-open" | "group-closed" | "attachment"
+  // commands, by kind, and screen actions
+  | "create" | "update" | "delete" | "run" | "custom" | "duplicate" | "details" | "upload" | "bookmark" | "clear-filters"
+  // states
+  | "saved" | "locked" | "day-locked" | "holiday" | "to-validate" | "validated" | "invoiced";
+
+export type IconSet = Record<IconName, Icon>;

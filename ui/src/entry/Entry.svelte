@@ -12,13 +12,7 @@
   import History from "../screen/History.svelte";
   import EntryLine from "./EntryLine.svelte";
   import { Entry, Line, addDays, forgetAllowed } from "./store.svelte";
-  import Prev from "~icons/fluent/chevron-left-16-regular";
-  import Next from "~icons/fluent/chevron-right-16-regular";
-  import Copy from "~icons/fluent/copy-16-regular";
-  import Delete from "~icons/fluent/delete-16-regular";
-  import Panel from "~icons/fluent/panel-right-16-regular";
-  import Locked from "~icons/fluent/lock-closed-12-regular";
-  import Holiday from "~icons/fluent/star-12-regular";
+  import Icon from "../ds/Icon.svelte";
   import { reads, watch } from "../app/cache.svelte";
   import { lookup } from "../app/lookups.svelte";
   import { colLabel, command, screenLabel, session, table, view } from "../app/session.svelte";
@@ -199,21 +193,21 @@
 
 <section class="entry" data-screen={screen.id} data-ready={store.ready || undefined} data-fresh={(store.ready && !reads.pending) || undefined}>
   <CommandBar title={screenLabel(screen)}>
-    <Button variant="subtle" icon={Copy} title="{t('ui.entry.duplicate')} (Ctrl+D)" disabled={!current || !evaluate(command("activity.create")!, []).enabled} onclick={() => current && duplicate(current)}>
+    <Button variant="subtle" icon="duplicate" title="{t('ui.entry.duplicate')} (Ctrl+D)" disabled={!current || !evaluate(command("activity.create")!, []).enabled} onclick={() => current && duplicate(current)}>
       {t("ui.entry.duplicate")}
     </Button>
-    <Button variant="subtle" icon={Delete} title="{t('ui.delete')} (Ctrl+Del)" disabled={!canDelete} onclick={() => current && remove(current, "start_tod")}>
+    <Button variant="subtle" icon="delete" title="{t('ui.delete')} (Ctrl+Del)" disabled={!canDelete} onclick={() => current && remove(current, "start_tod")}>
       {t("ui.delete")}
     </Button>
-    <Button variant="subtle" icon={Panel} title="{t('ui.entry.details')} (F4)" aria-pressed={drawer} onclick={() => (drawer = !drawer)}>
+    <Button variant="subtle" icon="details" title="{t('ui.entry.details')} (F4)" aria-pressed={drawer} onclick={() => (drawer = !drawer)}>
       {t("ui.entry.details")}
     </Button>
     {#snippet end()}<UserMenu />{/snippet}
   </CommandBar>
 
   <div class="bar">
-    <IconButton icon={Prev} label={t("ui.entry.prev_week")} onclick={() => go(addDays(store.day, -7))} />
-    <IconButton icon={Next} label={t("ui.entry.next_week")} onclick={() => go(addDays(store.day, 7))} />
+    <IconButton icon="previous" label={t("ui.entry.prev_week")} onclick={() => go(addDays(store.day, -7))} />
+    <IconButton icon="next" label={t("ui.entry.next_week")} onclick={() => go(addDays(store.day, 7))} />
     <Button onclick={() => go(today)}>{t("ui.entry.today")}</Button>
     <span class="week">{t("ui.entry.week_n", { n: isoWeek(store.monday) })}<span class="muted">&ensp;{dm(store.week[0])} – {fmtDate(store.week[6])}</span></span>
     {#if users.length > 1}
@@ -246,8 +240,8 @@
       >
         <span class="dname">
           <span>{dayName(d, "short")} {dm(d)}</span>
-          {#if r?.holiday}<span class="mark" title={String(r.holiday)}><Holiday /></span>{/if}
-          {#if r?.locked}<span class="mark" title={t("ui.entry.locked")}><Locked /></span>{/if}
+          {#if r?.holiday}<span class="mark" title={String(r.holiday)}><Icon name="holiday" /></span>{/if}
+          {#if r?.locked}<span class="mark" title={t("ui.entry.locked")}><Icon name="day-locked" /></span>{/if}
         </span>
         <span class="dsum"><b>{fmtDuration(done)}</b> / {fmtDuration(due)}</span>
         <span class="meter"><span class:full={due > 0 && done >= due} style:width="{due ? Math.min(100, (100 * done) / due) : 0}%"></span></span>
@@ -275,7 +269,7 @@
             <div class="dayhead" class:today={g.date === today} data-date={g.date}>
               <span class="dlabel">{dayName(g.date, "long")} {dm(g.date)}</span>
               {#if g.day?.holiday}<span class="muted">{g.day.holiday}</span>{/if}
-              {#if g.day?.locked}<span class="muted lock"><Locked />{t("ui.entry.locked")}</span>{/if}
+              {#if g.day?.locked}<span class="muted lock"><Icon name="day-locked" />{t("ui.entry.locked")}</span>{/if}
               <span class="dtotal"><b>{hm(g.day, "done_min")}</b> / {hm(g.day, "due_min")}</span>
             </div>
           {/if}

@@ -84,7 +84,6 @@
     border-radius: var(--r-button);
     background: var(--bg-overlay);
     box-shadow: var(--shadow-overlay);
-    backdrop-filter: var(--material);
     font-size: var(--fs-caption);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;

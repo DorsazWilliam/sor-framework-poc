@@ -1,7 +1,7 @@
 import { SvelteMap } from "svelte/reactivity";
 import type { Agg, Filter, Row, Sort } from "../api/contract";
 import { load, read, type Read } from "../app/cache.svelte";
-import { sizes } from "../ds/look.svelte";
+import { look } from "../ds/look.svelte";
 
 export const PAGE = 200;
 const BULK = 5000;
@@ -113,7 +113,7 @@ export class Source {
 
   // Grouped layout: first entry index and first pixel of each group block.
   #layout = $derived.by(() => {
-    const { row, group } = sizes;
+    const { row, group } = look.size;
     const idx: number[] = [];
     const px: number[] = [];
     let i = 0;
@@ -133,7 +133,7 @@ export class Source {
   }
 
   get height() {
-    return this.grouped ? this.#layout.height : this.length * sizes.row;
+    return this.grouped ? this.#layout.height : this.length * look.size.row;
   }
 
   #block(i: number) {
@@ -165,18 +165,18 @@ export class Source {
   }
 
   top(i: number) {
-    if (!this.grouped) return i * sizes.row;
+    if (!this.grouped) return i * look.size.row;
     const b = this.#block(i);
     const local = i - this.#layout.idx[b];
-    return this.#layout.px[b] + (local === 0 ? 0 : sizes.group + (local - 1) * sizes.row);
+    return this.#layout.px[b] + (local === 0 ? 0 : look.size.group + (local - 1) * look.size.row);
   }
 
   heightOf(i: number) {
-    return this.grouped && this.entry(i)?.kind === "group" ? sizes.group : sizes.row;
+    return this.grouped && this.entry(i)?.kind === "group" ? look.size.group : look.size.row;
   }
 
   indexAt(y: number) {
-    if (!this.grouped) return Math.max(0, Math.min(this.length - 1, Math.floor(y / sizes.row)));
+    if (!this.grouped) return Math.max(0, Math.min(this.length - 1, Math.floor(y / look.size.row)));
     const { idx, px } = this.#layout;
     if (!idx.length) return 0;
     let lo = 0;
@@ -188,7 +188,7 @@ export class Source {
     }
     const local = y - px[lo];
     const n = this.open.get(keyOf(this.q, this.groups[lo]))?.count ?? 0;
-    const { row, group } = sizes;
+    const { row, group } = look.size;
     return idx[lo] + (local < group ? 0 : Math.min(n, 1 + Math.floor((local - group) / row)));
   }
 

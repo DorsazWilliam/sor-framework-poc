@@ -2,13 +2,14 @@ import type { Command, Lang, Me, Meta, Screen, Table, View } from "../api/contra
 import { api } from "../api/client";
 import { begin, clear, remember, restore, type Boot } from "./cache.svelte";
 import { has, i18n, setLabels, setLang, t } from "../labels/i18n.svelte";
-import { applyLook, looks, type Look } from "../ds/look.svelte";
+import { applyLook, look } from "../ds/look.svelte";
+import { lookNames, type Look } from "../ds/looks";
+import type { Theme } from "../ds/lookdef";
+import type { IconName } from "../ds/icons/names";
 
 export const session = $state({
   me: null as unknown as Me,
   meta: null as unknown as Meta,
-  theme: "light" as "light" | "dark",
-  look: "dense" as Look,
   status: { rows: 0, selected: 0 },
 });
 
@@ -24,6 +25,9 @@ export const screenView = (s: Screen) => view(s.views[0])!;
 export function screenLabel(s: Screen) {
   return s.table && !has(`s.${s.id}`) ? t(`t.${s.table}`) : t(`s.${s.id}`);
 }
+
+// A screen's icon: the app icon it names, else the icon of a screen.
+export const screenIcon = (s: Screen): IconName => (s.icon && s.icon in look.icons ? (s.icon as IconName) : "screen");
 
 export function colLabel(name: string, tbl?: string) {
   if (tbl && has(`c.${tbl}.${name}`)) return t(`c.${tbl}.${name}`);
@@ -45,16 +49,15 @@ export const store = (k: string, v: string) => {
   }
 };
 
-export function setTheme(theme: "light" | "dark") {
-  session.theme = theme;
-  document.documentElement.dataset.theme = theme;
+// Look and theme are preferences of the workstation (SPEC §20 Looks).
+export function setTheme(theme: Theme) {
+  applyLook(look.name, theme);
   store("theme", theme);
 }
 
-export function setLook(look: Look) {
-  session.look = look;
-  applyLook(look);
-  store("look", look);
+export function setLook(name: Look) {
+  applyLook(name, look.theme);
+  store("look", name);
 }
 
 export async function changeLang(lang: Lang) {
@@ -77,9 +80,11 @@ function start(b: Boot) {
 // From the tab's cache at once when it holds a boot, then read again: another identity or registry starts over.
 export async function boot() {
   const theme = stored("theme");
-  setTheme(theme === "dark" || theme === "light" ? theme : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-  const look = stored("look") as Look | null;
-  setLook(look && looks.includes(look) ? look : "dense");
+  const name = stored("look") as Look | null;
+  applyLook(
+    name && lookNames.includes(name) ? name : lookNames[0],
+    theme === "dark" || theme === "light" ? theme : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+  );
   const kept = restore();
   if (kept) {
     start(kept);

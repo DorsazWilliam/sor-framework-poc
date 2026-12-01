@@ -82,7 +82,7 @@ svg {
   font-weight: var(--fw-semibold);
   white-space: nowrap;
   cursor: pointer;
-  transition: background var(--dur), border-color var(--dur);
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
 .btn:hover {
   background: var(--hover);
@@ -289,7 +289,6 @@ textarea.input {
   border-radius: var(--r-panel);
   background: var(--bg-overlay);
   box-shadow: var(--shadow-overlay);
-  backdrop-filter: var(--material);
 }
 .option,
 .menu-item {
@@ -349,7 +348,6 @@ textarea.input {
   border-radius: var(--r-panel);
   background: var(--bg-overlay);
   box-shadow: var(--shadow-overlay);
-  backdrop-filter: var(--material);
   font-size: var(--fs-body);
 }
 .tip-anchor {
@@ -422,7 +420,6 @@ textarea.input {
   border-radius: var(--r-dialog);
   background: var(--bg-overlay);
   box-shadow: var(--shadow-overlay);
-  backdrop-filter: var(--material);
   outline: none;
 }
 .dialog-title {
@@ -563,7 +560,6 @@ textarea.input {
   padding: 0 var(--s-4) 0 var(--s-6);
   border-bottom: var(--bw) solid var(--border);
   background: var(--chrome-bar);
-  backdrop-filter: var(--material);
 }
 .commandbar h1 {
   flex: none;
@@ -632,7 +628,6 @@ textarea.input {
   border-radius: var(--r-panel);
   background: var(--bg-overlay);
   box-shadow: var(--shadow-overlay);
-  backdrop-filter: var(--material);
 }
 .toast[data-kind="error"] > svg:first-child {
   color: var(--negative);
@@ -708,5 +703,5 @@ textarea.input {
 .progress > div {
   height: 100%;
   background: var(--accent);
-  transition: width var(--dur);
+  transition: width var(--dur) var(--ease);
 }

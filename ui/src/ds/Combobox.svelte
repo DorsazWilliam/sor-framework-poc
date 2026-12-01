@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Combobox } from "bits-ui";
-  import Chevron from "~icons/fluent/chevron-down-16-regular";
+  import Icon from "./Icon.svelte";
   import type { Item } from "./types";
   import { t } from "../labels/i18n.svelte";
 
@@ -76,7 +76,7 @@
       }}
       onfocus={(e) => e.currentTarget.select()}
     />
-    <Combobox.Trigger class="field-btn" tabindex={-1}><Chevron /></Combobox.Trigger>
+    <Combobox.Trigger class="field-btn" tabindex={-1}><Icon name="dropdown" /></Combobox.Trigger>
   </div>
   <Combobox.Portal>
     <Combobox.Content class="popover" sideOffset={4}>

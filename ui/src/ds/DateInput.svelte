@@ -1,9 +1,7 @@
 <script lang="ts">
   import { DatePicker } from "bits-ui";
   import { parseDate } from "@internationalized/date";
-  import CalendarIcon from "~icons/fluent/calendar-16-regular";
-  import Prev from "~icons/fluent/chevron-left-16-regular";
-  import Next from "~icons/fluent/chevron-right-16-regular";
+  import Icon from "./Icon.svelte";
   import { i18n } from "../labels/i18n.svelte";
 
   let { value = $bindable(), id }: { value?: string | null; id?: string } = $props();
@@ -24,7 +22,7 @@
           <DatePicker.Segment {part} class="date-seg">{v}</DatePicker.Segment>
         {/each}
       </span>
-      <DatePicker.Trigger class="field-btn"><CalendarIcon /></DatePicker.Trigger>
+      <DatePicker.Trigger class="field-btn"><Icon name="calendar" /></DatePicker.Trigger>
     {/snippet}
   </DatePicker.Input>
   <DatePicker.Portal>
@@ -32,9 +30,9 @@
       <DatePicker.Calendar class="calendar">
         {#snippet children({ months, weekdays })}
           <DatePicker.Header class="cal-header">
-            <DatePicker.PrevButton class="field-btn"><Prev /></DatePicker.PrevButton>
+            <DatePicker.PrevButton class="field-btn"><Icon name="previous" /></DatePicker.PrevButton>
             <DatePicker.Heading />
-            <DatePicker.NextButton class="field-btn"><Next /></DatePicker.NextButton>
+            <DatePicker.NextButton class="field-btn"><Icon name="next" /></DatePicker.NextButton>
           </DatePicker.Header>
           {#each months as month (month.value.toString())}
             <DatePicker.Grid class="cal-grid">

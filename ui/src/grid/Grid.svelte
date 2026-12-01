@@ -5,16 +5,10 @@
   import GridFilter from "./GridFilter.svelte";
   import Badge from "../ds/Badge.svelte";
   import Tooltip from "../ds/Tooltip.svelte";
-  import Up from "~icons/fluent/arrow-sort-up-16-regular";
-  import Down from "~icons/fluent/arrow-sort-down-16-regular";
-  import Open from "~icons/fluent/chevron-down-16-regular";
-  import Closed from "~icons/fluent/chevron-right-16-regular";
-  import Check from "~icons/fluent/checkmark-12-regular";
-  import Dash from "~icons/fluent/subtract-12-regular";
-  import Attach from "~icons/fluent/attach-16-regular";
+  import Icon from "../ds/Icon.svelte";
   import { defaultWidth, display, isNumeric } from "../app/display";
   import { fmtNumber } from "../ds/format";
-  import { sizes } from "../ds/look.svelte";
+  import { look } from "../ds/look.svelte";
   import { t } from "../labels/i18n.svelte";
 
   let {
@@ -52,9 +46,9 @@
   let anchor = -1;
 
   const w = (c: Col) => widths[c.name] ?? defaultWidth(c);
-  const total = $derived(columns.reduce((s, c) => s + w(c), sizes.check));
+  const total = $derived(columns.reduce((s, c) => s + w(c), look.size.check));
   // Rows show between the two header rows and the total row.
-  const bodyH = $derived(Math.max(0, height - 2 * sizes.head - sizes.group));
+  const bodyH = $derived(Math.max(0, height - 2 * look.size.head - look.size.group));
   const first = $derived(source.indexAt(scrollTop));
   const last = $derived(source.indexAt(scrollTop + bodyH));
   const visible = $derived.by(() => {
@@ -85,7 +79,7 @@
     const i = columns.findIndex((c) => aggKey(c));
     return i < 0 ? columns.length : i;
   });
-  const leadWidth = $derived(columns.slice(0, lead).reduce((s, c) => s + w(c), sizes.check));
+  const leadWidth = $derived(columns.slice(0, lead).reduce((s, c) => s + w(c), look.size.check));
 
   const idOf = (r: Row) => r.id as number | undefined;
   const allSelected = $derived(selection.size > 0 && selection.size >= (source.totals?.count as number));
@@ -125,7 +119,7 @@
     if (!viewport) return;
     const y = source.top(i);
     if (y < scrollTop) viewport.scrollTop = y;
-    else if (y + sizes.row > scrollTop + bodyH) viewport.scrollTop = y + sizes.row - bodyH;
+    else if (y + look.size.row > scrollTop + bodyH) viewport.scrollTop = y + look.size.row - bodyH;
   }
 
   function move(i: number, e: KeyboardEvent) {
@@ -138,7 +132,7 @@
   function keydown(e: KeyboardEvent) {
     const target = e.target as HTMLElement;
     if (target.closest(".grid-head") || target.closest("input, textarea, [contenteditable]")) return;
-    const page = Math.max(1, Math.floor(bodyH / sizes.row) - 1);
+    const page = Math.max(1, Math.floor(bodyH / look.size.row) - 1);
     const cur = source.entry(active);
     const keys: Record<string, () => void> = {
       ArrowDown: () => move(active + 1, e),
@@ -192,9 +186,9 @@
 
 {#snippet value(c: Col, v: unknown)}
   {#if c.type === "bool"}
-    {#if v}<Check />{/if}
+    {#if v}<Icon name="checked" />{/if}
   {:else if c.ref === "file"}
-    {#if v != null}<Attach />{/if}
+    {#if v != null}<Icon name="attachment" />{/if}
   {:else}
     {display(c, v)}
   {/if}
@@ -228,7 +222,7 @@
       <div class="hrow" role="row">
         <div class="cell check" role="columnheader">
           <button class="checkbox" tabindex="-1" aria-label={t("ui.select_all")} data-state={allSelected ? "checked" : selection.size ? "indeterminate" : "unchecked"} onclick={selectAll}>
-            {#if allSelected}<Check />{:else if selection.size}<Dash />{/if}
+            {#if allSelected}<Icon name="checked" />{:else if selection.size}<Icon name="indeterminate" />{/if}
           </button>
         </div>
         {#each columns as c (c.name)}
@@ -237,7 +231,7 @@
             <button class="hbtn" class:num={isNumeric(c)} title={c.description ?? label(c)} onclick={(e) => sortBy(c, e)}>
               <span>{label(c)}</span>
               {#if s >= 0}
-                {#if sort[s].dir === "asc"}<Up />{:else}<Down />{/if}
+                <Icon name={sort[s].dir === "asc" ? "sort-up" : "sort-down"} />
                 {#if sort.length > 1}<sup>{s + 1}</sup>{/if}
               {/if}
             </button>
@@ -274,7 +268,7 @@
             }}
           >
             <div class="cell lead" style:width="{leadWidth}px">
-              {#if e.open}<Open />{:else}<Closed />{/if}
+              <Icon name={e.open ? "group-open" : "group-closed"} />
               <span>{source.q.group.map((g) => display(columns.find((c) => c.name === g) ?? { name: g, type: "text", format: "", nullable: true }, e.row[g]) || "—").join(" · ")}</span>
               <Badge>{fmtNumber(e.count)}</Badge>
             </div>
@@ -299,9 +293,9 @@
             onclick={(ev) => clickRow(i, ev)}
             ondblclick={() => onopen?.(e.row)}
           >
-            <div class="cell check" style:padding-left="{e.depth * 12}px">
+            <div class="cell check" style:padding-left="calc({e.depth} * var(--s-5))">
               <button class="checkbox" tabindex="-1" aria-label={t("ui.select")} data-state={sel ? "checked" : "unchecked"} onclick={(ev) => { ev.stopPropagation(); select(i, "toggle"); }}>
-                {#if sel}<Check />{/if}
+                {#if sel}<Icon name="checked" />{/if}
               </button>
             </div>
             {#each columns as c, ci (c.name)}

@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import Close from "~icons/fluent/dismiss-16-regular";
   import IconButton from "./IconButton.svelte";
   import { t } from "../labels/i18n.svelte";
 
@@ -26,7 +25,7 @@
   <div class="drawer-grip" role="separator" aria-orientation="vertical" onpointerdown={resize}></div>
   <header class="drawer-head">
     <h2>{title}</h2>
-    <IconButton icon={Close} label={t("ui.close")} onclick={onclose} />
+    <IconButton icon="close" label={t("ui.close")} onclick={onclose} />
   </header>
   <div class="drawer-body">{@render children()}</div>
 </aside>

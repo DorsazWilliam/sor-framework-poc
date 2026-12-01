@@ -4,14 +4,6 @@ import { own } from "../app/live.svelte";
 import { table } from "../app/session.svelte";
 import { toast } from "../ds/toast.svelte";
 import { t } from "../labels/i18n.svelte";
-import type { Icon } from "../ds/types";
-import Add from "~icons/fluent/add-16-regular";
-import Edit from "~icons/fluent/edit-16-regular";
-import Delete from "~icons/fluent/delete-16-regular";
-import Play from "~icons/fluent/play-16-regular";
-import Flash from "~icons/fluent/flash-16-regular";
-
-export const kindIcon: Record<Command["kind"], Icon> = { create: Add, update: Edit, delete: Delete, run: Play, custom: Flash };
 
 // Enabled = action true (the meta holds the permitted commands only); otherwise the reasons, as labels. The action is the root's:
 // read on the rows for a root table, on the parent row for a child table (SPEC §7).

@@ -3,7 +3,7 @@
   import type { Row } from "../api/contract";
   import Frame from "./Frame.svelte";
   import { clip, color, num, textWidth, type Axis, type Pick, type Series } from "./chart";
-  import { sizes } from "../ds/look.svelte";
+  import { look } from "../ds/look.svelte";
 
   // Per row, the actual against its target on a common scale: the target as a track, the actual over it, what
   // exceeds the target in the negative color.
@@ -11,8 +11,8 @@
     $props();
 
   const TRACK = 14;
-  const height = $derived(rows.length * sizes.chartRow);
-  const pad = $derived((sizes.chartRow - TRACK) / 2);
+  const height = $derived(rows.length * look.size.chartRow);
+  const pad = $derived((look.size.chartRow - TRACK) / 2);
   const items = $derived(
     rows.map((r) => {
       const a = num(r, actual.key);
@@ -35,7 +35,7 @@
   {#snippet children(w, mark)}
     {@const g = layout(w)}
     {#each items as it, i (i)}
-      {@const y = i * sizes.chartRow + pad}
+      {@const y = i * look.size.chartRow + pad}
       <text class="label" x={g.left - 8} y={y + TRACK / 2} text-anchor="end" dominant-baseline="middle">{clip(it.label, g.left - 10)}</text>
       <rect class="track" x={g.left} {y} width={g.s(it.g) - g.left} height={TRACK} rx="2" />
       <rect

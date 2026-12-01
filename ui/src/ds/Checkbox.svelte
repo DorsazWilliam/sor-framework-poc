@@ -1,7 +1,6 @@
 <script lang="ts">
   import { Checkbox } from "bits-ui";
-  import Check from "~icons/fluent/checkmark-12-regular";
-  import Dash from "~icons/fluent/subtract-12-regular";
+  import Icon from "./Icon.svelte";
 
   let {
     checked = $bindable(false),
@@ -20,6 +19,6 @@
 
 <Checkbox.Root class="checkbox" bind:checked {indeterminate} {id} aria-label={label} {onCheckedChange}>
   {#snippet children({ checked, indeterminate })}
-    {#if indeterminate}<Dash />{:else if checked}<Check />{/if}
+    {#if indeterminate}<Icon name="indeterminate" />{:else if checked}<Icon name="checked" />{/if}
   {/snippet}
 </Checkbox.Root>

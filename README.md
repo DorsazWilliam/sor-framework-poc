@@ -46,7 +46,7 @@ Works end to end on a fresh `docker compose up`: keyboard time entry, expenses w
 
 Also: a dashboard made of tiles (a tile is a wrapped view drawn as a number, bars, a donut, progress bars or a calendar heatmap; hand-made SVG), and a client-side view cache invalidated by the live stream, so navigation and page reloads paint at once.
 
-The UI has two looks, switched in the user menu next to light / dark: `dense` (default) and `glass` (soft, rounded, translucent chrome). A look is a set of token values; no component knows which one is on.
+The UI's look is one typed object (`ui/src/ds/looks/`): token values for light and dark, a named form per part of the UI, an icon set. Components read tokens and forms, never the look's name. One look is built so far, `dense`; the selector in the user menu lists the looks.
 
 Known limits:
 

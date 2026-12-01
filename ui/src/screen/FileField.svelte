@@ -1,5 +1,4 @@
 <script lang="ts">
-  import Upload from "~icons/fluent/arrow-upload-16-regular";
   import Button from "../ds/Button.svelte";
   import { api } from "../api/client";
   import { t } from "../labels/i18n.svelte";
@@ -45,7 +44,7 @@
 <div class="file">
   {#if !readonly}
     <input bind:this={input} {id} type="file" hidden onchange={(e) => e.currentTarget.files?.[0] && upload(e.currentTarget.files[0])} />
-    <Button icon={Upload} disabled={busy} onclick={() => input?.click()}>{t(value == null ? "ui.upload" : "ui.replace")}</Button>
+    <Button icon="upload" disabled={busy} onclick={() => input?.click()}>{t(value == null ? "ui.upload" : "ui.replace")}</Button>
   {/if}
   {#if preview}
     <a href={preview.url} target="_blank" rel="noreferrer">{preview.name}</a>

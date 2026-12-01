@@ -14,8 +14,7 @@
   import RunDialog from "./RunDialog.svelte";
   import SavedViews from "./SavedViews.svelte";
   import UserMenu from "../shell/UserMenu.svelte";
-  import FilterOff from "~icons/fluent/dismiss-circle-16-filled";
-  import { evaluate, execute, kindIcon } from "./commands";
+  import { evaluate, execute } from "./commands";
   import { colLabel, command, screenLabel, screenView, session, table } from "../app/session.svelte";
   import { isNumeric } from "../app/display";
   import { lookup } from "../app/lookups.svelte";
@@ -159,7 +158,7 @@
   {#each cmds as c (c.name)}
     {@const s = evaluate(c, rows, parent)}
     <Tooltip text={s.enabled ? "" : s.reasons.join(" · ")}>
-      <Button variant="subtle" icon={kindIcon[c.kind]} disabled={!s.enabled} data-command={c.name} title={s.enabled ? t(`cmd.${c.name}`) : undefined} onclick={() => invoke(c)}>
+      <Button variant="subtle" icon={c.kind} disabled={!s.enabled} data-command={c.name} title={s.enabled ? t(`cmd.${c.name}`) : undefined} onclick={() => invoke(c)}>
         {t(crud.has(c.kind) && c.table === tbl?.name ? `cmd.${c.kind}` : `cmd.${c.name}`)}
       </Button>
     </Tooltip>
@@ -186,7 +185,7 @@
       {/if}
       <div class="spacer"></div>
       {#if filter.length}
-        <Button variant="subtle" icon={FilterOff} onclick={() => (filter = [])}>{t("ui.clear_filters")}</Button>
+        <Button variant="subtle" icon="clear-filters" onclick={() => (filter = [])}>{t("ui.clear_filters")}</Button>
       {/if}
       {#if !nested}<SavedViews screen={screen.id} {current} {apply} />{/if}
     </Params>

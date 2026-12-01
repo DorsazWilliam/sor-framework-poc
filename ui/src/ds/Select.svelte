@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Select } from "bits-ui";
-  import Chevron from "~icons/fluent/chevron-down-16-regular";
+  import Icon from "./Icon.svelte";
   import type { Item } from "./types";
 
   let {
@@ -18,7 +18,7 @@
 <Select.Root type="single" bind:value {items} {onValueChange}>
   <Select.Trigger class="input select" {id}>
     <span class:muted={!label}>{label || placeholder}</span>
-    <Chevron />
+    <Icon name="dropdown" />
   </Select.Trigger>
   <Select.Portal>
     <Select.Content class="popover" sideOffset={4}>

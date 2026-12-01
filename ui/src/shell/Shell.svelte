@@ -1,12 +1,8 @@
 <script lang="ts">
-  import Toggle from "~icons/fluent/navigation-20-regular";
-  import Open from "~icons/fluent/chevron-down-12-regular";
-  import Closed from "~icons/fluent/chevron-right-12-regular";
-  import Dot from "~icons/fluent/circle-12-filled";
+  import Icon from "../ds/Icon.svelte";
   import Toaster from "../ds/Toaster.svelte";
-  import { icon } from "../ds/icons";
   import { screenComponent } from "../screen/components";
-  import { screenLabel, session, store, stored } from "../app/session.svelte";
+  import { screenIcon, screenLabel, session, store, stored } from "../app/session.svelte";
   import { live } from "../app/live.svelte";
   import { go, route } from "../app/router.svelte";
   import { t, tn } from "../labels/i18n.svelte";
@@ -36,19 +32,17 @@
 <div class="shell" class:collapsed>
   <nav class="rail" aria-label={t("ui.navigation")}>
     <button class="toggle" aria-label={t("ui.toggle_nav")} aria-expanded={!collapsed} onclick={() => (collapsed = !collapsed)}>
-      <Toggle />
+      <Icon name="nav-toggle" />
     </button>
     {#each groups as { g, screens } (g)}
-      {@const I = icon(screens[0].icon)}
       <div class="group">
         <button class="ghead" title={t(`g.${g}`)} aria-expanded={!collapsed && isOpen(g)} onclick={() => toggle(g)}>
-          <I /><span>{t(`g.${g}`)}</span>
-          {#if !collapsed}<span class="chev">{#if isOpen(g)}<Open />{:else}<Closed />{/if}</span>{/if}
+          <Icon name={screenIcon(screens[0])} /><span>{t(`g.${g}`)}</span>
+          {#if !collapsed}<span class="chev"><Icon name={isOpen(g) ? "nav-open" : "nav-closed"} /></span>{/if}
         </button>
         {#if !collapsed && isOpen(g)}
           {#each screens as s (s.id)}
-            {@const SI = icon(s.icon)}
-            <a class="item" href="#/{s.id}" aria-current={s.id === route.screen ? "page" : undefined}><SI /><span>{screenLabel(s)}</span></a>
+            <a class="item" href="#/{s.id}" aria-current={s.id === route.screen ? "page" : undefined}><Icon name={screenIcon(s)} /><span>{screenLabel(s)}</span></a>
           {/each}
         {/if}
       </div>
@@ -67,7 +61,7 @@
   <footer class="status">
     <span>{tn("ui.rows", session.status.rows)}</span>
     {#if session.status.selected}<span>{tn("ui.selected", session.status.selected)}</span>{/if}
-    <span class="live" data-state={live.state}><Dot />{t(`ui.live.${live.state}`)}</span>
+    <span class="live" data-state={live.state}><Icon name="live" />{t(`ui.live.${live.state}`)}</span>
   </footer>
 </div>
 <Toaster />
@@ -91,7 +85,6 @@
     overflow-y: auto;
     border-right: var(--bw) solid var(--border);
     background: var(--chrome-nav);
-    backdrop-filter: var(--material);
   }
   .rail :global(svg) {
     width: var(--icon-nav);
@@ -183,7 +176,6 @@
     padding: 0 var(--s-6);
     border-top: var(--bw) solid var(--border);
     background: var(--chrome-nav);
-    backdrop-filter: var(--material);
     font-size: var(--fs-caption);
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;

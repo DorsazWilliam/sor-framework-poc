@@ -5,12 +5,7 @@
   import DurationInput from "../ds/DurationInput.svelte";
   import Input from "../ds/Input.svelte";
   import TimeInput from "../ds/TimeInput.svelte";
-  import Check from "~icons/fluent/checkmark-16-regular";
-  import Refused from "~icons/fluent/error-circle-16-filled";
-  import Flag from "~icons/fluent/flag-16-regular";
-  import Validated from "~icons/fluent/checkmark-circle-16-regular";
-  import Invoiced from "~icons/fluent/receipt-16-regular";
-  import Locked from "~icons/fluent/lock-closed-16-regular";
+  import Icon from "../ds/Icon.svelte";
   import { lookup } from "../app/lookups.svelte";
   import { command } from "../app/session.svelte";
   import { evaluate } from "../screen/commands";
@@ -34,10 +29,10 @@
   const states = $derived(
     (
       [
-        [!!r.to_validate && r.not_validated !== false, Flag, "warning", "to_validate"],
-        [r.is_validated === true, Validated, "positive", "validated"],
-        [r.not_invoiced === false, Invoiced, "accent", "invoiced"],
-        [r.not_locked === false, Locked, "muted", "locked"],
+        [!!r.to_validate && r.not_validated !== false, "to-validate", "warning", "to_validate"],
+        [r.is_validated === true, "validated", "positive", "validated"],
+        [r.not_invoiced === false, "invoiced", "accent", "invoiced"],
+        [r.not_locked === false, "locked", "muted", "locked"],
       ] as const
     ).filter(([on]) => on),
   );
@@ -60,9 +55,9 @@
     {#if line.status === "saving"}
       <span class="dot"></span>
     {:else if line.status === "saved"}
-      {#key line.saved}<span class="ok"><Check /></span>{/key}
+      {#key line.saved}<span class="ok"><Icon name="saved" /></span>{/key}
     {:else if line.status === "refused"}
-      <span class="ko"><Refused /></span>
+      <span class="ko"><Icon name="error" /></span>
     {/if}
   </div>
   {#key line.rev}
@@ -109,12 +104,12 @@
     {/if}
   {/key}
   <div class="c states">
-    {#each states as [, I, kind, key] (key)}<span class="st" data-kind={kind} title={t(`ui.entry.${key}`)}><I /></span>{/each}
+    {#each states as [, icon, kind, key] (key)}<span class="st" data-kind={kind} title={t(`ui.entry.${key}`)}><Icon name={icon} /></span>{/each}
   </div>
   <div class="c num text">{num(r.amount, fmtMoney)}</div>
 </div>
 {#if line.status === "refused" && line.reasons.length}
-  <div class="reasons" role="alert"><Refused />{t("ui.entry.refused", { list: line.reasons.join(", ") })}</div>
+  <div class="reasons" role="alert"><Icon name="error" />{t("ui.entry.refused", { list: line.reasons.join(", ") })}</div>
 {/if}
 
 <style>
@@ -202,12 +197,12 @@
     height: var(--dot);
     border-radius: 50%;
     background: var(--accent);
-    animation: pulse var(--dur-pulse) ease-in-out infinite alternate;
+    animation: pulse var(--dur-pulse) var(--ease-in-out) infinite alternate;
   }
   .ok {
     display: flex;
     color: var(--positive);
-    animation: fade var(--dur-saved) ease-in forwards;
+    animation: fade var(--dur-saved) var(--ease-in) forwards;
   }
   .ko {
     display: flex;

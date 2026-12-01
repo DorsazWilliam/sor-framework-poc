@@ -4,7 +4,7 @@
   import Field from "../ds/Field.svelte";
   import Tooltip from "../ds/Tooltip.svelte";
   import FieldEditor from "./FieldEditor.svelte";
-  import Lock from "~icons/fluent/lock-closed-16-regular";
+  import Icon from "../ds/Icon.svelte";
   import { evaluate, execute } from "./commands";
   import { colLabel, command } from "../app/session.svelte";
   import { toast } from "../ds/toast.svelte";
@@ -72,7 +72,7 @@
 
 <form class="form" onsubmit={save}>
   {#if row && !status.enabled}
-    <div class="note"><Lock />{t("ui.read_only", { reasons: status.reasons.join(", ") })}</div>
+    <div class="note"><Icon name="locked" />{t("ui.read_only", { reasons: status.reasons.join(", ") })}</div>
   {/if}
   <div class="fields">
     {#each cols as c (c.name)}

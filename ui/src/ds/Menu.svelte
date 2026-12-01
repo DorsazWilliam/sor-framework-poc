@@ -1,7 +1,7 @@
 <script lang="ts" module>
-  import type { Icon } from "./types";
+  import type { IconName } from "./icons/names";
   export type MenuItem =
-    | { label: string; icon?: Icon; checked?: boolean; disabled?: boolean; onselect: () => void }
+    | { label: string; icon?: IconName; checked?: boolean; disabled?: boolean; onselect: () => void }
     | { heading: string }
     | "separator";
 </script>
@@ -9,7 +9,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { DropdownMenu } from "bits-ui";
-  import Check from "~icons/fluent/checkmark-16-regular";
+  import Icon from "./Icon.svelte";
 
   let {
     items,
@@ -32,9 +32,9 @@
         {:else}
           <DropdownMenu.Item class="menu-item" disabled={it.disabled} onSelect={it.onselect}>
             {#if it.checked !== undefined}
-              <span class="check">{#if it.checked}<Check />{/if}</span>
+              <span class="check">{#if it.checked}<Icon name="selected" />{/if}</span>
             {:else if it.icon}
-              <it.icon />
+              <Icon name={it.icon} />
             {/if}
             {it.label}
           </DropdownMenu.Item>

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { Popover } from "bits-ui";
-  import More from "~icons/fluent/more-horizontal-16-regular";
+  import Icon from "./Icon.svelte";
   import { t } from "../labels/i18n.svelte";
 
   // Commands keep their full label; those that do not fit go, in order, into the "more" popover.
@@ -39,7 +39,7 @@
     <Popover.Root bind:open>
       <Popover.Trigger>
         {#snippet child({ props })}
-          <button {...props} type="button" class="btn icon-btn" data-variant="subtle" aria-label={t("ui.more")} title={t("ui.more")}><More /></button>
+          <button {...props} type="button" class="btn icon-btn" data-variant="subtle" aria-label={t("ui.more")} title={t("ui.more")}><Icon name="more" /></button>
         {/snippet}
       </Popover.Trigger>
       <Popover.Portal>
