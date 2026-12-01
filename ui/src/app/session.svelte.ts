@@ -2,11 +2,13 @@ import type { Command, Lang, Me, Meta, Screen, Table, View } from "../api/contra
 import { api } from "../api/client";
 import { begin, clear, remember, restore, type Boot } from "./cache.svelte";
 import { has, i18n, setLabels, setLang, t } from "../labels/i18n.svelte";
+import { applyLook, looks, type Look } from "../ds/look.svelte";
 
 export const session = $state({
   me: null as unknown as Me,
   meta: null as unknown as Meta,
   theme: "light" as "light" | "dark",
+  look: "dense" as Look,
   status: { rows: 0, selected: 0 },
 });
 
@@ -49,6 +51,12 @@ export function setTheme(theme: "light" | "dark") {
   store("theme", theme);
 }
 
+export function setLook(look: Look) {
+  session.look = look;
+  applyLook(look);
+  store("look", look);
+}
+
 export async function changeLang(lang: Lang) {
   await setLang(lang);
   store("lang", lang);
@@ -70,6 +78,8 @@ function start(b: Boot) {
 export async function boot() {
   const theme = stored("theme");
   setTheme(theme === "dark" || theme === "light" ? theme : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  const look = stored("look") as Look | null;
+  setLook(look && looks.includes(look) ? look : "dense");
   const kept = restore();
   if (kept) {
     start(kept);

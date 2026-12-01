@@ -4,7 +4,8 @@
   import Button from "../ds/Button.svelte";
   import Person from "~icons/fluent/person-16-regular";
   import SignOut from "~icons/fluent/sign-out-20-regular";
-  import { changeLang, session, setTheme } from "../app/session.svelte";
+  import { changeLang, session, setLook, setTheme } from "../app/session.svelte";
+  import { looks } from "../ds/look.svelte";
   import { clear } from "../app/cache.svelte";
   import { i18n, t } from "../labels/i18n.svelte";
 
@@ -20,6 +21,9 @@
       checked: session.theme === th,
       onselect: () => setTheme(th),
     })),
+    "separator",
+    { heading: t("ui.look") },
+    ...looks.map((l) => ({ label: t(`ui.look.${l}`), checked: session.look === l, onselect: () => setLook(l) })),
     "separator",
     { label: t("ui.logout"), icon: SignOut, onselect: () => (clear(), (location.href = "/auth/logout")) },
   ]);
