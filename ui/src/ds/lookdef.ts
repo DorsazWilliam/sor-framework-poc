@@ -5,11 +5,13 @@ import type { IconSet } from "./icons/names";
 // Lengths in px that code also reads to lay out (grid rows and header, group and total rows, chart rows, check column).
 export const sizeTokens = ["h-row", "h-group", "h-grid-header", "h-chart-row", "w-check"] as const;
 
-// Durations: prefers-reduced-motion sets them to 0s.
-export const durationTokens = ["dur", "dur-pulse", "dur-saved"] as const;
+// Motion durations: prefers-reduced-motion sets them to 0s.
+export const durationTokens = ["dur", "dur-pulse"] as const;
 
-// CSS values the same in light and dark.
+// CSS values the same in light and dark. A display time (t-saved: how long the "saved" mark shows) is not motion: it
+// stays under reduced motion.
 export const valueTokens = [
+  "t-saved",
   "font", "fs-caption", "fs-grid", "fs-body", "fs-section", "fs-title", "fs-figure", "fs-sup", "fw-semibold", "lh", "lh-figure",
   "h-control", "h-compact", "h-commandbar", "h-tab", "h-nav", "h-params", "h-status", "h-badge", "h-sep", "h-progress",
   "h-meter", "h-skeleton", "w-nav", "w-nav-collapsed", "w-drawer", "w-mark", "w-nav-mark", "w-flag",

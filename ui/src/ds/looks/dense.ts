@@ -78,7 +78,7 @@ export const dense: LookDef = {
 
     dur: "120ms",
     "dur-pulse": "0.8s",
-    "dur-saved": "2s",
+    "t-saved": "2s",
     ease: "ease",
     "ease-in": "ease-in",
     "ease-in-out": "ease-in-out",

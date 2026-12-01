@@ -604,11 +604,12 @@ Règles :
 - Chaque look garde sa densité propre : aucun n'est comprimé pour montrer plus de rows
 - Polices embarquées : Inter et Roboto (variables, `woff2`, `@font-face` dans `ds/fonts.css`) ; le navigateur ne charge que celle du look affiché. `mac` demande la police système du poste : exact sur un Mac, proche ailleurs
 - Icônes : l'UI nomme une icône par un nom de l'app ; `ds/icons/<jeu>.ts` donne à chaque nom l'icône du jeu (`Record<IconName, Icon>` : un jeu incomplet ne compile pas) ; `Icon` rend celle du jeu courant. Jeux à licence libre seulement
-- Mouvement : durées et courbes sont des tokens ; `prefers-reduced-motion: reduce` les annule
+- Mouvement : durées et courbes sont des tokens ; `prefers-reduced-motion: reduce` annule les durées de mouvement. Un temps d'affichage (la coche « sauvé ») n'est pas un mouvement : il a son propre token et reste
 - Texte sur fond plein (bouton, badge, sélection) : contraste ≥ 4.5:1, clair et sombre
 - Préférences du poste : `localStorage` `look` et `theme` ; sélecteurs dans le menu utilisateur
 - Le grid marque ses rows impaires d'une classe, pour tout look (les rows sont virtuelles, `nth-child` changerait au défilement) ; le zèbre est la couleur `row-alt`, transparente quand le look n'en a pas
-- `ui/dev/check-ds` (dans le build) refuse : une valeur visuelle écrite dans un composant, un `var(--x)` qui n'est pas un token, le nom d'un look hors de `ds/looks/`
+- Le nom du look courant n'est lu que par la session (préférence) et par le sélecteur du menu utilisateur
+- `ui/dev/check-ds` (dans le build) refuse : une valeur visuelle écrite dans un composant, un `var(--x)` qui n'est ni un token ni une propriété que le composant déclare lui-même, une lecture du nom du look ailleurs que dans la session et le sélecteur
 - Restent écrites dans les composants les valeurs de mise en page, les mêmes pour tout look : largeurs de formulaire et de dialog, gabarit de colonnes de la saisie, zones de clic, seuils des media queries, géométrie interne des graphiques
 
 Formes :
@@ -638,7 +639,7 @@ Formes :
 - `sections` : défilement virtuel ; une liste dont l'état ne dit rien du group s'ouvre groupée par sa première colonne de date, groupes ouverts, rows de groupe dessinées en titres de section. Le wrap par défaut de l'écran et un choix de l'utilisateur, « aucun » compris, l'emportent
 - `lead` : la marque porte les initiales du premier `ref` vers `user` de la row, à défaut de sa valeur d'affichage
 - La case de sélection du grid reste une case dans tout look ; `boolean` ne concerne que les champs
-- Palette (Ctrl+K / Cmd+K, dans tout look) : écrans permis et commands de l'écran courant, depuis le registry. `search` dit seulement ce qui l'ouvre à l'écran : rien, un champ, une icône
+- Palette (Ctrl+K / Cmd+K, dans tout look) : écrans permis et commands de l'écran courant, depuis le registry ; au clavier et à la souris. `search` dit seulement ce qui l'ouvre à l'écran : rien, un champ, une icône
 
 ### Shell
 

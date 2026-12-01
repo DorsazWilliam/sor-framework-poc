@@ -202,7 +202,7 @@
   .ok {
     display: flex;
     color: var(--positive);
-    animation: fade var(--dur-saved) var(--ease-in) forwards;
+    animation: fade var(--t-saved) var(--ease-in) forwards;
   }
   .ko {
     display: flex;

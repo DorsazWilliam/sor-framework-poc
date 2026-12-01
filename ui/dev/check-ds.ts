@@ -4,7 +4,7 @@
 //   own custom properties); a colour literal anywhere in a component;
 // - a var(--x) that is neither a token nor a custom property a component declares (in its styles or a style:--x
 //   directive), nor one of bits-ui (--bits-*);
-// - a look's name outside ds/looks/, where the looks and their values are.
+// - a read of the current look's name (look.name) outside the session (preference) and the user menu (selector).
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +16,7 @@ const walk = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
 const files = walk(src).filter((f) => /\.(svelte|ts|css)$/.test(f) && !f.startsWith(join(src, "gen")));
 const inLooks = (f: string) => f.startsWith(looksDir + sep);
+const nameReaders = new Set([join(src, "app", "session.svelte.ts"), join(src, "shell", "UserMenu.svelte")]);
 
 const lookNames = readdirSync(looksDir).filter((f) => f.endsWith(".ts") && f !== "index.ts").map((f) => f.slice(0, -3));
 const tokens = new Set<string>([...sizeTokens, ...durationTokens, ...valueTokens, ...themeTokens]);
@@ -65,7 +66,7 @@ for (const [f, s] of text) {
   }
   for (const m of s.matchAll(/var\(\s*--([\w-]+)\s*[,)]/g))
     if (!tokens.has(m[1]) && !declared.has(m[1]) && !m[1].startsWith("bits-")) report(f, s, m.index!, `var(--${m[1]}) is not a token`);
-  if (!inLooks(f)) for (const n of lookNames) for (const m of s.matchAll(new RegExp(`\\b${n}\\b`, "g"))) report(f, s, m.index!, `look name "${n}"`);
+  if (!nameReaders.has(f)) for (const m of s.matchAll(/\blook\.name\b/g)) report(f, s, m.index!, "look.name read outside the session and the user menu");
 }
 
 if (errors.length) {
