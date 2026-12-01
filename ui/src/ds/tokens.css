@@ -183,3 +183,150 @@
   --heat-4: #6eaae6;
   color-scheme: dark;
 }
+
+/* glass: soft, rounded, translucent chrome; the workstation's system font. */
+[data-look="glass"] {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif;
+  --fs-grid: 13px;
+  --fs-section: 15px;
+  --fs-title: 20px;
+
+  --h-row: 28px;
+  --h-grid-header: 30px;
+  --h-group: 30px;
+  --h-control: 30px;
+  --h-compact: 24px;
+  --h-commandbar: 52px;
+  --h-tab: 30px;
+  --h-nav: 30px;
+  --h-params: 44px;
+  --h-status: 26px;
+  --h-chart-row: 26px;
+  --w-nav-collapsed: 52px;
+  --w-nav-mark: 0px;
+  --nav-inset: 8px;
+  --pad-field-label: 6px;
+
+  --r-input: 6px;
+  --r-button: 7px;
+  --r-panel: 10px;
+  --r-dialog: 12px;
+  --r-nav: 6px;
+
+  --focus-w: 3px;
+  --focus-offset: 0px;
+  --focus-ring: color-mix(in srgb, var(--accent) 50%, transparent);
+  --input-border-bottom: var(--border);
+  --input-line: var(--bw);
+  --input-focus-shadow: 0 0 0 var(--focus-w) var(--focus-ring);
+  --material: blur(30px) saturate(180%);
+  --chrome-nav: var(--chrome);
+  --chrome-bar: var(--chrome);
+  --grid-rule: none;
+}
+
+/* Values differing from the table of SPEC §20 hold text contrast >= 4.5:1 on fills (accent, accent-fill-hover,
+   positive, selection in light; accent, accent-fill*, selection, surface-subtle in dark). */
+[data-look="glass"][data-theme="light"] {
+  --bg-app: #ececec;
+  --surface: #ffffff;
+  --surface-subtle: #f6f6f6;
+  --header: #f6f6f6;
+  --chrome: rgb(246 246 246 / 0.72);
+  --bg-overlay: rgb(252 252 252 / 0.85);
+  --border: rgb(0 0 0 / 0.1);
+  --border-strong: rgb(0 0 0 / 0.22);
+  --text: #1d1d1f;
+  --text-muted: #6e6e73;
+  --text-disabled: #a1a1a6;
+  --text-on-accent: #ffffff;
+  --accent: #0068d1;
+  --accent-hover: #0077ed;
+  --accent-pressed: #0062c4;
+  --accent-subtle: #e5f1ff;
+  --accent-fill: #0071e3;
+  --accent-fill-hover: #0068d1;
+  --accent-fill-pressed: #0062c4;
+  --text-on-fill: #ffffff;
+  --selection: #eaf3ff;
+  --hover: #ebebed;
+  --pressed: #dfdfe2;
+  --nav-current: rgb(0 0 0 / 0.08);
+  --row-alt: #f5f5f7;
+  --positive: #1f7a35;
+  --warning: #b25000;
+  --negative: #d70015;
+  --negative-subtle: #fff0f1;
+  --scrim: rgb(0 0 0 / 0.25);
+  --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.16), 0 0 0 0.5px rgb(0 0 0 / 0.12);
+  --shadow-drawer: -12px 0 32px rgb(0 0 0 / 0.08);
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.06);
+  --control-shadow: 0 0.5px 1.5px rgb(0 0 0 / 0.14);
+  --chart-1: #0a6cd6;
+  --chart-2: #12928f;
+  --chart-3: #c27c0e;
+  --chart-4: #d2416b;
+  --chart-5: #8e4ec6;
+  --chart-6: #2e8b3e;
+  --heat-0: #eeeef0;
+  --heat-1: #cfe3fb;
+  --heat-2: #8fc0f5;
+  --heat-3: #4592e6;
+  --heat-4: #0a63c9;
+}
+
+[data-look="glass"][data-theme="dark"] {
+  --bg-app: #1e1e1e;
+  --surface: #282828;
+  --surface-subtle: #303030;
+  --header: #2e2e2e;
+  --chrome: rgb(40 40 40 / 0.7);
+  --bg-overlay: rgb(44 44 44 / 0.85);
+  --border: rgb(255 255 255 / 0.12);
+  --border-strong: rgb(255 255 255 / 0.26);
+  --text: #f5f5f7;
+  --text-muted: #98989d;
+  --text-disabled: #6e6e73;
+  --text-on-accent: #000000;
+  --accent: #409cff;
+  --accent-hover: #409cff;
+  --accent-pressed: #0071e3;
+  --accent-subtle: #0a2f57;
+  --accent-fill: #0071e3;
+  --accent-fill-hover: #0068d1;
+  --accent-fill-pressed: #0062c4;
+  --text-on-fill: #ffffff;
+  --selection: #0a2240;
+  --hover: #383838;
+  --pressed: #424242;
+  --nav-current: rgb(255 255 255 / 0.1);
+  --row-alt: #242424;
+  --positive: #30d158;
+  --warning: #ff9f0a;
+  --negative: #ff453a;
+  --negative-subtle: #3a1517;
+  --scrim: rgb(0 0 0 / 0.5);
+  --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.5), 0 0 0 0.5px rgb(255 255 255 / 0.12);
+  --shadow-drawer: -12px 0 32px rgb(0 0 0 / 0.4);
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.3);
+  --control-shadow: 0 0.5px 1.5px rgb(0 0 0 / 0.4);
+  --chart-1: #409cff;
+  --chart-2: #40c8c0;
+  --chart-3: #ffb340;
+  --chart-4: #ff6b8b;
+  --chart-5: #bf8cff;
+  --chart-6: #4cd964;
+  --heat-0: #333333;
+  --heat-1: #12385f;
+  --heat-2: #1a5a9a;
+  --heat-3: #2c7fd6;
+  --heat-4: #6ab2ff;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-look="glass"][data-theme] {
+    --material: none;
+    --chrome: var(--header);
+    --bg-overlay: var(--surface);
+  }
+}
