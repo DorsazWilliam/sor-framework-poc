@@ -275,6 +275,17 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Aucun cache côté serveur : la vérité reste unique
 - 2e ordre, trouvé en construisant : le hub du live laissait tomber une clé quand un stream prenait du retard, sans le dire. Avec un cache qui croit ses entrées fraîches, c'est une donnée fausse affichée. Règle : un stream qui manque une clé est fermé, le client se reconnecte et revalide tout
 
+## Second look (demandé après la livraison)
+
+### D44. Look = un jeu de tokens, second axe à côté du thème
+
+- Constat : les couleurs passaient déjà par des tokens, mais ~120 valeurs visuelles étaient écrites dans les composants, et la hauteur de row du grid existait deux fois (token CSS et constante du code)
+- Décision : un look est un jeu complet de valeurs de tokens, choisi par `data-look`, indépendant de `data-theme`. Un composant lit des tokens, jamais le look. Les tailles lues par du code viennent des tokens
+- 1er ordre : toute valeur visuelle d'un composant devient un token ; le look `dense`, validé, garde ses valeurs et son rendu
+- 2e ordre : un troisième look, ou la charte d'un client, coûte un bloc dans `tokens.css` et aucun composant
+- Écarté : des composants qui se ramifient par look (sheets au lieu de dialogs, autre structure de toolbar) : deux UI à maintenir. Embarquer la police ou les icônes d'une plateforme : licence
+- Limite : `glass` demande la police système ; son rendu dépend du poste
+
 ### D39. Registres du kernel
 
 - `event`, `run`, `file` sont écrits par le kernel hors pipeline ; toute autre row change par une command. La règle sur les sous-requêtes corrélées (D24) vaut pour une projection agrégée en masse, pas pour un root lu par pages

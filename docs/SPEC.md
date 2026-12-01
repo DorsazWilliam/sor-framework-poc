@@ -553,7 +553,7 @@ type Screen struct {
 
 ### Design system
 
-Sérieux, dense, plat ; proche de Fluent. Tokens CSS (`ui/src/ds/tokens.css`), thèmes clair et sombre par `data-theme`.
+Sérieux, dense, plat ; proche de Fluent. Tokens CSS (`ui/src/ds/tokens.css`), thèmes clair et sombre par `data-theme`, look par `data-look` (voir Looks).
 
 | Token | Clair | Sombre |
 |---|---|---|
@@ -574,10 +574,47 @@ Sérieux, dense, plat ; proche de Fluent. Tokens CSS (`ui/src/ds/tokens.css`), t
 - Icônes : Fluent System Icons 16 px (20 en nav)
 - Composants (`ui/src/ds/`) : Button, IconButton, Input, NumberInput, DurationInput, TimeInput, DateInput, Checkbox, Select, Combobox, Dialog, Drawer, Tabs, Menu, Tooltip, Toast, Badge, Field, CommandBar, Grid
 
+### Looks
+
+Un look est un jeu complet de valeurs pour les tokens. L'app en a deux, choisis par `data-look` sur `<html>`, indépendamment de `data-theme` (quatre combinaisons).
+
+- `dense` (défaut) : celui décrit ci-dessus
+- `glass` : doux, arrondi, chrome translucide ; proche des conventions de macOS
+
+Règles :
+
+- Un composant lit des tokens, jamais le look : `[data-look]` n'apparaît que dans `tokens.css`, et toute valeur visuelle d'un composant (couleur, taille, radius, ombre, durée, police) est un token
+- Ce qu'un token ne peut pas dire n'est pas dans le look : la structure des composants et des écrans est la même pour tous les looks
+- Une taille lue par du code (row, row de groupe et header du grid, row d'un graphique) vient du token : `ds/look.svelte.ts` les lit par `getComputedStyle` à chaque changement de look
+- Matière translucide (`backdrop-filter`) sur le chrome (nav, command bar) et les overlays ; les surfaces de contenu sont opaques. Sous `prefers-reduced-transparency: reduce` les matières sont opaques
+- Texte sur fond plein : contraste ≥ 4.5:1 dans chaque combinaison
+- Préférence du poste : `localStorage` `look`, comme `theme` ; sélecteur dans la command bar
+- Aucune police ni icône embarquée par look : `glass` demande la police système du poste, les icônes restent les mêmes
+
+Valeurs de `glass` :
+
+| Token | Clair | Sombre |
+|---|---|---|
+| bg-app / surface / surface-subtle | #ECECEC / #FFFFFF / #F6F6F6 | #1E1E1E / #282828 / #323232 |
+| chrome (nav, command bar) | rgb(246 246 246 / 0.72) | rgb(40 40 40 / 0.70) |
+| header | #F6F6F6 | #2E2E2E |
+| border / border-strong | rgb(0 0 0 / 0.10) / rgb(0 0 0 / 0.22) | rgb(255 255 255 / 0.12) / rgb(255 255 255 / 0.26) |
+| text / text-muted | #1D1D1F / #6E6E73 | #F5F5F7 / #98989D |
+| accent / hover / pressed | #0071E3 / #0077ED / #0062C4 | #0A84FF / #409CFF / #0071E3 |
+| accent-subtle / selection | #E5F1FF / #D6E8FF | #0A2F57 / #123E6E |
+| positive / warning / negative | #248A3D / #B25000 / #D70015 | #30D158 / #FF9F0A / #FF453A |
+
+- Police : `-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif`
+- Tailles : 11 caption, 13 grid, 13 corps, 15 titre de section, 20 titre de page
+- Densité : row 28 px, header de grid 30, row de groupe 30, contrôle 30, command bar 52, onglet 30, item de nav 30 (en retrait de 8, arrondi), params 44, barre d'état 26
+- Radius : 6 (inputs), 7 (boutons), 10 (popovers, tuiles), 12 (dialogs)
+- Matière : `blur(30px) saturate(180%)` ; ombres larges et diffuses ; focus = anneau de 3 px en accent à 50 %
+- Grid : zèbre léger, sans filet horizontal
+
 ### Shell
 
 - Rail de navigation à gauche (240 px, repliable à 48) : groupes Temps, Facturation, Analyse, Données de base, Système ; écrans filtrés par capability
-- Command bar (40 px) : titre, commands de l'écran, à droite utilisateur, langue, thème
+- Command bar (40 px) : titre, commands de l'écran, à droite utilisateur, langue, thème, look
 - Contenu : barre de params et filtres (36 px), grid, totaux collants, barre d'état (24 px : rows, sélection, état du live)
 - Drawer de détail à droite (420 px, redimensionnable) : formulaire, onglets enfants, historique
 - Routage : `/#/<screen>` ; état d'un écran (params, wrap) dans l'URL
