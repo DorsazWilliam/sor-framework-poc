@@ -14,6 +14,7 @@ export const dense: LookDef = {
     "fs-sup": "9px",
     "fw-semibold": "600",
     lh: "1.4",
+    "lh-figure": "1.2",
 
     "h-row": 24,
     "h-grid-header": 28,
@@ -39,6 +40,7 @@ export const dense: LookDef = {
     "w-nav-mark": "3px",
     "w-flag": "3px",
 
+    "s-0": "1px",
     "s-1": "2px",
     "s-2": "4px",
     "s-3": "6px",

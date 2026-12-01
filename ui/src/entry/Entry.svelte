@@ -382,7 +382,7 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 1px;
+    gap: var(--s-0);
     padding: var(--s-3) var(--s-5) var(--s-4);
     border: 0;
     border-right: var(--bw) solid var(--border);

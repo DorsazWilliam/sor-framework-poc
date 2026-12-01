@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node dev/check-ds.ts && vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "smoke": "node dev/smoke.ts",
     "api": "openapi-typescript ../gen/openapi.json -o src/gen/api.d.ts"

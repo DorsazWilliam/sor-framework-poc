@@ -18,7 +18,7 @@
   .value {
     font-size: var(--fs-figure);
     font-weight: var(--fw-semibold);
-    line-height: 1.2;
+    line-height: var(--lh-figure);
   }
   .secondary {
     color: var(--text-muted);

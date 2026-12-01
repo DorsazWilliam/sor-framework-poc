@@ -1,5 +1,5 @@
 // What a look is (SPEC §20 Looks): token values, one form per part of the UI, an icon set. The token names are listed
-// once here; a component reads a token as var(--name), and ui/dev/check-ds accepts no other name.
+// once here; a component reads a token as the CSS custom property of that name, and ui/dev/check-ds accepts no other.
 import type { IconSet } from "./icons/names";
 
 // Lengths in px that code also reads to lay out (grid rows and header, group and total rows, chart rows, check column).
@@ -10,10 +10,10 @@ export const durationTokens = ["dur", "dur-pulse", "dur-saved"] as const;
 
 // CSS values the same in light and dark.
 export const valueTokens = [
-  "font", "fs-caption", "fs-grid", "fs-body", "fs-section", "fs-title", "fs-figure", "fs-sup", "fw-semibold", "lh",
+  "font", "fs-caption", "fs-grid", "fs-body", "fs-section", "fs-title", "fs-figure", "fs-sup", "fw-semibold", "lh", "lh-figure",
   "h-control", "h-compact", "h-commandbar", "h-tab", "h-nav", "h-params", "h-status", "h-badge", "h-sep", "h-progress",
   "h-meter", "h-skeleton", "w-nav", "w-nav-collapsed", "w-drawer", "w-mark", "w-nav-mark", "w-flag",
-  "s-1", "s-2", "s-3", "s-4", "s-5", "s-6", "s-7", "s-8", "cell-pad", "panel-pad", "nav-inset", "pad-nav-item", "pad-field-label",
+  "s-0", "s-1", "s-2", "s-3", "s-4", "s-5", "s-6", "s-7", "s-8", "cell-pad", "panel-pad", "nav-inset", "pad-nav-item", "pad-field-label",
   "r-input", "r-button", "r-panel", "r-dialog", "r-nav", "r-bar", "r-scrollbar", "bw",
   "icon", "icon-nav", "icon-cell", "icon-sm", "checkbox", "checkbox-sm", "dot", "dot-status", "swatch", "scrollbar", "scrollbar-inset",
   "ease", "ease-in", "ease-in-out", "z-overlay", "z-toast",
