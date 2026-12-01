@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from "../ds/Icon.svelte";
   import Toaster from "../ds/Toaster.svelte";
+  import Palette from "./Palette.svelte";
   import { screenComponent } from "../screen/components";
   import { screenIcon, screenLabel, session, store, stored } from "../app/session.svelte";
   import { live } from "../app/live.svelte";
@@ -65,6 +66,7 @@
   </footer>
 </div>
 <Toaster />
+<Palette />
 
 <style>
   .shell {

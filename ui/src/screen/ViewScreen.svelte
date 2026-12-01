@@ -14,6 +14,7 @@
   import RunDialog from "./RunDialog.svelte";
   import SavedViews from "./SavedViews.svelte";
   import UserMenu from "../shell/UserMenu.svelte";
+  import { palette } from "../shell/Palette.svelte";
   import { evaluate, execute } from "./commands";
   import { colLabel, command, screenLabel, screenView, session, table } from "../app/session.svelte";
   import { isNumeric } from "../app/display";
@@ -123,6 +124,19 @@
     if (nested) return;
     session.status = { rows: (shown?.totals?.count as number) ?? 0, selected: selection.size };
     keep($state.snapshot({ params, wrap: { filter, sort, group }, widths }));
+  });
+
+  // The palette lists the commands of the screen shown (a child screen's commands stay in its tab).
+  $effect(() => {
+    if (nested) return;
+    palette.commands = cmds.map((c) => ({
+      name: c.name,
+      label: t(`cmd.${c.name}`),
+      icon: c.kind,
+      reasons: evaluate(c, rows, parent).reasons,
+      run: () => invoke(c),
+    }));
+    return () => (palette.commands = []);
   });
 
   $effect(() => {
