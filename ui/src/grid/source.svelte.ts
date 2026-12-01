@@ -1,10 +1,9 @@
 import { SvelteMap } from "svelte/reactivity";
 import type { Agg, Filter, Row, Sort } from "../api/contract";
 import { load, read, type Read } from "../app/cache.svelte";
+import { sizes } from "../ds/look.svelte";
 
 export const PAGE = 200;
-export const ROW = 24;
-export const GROUP = 26;
 const BULK = 5000;
 
 export type Query = {
@@ -114,6 +113,7 @@ export class Source {
 
   // Grouped layout: first entry index and first pixel of each group block.
   #layout = $derived.by(() => {
+    const { row, group } = sizes;
     const idx: number[] = [];
     const px: number[] = [];
     let i = 0;
@@ -123,7 +123,7 @@ export class Source {
       px.push(y);
       const n = this.open.get(keyOf(this.q, g))?.count ?? 0;
       i += 1 + n;
-      y += GROUP + n * ROW;
+      y += group + n * row;
     }
     return { idx, px, length: i, height: y };
   });
@@ -133,7 +133,7 @@ export class Source {
   }
 
   get height() {
-    return this.grouped ? this.#layout.height : this.length * ROW;
+    return this.grouped ? this.#layout.height : this.length * sizes.row;
   }
 
   #block(i: number) {
@@ -165,18 +165,18 @@ export class Source {
   }
 
   top(i: number) {
-    if (!this.grouped) return i * ROW;
+    if (!this.grouped) return i * sizes.row;
     const b = this.#block(i);
     const local = i - this.#layout.idx[b];
-    return this.#layout.px[b] + (local === 0 ? 0 : GROUP + (local - 1) * ROW);
+    return this.#layout.px[b] + (local === 0 ? 0 : sizes.group + (local - 1) * sizes.row);
   }
 
   heightOf(i: number) {
-    return this.grouped && this.entry(i)?.kind === "group" ? GROUP : ROW;
+    return this.grouped && this.entry(i)?.kind === "group" ? sizes.group : sizes.row;
   }
 
   indexAt(y: number) {
-    if (!this.grouped) return Math.max(0, Math.min(this.length - 1, Math.floor(y / ROW)));
+    if (!this.grouped) return Math.max(0, Math.min(this.length - 1, Math.floor(y / sizes.row)));
     const { idx, px } = this.#layout;
     if (!idx.length) return 0;
     let lo = 0;
@@ -188,7 +188,8 @@ export class Source {
     }
     const local = y - px[lo];
     const n = this.open.get(keyOf(this.q, this.groups[lo]))?.count ?? 0;
-    return idx[lo] + (local < GROUP ? 0 : Math.min(n, 1 + Math.floor((local - GROUP) / ROW)));
+    const { row, group } = sizes;
+    return idx[lo] + (local < group ? 0 : Math.min(n, 1 + Math.floor((local - group) / row)));
   }
 
   ensure(from: number, to: number) {

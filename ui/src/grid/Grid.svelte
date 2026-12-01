@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack, type Snippet } from "svelte";
   import type { Col, ColFilter, Filter, Row, Sort } from "../api/contract";
-  import { GROUP, ROW, type Source } from "./source.svelte";
+  import type { Source } from "./source.svelte";
   import GridFilter from "./GridFilter.svelte";
   import Badge from "../ds/Badge.svelte";
   import Tooltip from "../ds/Tooltip.svelte";
@@ -14,6 +14,7 @@
   import Attach from "~icons/fluent/attach-16-regular";
   import { defaultWidth, display, isNumeric } from "../app/display";
   import { fmtNumber } from "../ds/format";
+  import { sizes } from "../ds/look.svelte";
   import { t } from "../labels/i18n.svelte";
 
   let {
@@ -42,8 +43,6 @@
     cell?: Snippet<[Row, Col]>;
   } = $props();
 
-  const CHECK = 28;
-  const HEAD = 56;
   const OVERSCAN = 8;
 
   let viewport = $state<HTMLDivElement>();
@@ -53,8 +52,9 @@
   let anchor = -1;
 
   const w = (c: Col) => widths[c.name] ?? defaultWidth(c);
-  const total = $derived(columns.reduce((s, c) => s + w(c), CHECK));
-  const bodyH = $derived(Math.max(0, height - HEAD - ROW - 2));
+  const total = $derived(columns.reduce((s, c) => s + w(c), sizes.check));
+  // Rows show between the two header rows and the total row.
+  const bodyH = $derived(Math.max(0, height - 2 * sizes.head - sizes.group));
   const first = $derived(source.indexAt(scrollTop));
   const last = $derived(source.indexAt(scrollTop + bodyH));
   const visible = $derived.by(() => {
@@ -85,7 +85,7 @@
     const i = columns.findIndex((c) => aggKey(c));
     return i < 0 ? columns.length : i;
   });
-  const leadWidth = $derived(columns.slice(0, lead).reduce((s, c) => s + w(c), CHECK));
+  const leadWidth = $derived(columns.slice(0, lead).reduce((s, c) => s + w(c), sizes.check));
 
   const idOf = (r: Row) => r.id as number | undefined;
   const allSelected = $derived(selection.size > 0 && selection.size >= (source.totals?.count as number));
@@ -125,7 +125,7 @@
     if (!viewport) return;
     const y = source.top(i);
     if (y < scrollTop) viewport.scrollTop = y;
-    else if (y + ROW > scrollTop + bodyH) viewport.scrollTop = y + ROW - bodyH;
+    else if (y + sizes.row > scrollTop + bodyH) viewport.scrollTop = y + sizes.row - bodyH;
   }
 
   function move(i: number, e: KeyboardEvent) {
@@ -138,7 +138,7 @@
   function keydown(e: KeyboardEvent) {
     const target = e.target as HTMLElement;
     if (target.closest(".grid-head") || target.closest("input, textarea, [contenteditable]")) return;
-    const page = Math.max(1, Math.floor(bodyH / ROW) - 1);
+    const page = Math.max(1, Math.floor(bodyH / sizes.row) - 1);
     const cur = source.entry(active);
     const keys: Record<string, () => void> = {
       ArrowDown: () => move(active + 1, e),
@@ -267,7 +267,6 @@
             role="row"
             tabindex="-1"
             aria-expanded={e.open}
-            style:height="{GROUP}px"
             style:transform="translateY({source.top(i)}px)"
             onclick={() => {
               active = i;
@@ -288,6 +287,7 @@
           <!-- svelte-ignore a11y_click_events_have_key_events (keys are handled by the grid) -->
           <div
             class="row"
+            class:alt={i % 2 === 1}
             class:selected={sel}
             class:active={i === active}
             class:flagged={flag}
@@ -339,8 +339,8 @@
     user-select: none;
   }
   .grid:focus-visible .row.active {
-    outline: 1px solid var(--accent);
-    outline-offset: -1px;
+    outline: var(--bw) solid var(--accent);
+    outline-offset: calc(-1 * var(--bw));
   }
   .viewport {
     position: relative;
@@ -384,12 +384,12 @@
     justify-content: flex-end;
   }
   .cell.check {
-    width: 28px;
-    padding: 0 0 0 7px;
+    width: var(--w-check);
+    padding: 0 0 0 calc((var(--w-check) - var(--checkbox-sm)) / 2);
   }
   .checkbox {
-    width: 14px;
-    height: 14px;
+    width: var(--checkbox-sm);
+    height: var(--checkbox-sm);
   }
   /* Row checkboxes show on hover, on selected rows and on the keyboard row (Space selects). */
   .row .checkbox {
@@ -428,35 +428,40 @@
     background: var(--hover);
   }
   .hbtn :global(svg) {
-    width: 12px;
-    height: 12px;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
     color: var(--accent);
   }
   .hbtn sup {
-    font-size: 9px;
+    font-size: var(--fs-sup);
     color: var(--accent);
   }
   .grip {
     position: absolute;
     right: 0;
-    top: 4px;
-    bottom: 4px;
+    top: var(--s-2);
+    bottom: var(--s-2);
     width: 5px;
     border-right: var(--bw) solid var(--border);
     cursor: col-resize;
   }
   .grip:hover {
-    border-right: 2px solid var(--accent);
+    border-right: var(--w-mark) solid var(--accent);
   }
   .fcell {
     padding: 0 var(--s-1);
   }
   .fcell :global(.input) {
-    height: 22px;
+    height: var(--h-compact);
     padding: 0 var(--s-3);
     border-color: transparent;
     background: transparent;
+    box-shadow: none;
     font-size: var(--fs-grid);
+  }
+  .fcell :global(.input:focus),
+  .fcell :global(.input:focus-within) {
+    box-shadow: var(--input-focus-shadow);
   }
   .fcell :global(.input:hover),
   .fcell :global(.input:focus),
@@ -487,8 +492,11 @@
     left: 0;
     right: 0;
     top: 0;
-    border-bottom: var(--bw) solid var(--border);
+    border-bottom: var(--grid-rule);
     cursor: default;
+  }
+  .row.alt {
+    background: var(--row-alt);
   }
   .row:hover {
     background: var(--hover);
@@ -497,7 +505,7 @@
     background: var(--selection);
   }
   .row.flagged {
-    box-shadow: inset 3px 0 0 var(--negative);
+    box-shadow: inset var(--w-flag) 0 0 var(--negative);
     background: var(--negative-subtle);
   }
   .row.group {
@@ -507,8 +515,8 @@
     cursor: pointer;
   }
   .row.group :global(svg) {
-    width: 12px;
-    height: 12px;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
     color: var(--text-muted);
   }
   .lead {
@@ -523,8 +531,8 @@
     text-overflow: ellipsis;
   }
   .cell :global(svg) {
-    width: 14px;
-    height: 14px;
+    width: var(--icon-cell);
+    height: var(--icon-cell);
   }
   .flag {
     color: var(--negative);
@@ -532,8 +540,8 @@
   .skeleton {
     display: block;
     width: 40%;
-    height: 8px;
-    border-radius: 4px;
+    height: var(--h-skeleton);
+    border-radius: calc(var(--h-skeleton) / 2);
     background: var(--header);
   }
   .total {

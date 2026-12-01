@@ -133,7 +133,7 @@
     background: var(--selection);
   }
   .line.refused {
-    box-shadow: inset 3px 0 0 var(--negative);
+    box-shadow: inset var(--w-flag) 0 0 var(--negative);
   }
   .line.ro {
     color: var(--text-muted);
@@ -151,7 +151,7 @@
     display: block;
     padding: var(--cell-pad);
     overflow: hidden;
-    line-height: calc(var(--h-control) - 1px);
+    line-height: calc(var(--h-control) - var(--bw));
     white-space: nowrap;
     text-overflow: ellipsis;
   }
@@ -164,11 +164,12 @@
   }
   .c > :global(.input),
   .c > :global(* > .input) {
-    height: calc(var(--h-control) - 1px);
+    height: calc(var(--h-control) - var(--bw));
     padding: 0 var(--s-4);
     border-color: transparent;
     border-radius: 0;
     background: transparent;
+    box-shadow: none;
     font-size: var(--fs-grid);
   }
   .c :global(.input:hover) {
@@ -177,8 +178,9 @@
   .c :global(.input:focus),
   .c :global(.input:focus-within) {
     border-color: var(--border);
-    border-bottom: 2px solid var(--accent);
+    border-bottom: var(--input-line) solid var(--accent);
     background: var(--surface);
+    box-shadow: var(--input-focus-shadow);
   }
   .c :global(.combo) {
     width: 100%;
@@ -196,16 +198,16 @@
     justify-content: center;
   }
   .dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 3px;
+    width: var(--dot);
+    height: var(--dot);
+    border-radius: 50%;
     background: var(--accent);
-    animation: pulse 0.8s ease-in-out infinite alternate;
+    animation: pulse var(--dur-pulse) ease-in-out infinite alternate;
   }
   .ok {
     display: flex;
     color: var(--positive);
-    animation: fade 2s ease-in forwards;
+    animation: fade var(--dur-saved) ease-in forwards;
   }
   .ko {
     display: flex;
@@ -234,7 +236,7 @@
     display: flex;
     align-items: center;
     gap: var(--s-3);
-    height: 22px;
+    height: var(--h-compact);
     padding-left: calc(22px + var(--s-4));
     border-bottom: var(--bw) solid var(--border);
     background: var(--negative-subtle);
@@ -242,8 +244,8 @@
     font-size: var(--fs-caption);
   }
   .reasons :global(svg) {
-    width: 12px;
-    height: 12px;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
   }
   @keyframes pulse {
     to {

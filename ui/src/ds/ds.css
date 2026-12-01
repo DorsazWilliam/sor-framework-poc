@@ -27,8 +27,8 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline: var(--focus-w) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
 svg {
@@ -38,13 +38,13 @@ svg {
 }
 
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: var(--scrollbar);
+  height: var(--scrollbar);
 }
 ::-webkit-scrollbar-thumb {
   background: var(--border-strong);
-  border: 3px solid transparent;
-  border-radius: 6px;
+  border: var(--scrollbar-inset) solid transparent;
+  border-radius: var(--r-scrollbar);
   background-clip: padding-box;
 }
 ::-webkit-scrollbar-corner {
@@ -78,6 +78,7 @@ svg {
   border: var(--bw) solid var(--border);
   border-radius: var(--r-button);
   background: var(--surface);
+  box-shadow: var(--control-shadow);
   font-weight: var(--fw-semibold);
   white-space: nowrap;
   cursor: pointer;
@@ -107,6 +108,7 @@ svg {
   padding: 0 var(--s-4);
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
   font-weight: normal;
 }
 .btn[data-variant="subtle"]:hover {
@@ -148,9 +150,10 @@ svg {
   height: var(--h-control);
   padding: 0 var(--s-4);
   border: var(--bw) solid var(--border);
-  border-bottom-color: var(--border-strong);
+  border-bottom-color: var(--input-border-bottom);
   border-radius: var(--r-input);
   background: var(--surface);
+  box-shadow: var(--control-shadow);
   outline: none;
 }
 .input:hover {
@@ -158,14 +161,15 @@ svg {
 }
 .input:focus,
 .input:focus-within {
-  border-bottom: 2px solid var(--accent);
+  border-bottom: var(--input-line) solid var(--accent);
+  box-shadow: var(--input-focus-shadow);
 }
 .input::placeholder,
 .input input::placeholder {
   color: var(--text-disabled);
 }
 .input[aria-invalid="true"] {
-  border-bottom: 2px solid var(--negative);
+  border-bottom: var(--input-line) solid var(--negative);
 }
 .input:disabled,
 .input[readonly] {
@@ -223,8 +227,8 @@ textarea.input {
 .checkbox {
   display: inline-grid;
   place-items: center;
-  width: 16px;
-  height: 16px;
+  width: var(--checkbox);
+  height: var(--checkbox);
   padding: 0;
   border: var(--bw) solid var(--border-strong);
   border-radius: var(--r-input);
@@ -238,8 +242,8 @@ textarea.input {
   border-color: var(--accent);
 }
 .checkbox svg {
-  width: 12px;
-  height: 12px;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
 }
 
 /* Select / Combobox */
@@ -282,9 +286,10 @@ textarea.input {
   overflow: auto;
   padding: var(--s-2);
   border: var(--bw) solid var(--border);
-  border-radius: var(--r-button);
-  background: var(--surface);
+  border-radius: var(--r-panel);
+  background: var(--bg-overlay);
   box-shadow: var(--shadow-overlay);
+  backdrop-filter: var(--material);
 }
 .option,
 .menu-item {
@@ -308,9 +313,9 @@ textarea.input {
 .option[data-selected]::after {
   content: "";
   margin-left: auto;
-  width: 6px;
-  height: 6px;
-  border-radius: 3px;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
   background: var(--accent);
 }
 .menu-item[data-disabled] {
@@ -321,7 +326,7 @@ textarea.input {
   color: var(--accent);
 }
 .menu-sep {
-  height: 1px;
+  height: var(--bw);
   margin: var(--s-2) calc(-1 * var(--s-2));
   background: var(--border);
 }
@@ -341,9 +346,10 @@ textarea.input {
   max-width: 320px;
   padding: var(--s-2) var(--s-4);
   border: var(--bw) solid var(--border);
-  border-radius: var(--r-button);
-  background: var(--surface);
+  border-radius: var(--r-panel);
+  background: var(--bg-overlay);
   box-shadow: var(--shadow-overlay);
+  backdrop-filter: var(--material);
   font-size: var(--fs-body);
 }
 .tip-anchor {
@@ -366,7 +372,7 @@ textarea.input {
 }
 .cal-grid th {
   width: 32px;
-  height: 24px;
+  height: var(--h-row);
   font-size: var(--fs-caption);
   font-weight: normal;
   color: var(--text-muted);
@@ -375,7 +381,7 @@ textarea.input {
   display: grid;
   place-items: center;
   width: 32px;
-  height: 28px;
+  height: var(--h-control);
   border-radius: var(--r-button);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -414,8 +420,9 @@ textarea.input {
   transform: translate(-50%, -50%);
   border: var(--bw) solid var(--border);
   border-radius: var(--r-dialog);
-  background: var(--surface);
+  background: var(--bg-overlay);
   box-shadow: var(--shadow-overlay);
+  backdrop-filter: var(--material);
   outline: none;
 }
 .dialog-title {
@@ -444,7 +451,7 @@ textarea.input {
   margin-bottom: var(--s-4);
 }
 .field > label {
-  padding-top: 5px;
+  padding-top: var(--pad-field-label);
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -514,9 +521,9 @@ textarea.input {
   position: absolute;
   left: var(--s-5);
   right: var(--s-5);
-  bottom: -1px;
-  height: 2px;
-  border-radius: 1px;
+  bottom: calc(-1 * var(--bw));
+  height: var(--w-mark);
+  border-radius: calc(var(--w-mark) / 2);
   background: var(--accent);
 }
 
@@ -524,7 +531,7 @@ textarea.input {
 .badge {
   display: inline-flex;
   align-items: center;
-  height: 18px;
+  height: var(--h-badge);
   padding: 0 var(--s-3);
   border-radius: var(--r-button);
   background: var(--header);
@@ -555,7 +562,8 @@ textarea.input {
   height: var(--h-commandbar);
   padding: 0 var(--s-4) 0 var(--s-6);
   border-bottom: var(--bw) solid var(--border);
-  background: var(--surface);
+  background: var(--chrome-bar);
+  backdrop-filter: var(--material);
 }
 .commandbar h1 {
   flex: none;
@@ -565,8 +573,8 @@ textarea.input {
   white-space: nowrap;
 }
 .commandbar .sep {
-  width: 1px;
-  height: 20px;
+  width: var(--bw);
+  height: var(--h-sep);
   margin: 0 var(--s-2);
   background: var(--border);
 }
@@ -621,9 +629,10 @@ textarea.input {
   gap: var(--s-4);
   padding: var(--s-5);
   border: var(--bw) solid var(--border);
-  border-radius: var(--r-button);
-  background: var(--surface);
+  border-radius: var(--r-panel);
+  background: var(--bg-overlay);
   box-shadow: var(--shadow-overlay);
+  backdrop-filter: var(--material);
 }
 .toast[data-kind="error"] > svg:first-child {
   color: var(--negative);
@@ -691,8 +700,8 @@ textarea.input {
 }
 
 .progress {
-  height: 4px;
-  border-radius: 2px;
+  height: var(--h-progress);
+  border-radius: var(--r-bar);
   background: var(--header);
   overflow: hidden;
 }

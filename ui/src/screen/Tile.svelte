@@ -145,8 +145,9 @@
     min-width: 0;
     padding: var(--panel-pad);
     border: var(--bw) solid var(--border);
-    border-radius: var(--r-button);
+    border-radius: var(--r-panel);
     background: var(--surface);
+    box-shadow: var(--shadow-card);
   }
   .title {
     margin: 0;

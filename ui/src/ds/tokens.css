@@ -1,3 +1,5 @@
+/* A look is a complete set of values for these tokens (SPEC §20 Looks). `dense` is the default: :root and the
+   two [data-theme] blocks. Another look overrides them under [data-look]; components read tokens only. */
 :root {
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans", Arial, sans-serif;
   --fs-caption: 11px;
@@ -5,22 +7,35 @@
   --fs-body: 13px;
   --fs-section: 14px;
   --fs-title: 18px;
+  --fs-figure: 28px;
+  --fs-sup: 9px;
   --fw-semibold: 600;
   --lh: 1.4;
 
+  /* --h-row, --h-group, --h-grid-header, --h-chart-row and --w-check are also read by code (ds/look.svelte.ts) */
   --h-row: 24px;
   --h-grid-header: 28px;
   --h-group: 26px;
   --h-control: 28px;
+  --h-compact: 22px;
   --h-commandbar: 40px;
   --h-tab: 32px;
   --h-nav: 32px;
   --h-params: 36px;
   --h-status: 24px;
+  --h-chart-row: 22px;
+  --h-badge: 18px;
+  --h-sep: 20px;
+  --h-progress: 4px;
+  --h-meter: 3px;
+  --h-skeleton: 8px;
   --w-nav: 240px;
   --w-nav-collapsed: 48px;
   --w-drawer: 420px;
   --w-check: 28px;
+  --w-mark: 2px;
+  --w-nav-mark: 3px;
+  --w-flag: 3px;
 
   --s-1: 2px;
   --s-2: 4px;
@@ -32,17 +47,52 @@
   --s-8: 32px;
   --cell-pad: 0 8px;
   --panel-pad: 12px;
+  --nav-inset: var(--s-2);
+  --pad-nav-item: 34px;
+  --pad-field-label: 5px;
 
   --r-input: 2px;
   --r-button: 4px;
+  --r-panel: var(--r-button);
   --r-dialog: 6px;
+  --r-nav: var(--r-button);
+  --r-bar: 2px;
+  --r-scrollbar: 6px;
   --bw: 1px;
 
   --icon: 16px;
   --icon-nav: 20px;
+  --icon-cell: 14px;
+  --icon-sm: 12px;
+  --checkbox: 16px;
+  --checkbox-sm: 14px;
+  --dot: 6px;
+  --dot-status: 8px;
+  --swatch: 8px;
+  --scrollbar: 10px;
+  --scrollbar-inset: 3px;
+
   --dur: 120ms;
+  --dur-pulse: 0.8s;
+  --dur-saved: 2s;
   --z-overlay: 50;
   --z-toast: 60;
+
+  --focus-w: 2px;
+  --focus-offset: -2px;
+  --focus-ring: var(--accent);
+  --input-border-bottom: var(--border-strong);
+  --input-line: 2px;
+  --input-focus-shadow: none;
+  --control-shadow: none;
+  --shadow-card: none;
+  --material: none;
+  --chrome-nav: var(--bg-app);
+  --chrome-bar: var(--surface);
+  --bg-overlay: var(--surface);
+  --nav-current: var(--surface);
+  --row-alt: transparent;
+  --grid-rule: var(--bw) solid var(--border);
 }
 
 :root,

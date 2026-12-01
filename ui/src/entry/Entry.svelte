@@ -355,16 +355,17 @@
   }
   .seg {
     display: flex;
-    padding: 2px;
+    padding: var(--s-1);
     border: var(--bw) solid var(--border);
     border-radius: var(--r-button);
     background: var(--surface-subtle);
   }
+  /* The segments fill the control height inside the group's padding and border. */
   .seg button {
-    height: 22px;
+    height: calc(var(--h-control) - 2 * var(--s-1) - 2 * var(--bw));
     padding: 0 var(--s-5);
     border: 0;
-    border-radius: 3px;
+    border-radius: calc(var(--r-button) - var(--bw));
     background: transparent;
     color: var(--text-muted);
     cursor: pointer;
@@ -373,7 +374,7 @@
     background: var(--surface);
     color: var(--text);
     font-weight: var(--fw-semibold);
-    box-shadow: 0 0 0 1px var(--border);
+    box-shadow: 0 0 0 var(--bw) var(--border);
   }
   .strip {
     display: grid;
@@ -409,8 +410,8 @@
     position: absolute;
     left: 0;
     right: 0;
-    bottom: -1px;
-    height: 2px;
+    bottom: calc(-1 * var(--bw));
+    height: var(--w-mark);
     background: var(--accent);
   }
   .day.off {
@@ -436,8 +437,8 @@
     color: var(--text-muted);
   }
   .mark :global(svg) {
-    width: 12px;
-    height: 12px;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
   }
   .dsum {
     color: var(--text-muted);
@@ -449,9 +450,9 @@
   }
   .meter {
     width: 100%;
-    height: 3px;
+    height: var(--h-meter);
     margin-top: var(--s-2);
-    border-radius: 2px;
+    border-radius: var(--r-bar);
     background: var(--header);
     overflow: hidden;
   }
@@ -525,8 +526,8 @@
     gap: var(--s-2);
   }
   .lock :global(svg) {
-    width: 12px;
-    height: 12px;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
   }
   .dtotal {
     margin-left: auto;

@@ -86,11 +86,12 @@
     display: flex;
     flex-direction: column;
     gap: var(--s-2);
-    padding: var(--s-2);
+    padding: var(--nav-inset);
     overflow-x: hidden;
     overflow-y: auto;
     border-right: var(--bw) solid var(--border);
-    background: var(--bg-app);
+    background: var(--chrome-nav);
+    backdrop-filter: var(--material);
   }
   .rail :global(svg) {
     width: var(--icon-nav);
@@ -105,7 +106,7 @@
     height: var(--h-nav);
     padding: 0 var(--s-4) 0 var(--s-3);
     border: 0;
-    border-radius: var(--r-button);
+    border-radius: var(--r-nav);
     background: transparent;
     color: var(--text);
     text-decoration: none;
@@ -113,7 +114,7 @@
     cursor: pointer;
   }
   .toggle {
-    width: 36px;
+    width: calc(var(--h-nav) + var(--s-2));
     padding: 0 var(--s-3);
   }
   .group + .group {
@@ -130,8 +131,8 @@
     margin-left: auto;
   }
   .ghead .chev :global(svg) {
-    width: 12px;
-    height: 12px;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
   }
   .collapsed .ghead span {
     display: none;
@@ -139,7 +140,7 @@
   .item {
     position: relative;
     gap: var(--s-4);
-    padding-left: 34px;
+    padding-left: var(--pad-nav-item);
   }
   .item :global(svg) {
     width: var(--icon);
@@ -152,7 +153,7 @@
     background: var(--hover);
   }
   .item[aria-current="page"] {
-    background: var(--surface);
+    background: var(--nav-current);
     font-weight: var(--fw-semibold);
   }
   .item[aria-current="page"] :global(svg) {
@@ -162,10 +163,10 @@
     content: "";
     position: absolute;
     left: 0;
-    top: 8px;
-    bottom: 8px;
-    width: 3px;
-    border-radius: 2px;
+    top: var(--s-4);
+    bottom: var(--s-4);
+    width: var(--w-nav-mark);
+    border-radius: var(--r-bar);
     background: var(--accent);
   }
   main {
@@ -181,7 +182,8 @@
     gap: var(--s-7);
     padding: 0 var(--s-6);
     border-top: var(--bw) solid var(--border);
-    background: var(--bg-app);
+    background: var(--chrome-nav);
+    backdrop-filter: var(--material);
     font-size: var(--fs-caption);
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
@@ -193,8 +195,8 @@
     margin-left: auto;
   }
   .live :global(svg) {
-    width: 8px;
-    height: 8px;
+    width: var(--dot-status);
+    height: var(--dot-status);
     color: var(--warning);
   }
   .live[data-state="live"] :global(svg) {

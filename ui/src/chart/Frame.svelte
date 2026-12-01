@@ -57,9 +57,9 @@
     gap: var(--s-2);
   }
   .swatch {
-    width: 8px;
-    height: 8px;
-    border-radius: 2px;
+    width: var(--swatch);
+    height: var(--swatch);
+    border-radius: var(--r-bar);
   }
   .plot {
     position: relative;
@@ -72,18 +72,19 @@
     font-variant-numeric: tabular-nums;
   }
   svg :global(:focus-visible) {
-    outline: 1px solid var(--accent);
-    outline-offset: 1px;
+    outline: var(--bw) solid var(--accent);
+    outline-offset: var(--bw);
   }
   .tip {
     position: absolute;
     z-index: 3;
-    transform: translate(-50%, calc(-100% - 6px));
+    transform: translate(-50%, calc(-100% - var(--s-3)));
     padding: var(--s-1) var(--s-3);
     border: var(--bw) solid var(--border);
     border-radius: var(--r-button);
-    background: var(--surface);
+    background: var(--bg-overlay);
     box-shadow: var(--shadow-overlay);
+    backdrop-filter: var(--material);
     font-size: var(--fs-caption);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
