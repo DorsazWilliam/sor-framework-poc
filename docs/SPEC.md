@@ -585,24 +585,31 @@ Règles :
 
 - Un composant lit des tokens, jamais le look : `[data-look]` n'apparaît que dans `tokens.css`, et toute valeur visuelle d'un composant (couleur, taille, radius, ombre, durée, police) est un token
 - Ce qu'un token ne peut pas dire n'est pas dans le look : la structure des composants et des écrans est la même pour tous les looks
-- Une taille lue par du code (row, row de groupe et header du grid, row d'un graphique) vient du token : `ds/look.svelte.ts` les lit par `getComputedStyle` à chaque changement de look
+- Une taille lue par du code (row, row de groupe et header du grid, row d'un graphique) vient du token : `ds/look.svelte.ts` les lit par `getComputedStyle` à chaque changement de look et les expose en état réactif (`sizes`) ; le grid se redispose sans remonter l'écran
 - Matière translucide (`backdrop-filter`) sur le chrome (nav, command bar) et les overlays ; les surfaces de contenu sont opaques. Sous `prefers-reduced-transparency: reduce` les matières sont opaques
-- Texte sur fond plein : contraste ≥ 4.5:1 dans chaque combinaison
-- Préférence du poste : `localStorage` `look`, comme `theme` ; sélecteur dans la command bar
+- Texte sur fond plein (bouton, badge, sélection) : contraste ≥ 4.5:1 dans `glass`, clair et sombre
+- Préférence du poste : `localStorage` `look`, comme `theme` ; sélecteur dans le menu utilisateur, sous le thème
 - Aucune police ni icône embarquée par look : `glass` demande la police système du poste, les icônes restent les mêmes
+- Le grid marque ses rows impaires d'une classe, pour tout look (les rows sont virtuelles, `nth-child` changerait au défilement) ; le zèbre est la couleur `row-alt`, transparente en `dense`
+- Restent écrites dans les composants les valeurs de mise en page, les mêmes pour tout look : largeurs de formulaire et de dialog, gabarit de colonnes de la saisie, zones de clic, seuils des media queries, géométrie interne des graphiques
 
 Valeurs de `glass` :
 
 | Token | Clair | Sombre |
 |---|---|---|
-| bg-app / surface / surface-subtle | #ECECEC / #FFFFFF / #F6F6F6 | #1E1E1E / #282828 / #323232 |
+| bg-app / surface / surface-subtle | #ECECEC / #FFFFFF / #F6F6F6 | #1E1E1E / #282828 / #303030 |
 | chrome (nav, command bar) | rgb(246 246 246 / 0.72) | rgb(40 40 40 / 0.70) |
+| overlay | rgb(252 252 252 / 0.85) | rgb(44 44 44 / 0.85) |
 | header | #F6F6F6 | #2E2E2E |
 | border / border-strong | rgb(0 0 0 / 0.10) / rgb(0 0 0 / 0.22) | rgb(255 255 255 / 0.12) / rgb(255 255 255 / 0.26) |
 | text / text-muted | #1D1D1F / #6E6E73 | #F5F5F7 / #98989D |
-| accent / hover / pressed | #0071E3 / #0077ED / #0062C4 | #0A84FF / #409CFF / #0071E3 |
-| accent-subtle / selection | #E5F1FF / #D6E8FF | #0A2F57 / #123E6E |
-| positive / warning / negative | #248A3D / #B25000 / #D70015 | #30D158 / #FF9F0A / #FF453A |
+| accent (texte, traits) | #0068D1 | #409CFF |
+| accent-fill / hover / pressed | #0071E3 / #0068D1 / #0062C4 | #0071E3 / #0068D1 / #0062C4 |
+| accent-subtle / selection | #E5F1FF / #EAF3FF | #0A2F57 / #0A2240 |
+| positive / warning / negative | #1F7A35 / #B25000 / #D70015 | #30D158 / #FF9F0A / #FF453A |
+| row-alt | #F5F5F7 | #242424 |
+
+Les valeurs d'accent, de sélection et de `positive` sont celles qui tiennent le contraste, mesuré. Écarts restants dans `glass` : texte sur fond de survol (4.1 à 4.3 ; 3.4 pour `negative` en sombre), `text-muted` sur `bg-app` en clair (4.3), `negative` sur `surface` en sombre (4.3). `dense`, validé tel quel, a quatre écarts du même ordre (`warning` sur `header` en clair ; `negative` en sombre).
 
 - Police : `-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif`
 - Tailles : 11 caption, 13 grid, 13 corps, 15 titre de section, 20 titre de page
@@ -614,7 +621,7 @@ Valeurs de `glass` :
 ### Shell
 
 - Rail de navigation à gauche (240 px, repliable à 48) : groupes Temps, Facturation, Analyse, Données de base, Système ; écrans filtrés par capability
-- Command bar (40 px) : titre, commands de l'écran, à droite utilisateur, langue, thème, look
+- Command bar (40 px) : titre, commands de l'écran, à droite le menu utilisateur (langue, thème, look, déconnexion)
 - Contenu : barre de params et filtres (36 px), grid, totaux collants, barre d'état (24 px : rows, sélection, état du live)
 - Drawer de détail à droite (420 px, redimensionnable) : formulaire, onglets enfants, historique
 - Routage : `/#/<screen>` ; état d'un écran (params, wrap) dans l'URL

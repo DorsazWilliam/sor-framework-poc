@@ -285,6 +285,9 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - 2e ordre : un troisième look, ou la charte d'un client, coûte un bloc dans `tokens.css` et aucun composant
 - Écarté : des composants qui se ramifient par look (sheets au lieu de dialogs, autre structure de toolbar) : deux UI à maintenir. Embarquer la police ou les icônes d'une plateforme : licence
 - Limite : `glass` demande la police système ; son rendu dépend du poste
+- Construit : 133 valeurs visuelles écrites dans les composants avant, 49 après (mise en page, identique pour tout look) ; `dense` identique au pixel sur les écrans comparés ; `[data-look]` dans `tokens.css` seulement
+- Ce que la règle « un look ne change pas la structure » coûte : le chrome est translucide mais rien ne défile dessous, donc la matière se voit sur les overlays et presque pas sur la nav et la command bar. Faire passer le contenu sous le chrome est une structure, pas un token : non fait
+- Trouvé en construisant, non corrigé : après un clic sur une row, le focus est sur l'élément de la row ; quand elle sort de la fenêtre virtuelle il tombe sur `body` et le clavier ne pilote plus le grid. Le smoke test lit le mois courant, vide dès que le mois change après le seed
 
 ### D39. Registres du kernel
 
