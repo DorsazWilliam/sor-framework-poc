@@ -1,20 +1,18 @@
 <script lang="ts">
   import { untrack, type Snippet } from "svelte";
   import type { Col, ColFilter, Filter, Row, Sort } from "../api/contract";
-  import { GROUP, ROW, type Source } from "./source.svelte";
+  import type { Source } from "./source.svelte";
   import GridFilter from "./GridFilter.svelte";
   import Badge from "../ds/Badge.svelte";
   import Tooltip from "../ds/Tooltip.svelte";
-  import Up from "~icons/fluent/arrow-sort-up-16-regular";
-  import Down from "~icons/fluent/arrow-sort-down-16-regular";
-  import Open from "~icons/fluent/chevron-down-16-regular";
-  import Closed from "~icons/fluent/chevron-right-16-regular";
-  import Check from "~icons/fluent/checkmark-12-regular";
-  import Dash from "~icons/fluent/subtract-12-regular";
-  import Attach from "~icons/fluent/attach-16-regular";
+  import Icon from "../ds/Icon.svelte";
+  import IconButton from "../ds/IconButton.svelte";
+  import Select from "../ds/Select.svelte";
   import { defaultWidth, display, isNumeric } from "../app/display";
+  import { store, stored } from "../app/session.svelte";
   import { fmtNumber } from "../ds/format";
-  import { t } from "../labels/i18n.svelte";
+  import { look } from "../ds/look.svelte";
+  import { i18n, t } from "../labels/i18n.svelte";
 
   let {
     source,
@@ -42,10 +40,9 @@
     cell?: Snippet<[Row, Col]>;
   } = $props();
 
-  const CHECK = 28;
-  const HEAD = 56;
   const OVERSCAN = 8;
 
+  let gridEl = $state<HTMLDivElement>();
   let viewport = $state<HTMLDivElement>();
   let scrollTop = $state(0);
   let height = $state(0);
@@ -53,13 +50,31 @@
   let anchor = -1;
 
   const w = (c: Col) => widths[c.name] ?? defaultWidth(c);
-  const total = $derived(columns.reduce((s, c) => s + w(c), CHECK));
-  const bodyH = $derived(Math.max(0, height - HEAD - ROW - 2));
-  const first = $derived(source.indexAt(scrollTop));
-  const last = $derived(source.indexAt(scrollTop + bodyH));
+  const total = $derived(columns.reduce((s, c) => s + w(c), look.size.check));
+  // The filter row is the grid's in the filter form `fields`; in `sentence` the filters are pills above the list.
+  const filterRow = $derived(look.form.filters === "fields");
+  // In the list form `sections`, group rows are section titles; a date group reads as a long date.
+  const sections = $derived(look.form.list === "sections");
+  const longDate = $derived(new Intl.DateTimeFormat(`${i18n.lang}-CH`, { weekday: "long", day: "numeric", month: "long" }));
+  // The list form `pages` shows one page of lines (a group row is a line), the page following the active row; `scroll`
+  // and `sections` show them all. The page size is a preference of the workstation. Entries [start, end) are shown,
+  // laid out from y0.
+  const paged = $derived(look.form.list === "pages");
+  const sizes = [25, 50, 100];
+  let size = $state(sizes.find((n) => String(n) === stored("page.size")) ?? sizes[0]);
+  let page = $state(0);
+  const pages = $derived(Math.max(1, Math.ceil(source.length / size)));
+  const start = $derived(paged ? Math.min(page, pages - 1) * size : 0);
+  const end = $derived(paged ? Math.min(source.length, start + size) : source.length);
+  const y0 = $derived(source.top(start));
+  const height0 = $derived(paged ? (end > start ? source.top(end - 1) + source.heightOf(end - 1) - y0 : 0) : source.height);
+  // Rows show between the header rows and the total row.
+  const bodyH = $derived(Math.max(0, height - (filterRow ? 2 : 1) * look.size.head - look.size.group));
+  const first = $derived(Math.max(start, source.indexAt(y0 + scrollTop)));
+  const last = $derived(Math.min(end - 1, source.indexAt(y0 + scrollTop + bodyH)));
   const visible = $derived.by(() => {
     const out: number[] = [];
-    for (let i = Math.max(0, first - OVERSCAN); i <= Math.min(source.length - 1, last + OVERSCAN); i++) out.push(i);
+    for (let i = Math.max(start, first - OVERSCAN); i <= Math.min(end - 1, last + OVERSCAN); i++) out.push(i);
     return out;
   });
 
@@ -68,9 +83,21 @@
     untrack(() => {
       active = -1;
       anchor = -1;
+      page = 0;
       if (viewport) viewport.scrollTop = 0;
     });
   });
+
+  function turn(p: number) {
+    page = Math.max(0, Math.min(pages - 1, p));
+    if (viewport) viewport.scrollTop = 0;
+  }
+
+  function setSize(n: number) {
+    store("page.size", String(n));
+    page = Math.floor(start / n);
+    size = n;
+  }
   $effect(() => source.ensure(first - 40, last + 80));
   $effect(() => {
     ready = source.ready && (source.length === 0 || !!source.entry(first));
@@ -85,9 +112,29 @@
     const i = columns.findIndex((c) => aggKey(c));
     return i < 0 ? columns.length : i;
   });
-  const leadWidth = $derived(columns.slice(0, lead).reduce((s, c) => s + w(c), CHECK));
+  const leadWidth = $derived(columns.slice(0, lead).reduce((s, c) => s + w(c), look.size.check));
 
   const idOf = (r: Row) => r.id as number | undefined;
+  // The selection form `fill` has no check boxes: a click selects, Ctrl/Cmd and Shift add, Ctrl/Cmd+A selects all.
+  const checks = $derived(look.form.selection !== "fill");
+
+  // The selection form `lead`: a mark leads each row, the initials of its first column referencing a user, else of its
+  // first column; its colour is one of the chart colours, chosen from the initials.
+  const markCol = $derived(columns.find((c) => c.ref === "user") ?? columns[0]);
+  function initials(r: Row) {
+    const w = String(display(markCol, r[markCol.name]) ?? "").split(/[\s/–-]+/).filter(Boolean);
+    return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : (w[0] ?? "").slice(0, 2)).toUpperCase();
+  }
+  const hue = (s: string) => 1 + ([...s].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7) >>> 0) % 6;
+
+  function groupLabel(g: string, v: unknown) {
+    const c = columns.find((x) => x.name === g) ?? { name: g, type: "text", format: "", nullable: true };
+    if (sections && c.type === "date" && typeof v === "string") {
+      const s = longDate.format(new Date(`${v}T12:00`));
+      return s[0].toUpperCase() + s.slice(1);
+    }
+    return display(c, v) || "—";
+  }
   const allSelected = $derived(selection.size > 0 && selection.size >= (source.totals?.count as number));
 
   function rowsBetween(a: number, b: number) {
@@ -123,9 +170,10 @@
 
   function reveal(i: number) {
     if (!viewport) return;
-    const y = source.top(i);
+    if (i < start || i >= end) turn(Math.floor(i / size));
+    const y = source.top(i) - y0;
     if (y < scrollTop) viewport.scrollTop = y;
-    else if (y + ROW > scrollTop + bodyH) viewport.scrollTop = y + ROW - bodyH;
+    else if (y + look.size.row > scrollTop + bodyH) viewport.scrollTop = y + look.size.row - bodyH;
   }
 
   function move(i: number, e: KeyboardEvent) {
@@ -138,7 +186,7 @@
   function keydown(e: KeyboardEvent) {
     const target = e.target as HTMLElement;
     if (target.closest(".grid-head") || target.closest("input, textarea, [contenteditable]")) return;
-    const page = Math.max(1, Math.floor(bodyH / ROW) - 1);
+    const page = Math.max(1, Math.floor(bodyH / look.size.row) - 1);
     const cur = source.entry(active);
     const keys: Record<string, () => void> = {
       ArrowDown: () => move(active + 1, e),
@@ -192,9 +240,9 @@
 
 {#snippet value(c: Col, v: unknown)}
   {#if c.type === "bool"}
-    {#if v}<Check />{/if}
+    {#if v}<Icon name="checked" />{/if}
   {:else if c.ref === "file"}
-    {#if v != null}<Attach />{/if}
+    {#if v != null}<Icon name="attachment" />{/if}
   {:else}
     {display(c, v)}
   {/if}
@@ -210,10 +258,13 @@
   {/each}
 {/snippet}
 
+<!-- The grid is the one focus target of its body: a row or its check box gives the focus to the grid, which drives the
+     active row; a row that leaves the window or the page takes no focus with it. -->
 <div
   class="grid"
   role="grid"
   tabindex="0"
+  bind:this={gridEl}
   aria-rowcount={source.length}
   aria-multiselectable="true"
   onkeydown={keydown}
@@ -227,9 +278,9 @@
     <div class="grid-head" style:width="{total}px">
       <div class="hrow" role="row">
         <div class="cell check" role="columnheader">
-          <button class="checkbox" tabindex="-1" aria-label={t("ui.select_all")} data-state={allSelected ? "checked" : selection.size ? "indeterminate" : "unchecked"} onclick={selectAll}>
-            {#if allSelected}<Check />{:else if selection.size}<Dash />{/if}
-          </button>
+          {#if checks}<button class="checkbox" tabindex="-1" aria-label={t("ui.select_all")} data-state={allSelected ? "checked" : selection.size ? "indeterminate" : "unchecked"} onclick={selectAll}>
+            {#if allSelected}<Icon name="checked" />{:else if selection.size}<Icon name="indeterminate" />{/if}
+          </button>{/if}
         </div>
         {#each columns as c (c.name)}
           {@const s = sort.findIndex((x) => x.col === c.name)}
@@ -237,7 +288,7 @@
             <button class="hbtn" class:num={isNumeric(c)} title={c.description ?? label(c)} onclick={(e) => sortBy(c, e)}>
               <span>{label(c)}</span>
               {#if s >= 0}
-                {#if sort[s].dir === "asc"}<Up />{:else}<Down />{/if}
+                <Icon name={sort[s].dir === "asc" ? "sort-up" : "sort-down"} />
                 {#if sort.length > 1}<sup>{s + 1}</sup>{/if}
               {/if}
             </button>
@@ -245,18 +296,20 @@
           </div>
         {/each}
       </div>
-      <div class="frow" role="row">
-        <div class="cell check"></div>
-        {#each columns as c (c.name)}
-          <div class="cell fcell" style:width="{w(c)}px">
-            <GridFilter col={c} filter={filter.find((f): f is ColFilter => "col" in f && f.col === c.name)} onchange={(f) => setFilter(c, f)} />
-          </div>
-        {/each}
-      </div>
+      {#if filterRow}
+        <div class="frow" role="row">
+          <div class="cell check"></div>
+          {#each columns as c (c.name)}
+            <div class="cell fcell" style:width="{w(c)}px">
+              <GridFilter col={c} filter={filter.find((f): f is ColFilter => "col" in f && f.col === c.name)} onchange={(f) => setFilter(c, f)} />
+            </div>
+          {/each}
+        </div>
+      {/if}
     </div>
 
     <!-- svelte-ignore a11y_mouse_events_have_key_events (a native title only, for truncated cells) -->
-    <div class="body" role="rowgroup" style:height="{source.height}px" style:width="{total}px" onmouseover={titleIfTruncated}>
+    <div class="body" role="rowgroup" style:height="{height0}px" style:width="{total}px" onmouseover={titleIfTruncated} onfocusin={() => gridEl?.focus({ preventScroll: true })}>
       {#each visible as i (i)}
         {@const e = source.entry(i)}
         {#if e?.kind === "group"}
@@ -267,16 +320,15 @@
             role="row"
             tabindex="-1"
             aria-expanded={e.open}
-            style:height="{GROUP}px"
-            style:transform="translateY({source.top(i)}px)"
+            style:transform="translateY({source.top(i) - y0}px)"
             onclick={() => {
               active = i;
               source.toggle(e.key);
             }}
           >
             <div class="cell lead" style:width="{leadWidth}px">
-              {#if e.open}<Open />{:else}<Closed />{/if}
-              <span>{source.q.group.map((g) => display(columns.find((c) => c.name === g) ?? { name: g, type: "text", format: "", nullable: true }, e.row[g]) || "—").join(" · ")}</span>
+              <Icon name={e.open ? "group-open" : "group-closed"} />
+              <span>{source.q.group.map((g) => groupLabel(g, e.row[g])).join(" · ")}</span>
               <Badge>{fmtNumber(e.count)}</Badge>
             </div>
             {@render aggCells(e.row)}
@@ -288,6 +340,7 @@
           <!-- svelte-ignore a11y_click_events_have_key_events (keys are handled by the grid) -->
           <div
             class="row"
+            class:alt={i % 2 === 1}
             class:selected={sel}
             class:active={i === active}
             class:flagged={flag}
@@ -295,14 +348,20 @@
             tabindex="-1"
             aria-selected={sel}
             data-id={id}
-            style:transform="translateY({source.top(i)}px)"
+            style:transform="translateY({source.top(i) - y0}px)"
             onclick={(ev) => clickRow(i, ev)}
             ondblclick={() => onopen?.(e.row)}
           >
-            <div class="cell check" style:padding-left="{e.depth * 12}px">
-              <button class="checkbox" tabindex="-1" aria-label={t("ui.select")} data-state={sel ? "checked" : "unchecked"} onclick={(ev) => { ev.stopPropagation(); select(i, "toggle"); }}>
-                {#if sel}<Check />{/if}
-              </button>
+            <div class="cell check" style:--depth={e.depth}>
+              {#if look.form.selection === "lead"}
+                {@const m = initials(e.row)}
+                <span class="mark" style:--hue="var(--chart-{hue(m)})" aria-hidden="true">{m}</span>
+              {/if}
+              {#if checks}
+                <button class="checkbox" tabindex="-1" aria-label={t("ui.select")} data-state={sel ? "checked" : "unchecked"} onclick={(ev) => { ev.stopPropagation(); select(i, "toggle"); }}>
+                  {#if sel}<Icon name="checked" />{/if}
+                </button>
+              {/if}
             </div>
             {#each columns as c, ci (c.name)}
               {@const v = e.row[c.name]}
@@ -314,7 +373,7 @@
             {/each}
           </div>
         {:else}
-          <div class="row loading" style:transform="translateY({source.top(i)}px)"><div class="cell" style:width="{total}px"><span class="skeleton"></span></div></div>
+          <div class="row loading" style:transform="translateY({source.top(i) - y0}px)"><div class="cell" style:width="{total}px"><span class="skeleton"></span></div></div>
         {/if}
       {/each}
       {#if source.ready && source.length === 0}<div class="empty-state">{t("ui.no_rows")}</div>{/if}
@@ -325,6 +384,15 @@
       {#if source.totals}{@render aggCells(source.totals)}{/if}
     </div>
   </div>
+  {#if paged}
+    <footer class="pager">
+      <span class="muted">{t("ui.rows_per_page")}</span>
+      <Select items={sizes.map((n) => ({ value: String(n), label: String(n) }))} value={String(size)} onValueChange={(v) => setSize(+v)} />
+      <span class="range">{t("ui.page_range", { from: fmtNumber(source.length ? start + 1 : 0), to: fmtNumber(end), n: fmtNumber(source.length) })}</span>
+      <IconButton icon="previous" label={t("ui.previous_page")} disabled={start === 0} onclick={() => turn(page - 1)} />
+      <IconButton icon="next" label={t("ui.next_page")} disabled={end >= source.length} onclick={() => turn(page + 1)} />
+    </footer>
+  {/if}
 </div>
 
 <style>
@@ -333,14 +401,15 @@
     flex: 1;
     min-width: 0;
     min-height: 0;
+    padding: var(--inset-content);
     font-size: var(--fs-grid);
     background: var(--surface);
     outline: none;
     user-select: none;
   }
   .grid:focus-visible .row.active {
-    outline: 1px solid var(--accent);
-    outline-offset: -1px;
+    outline: var(--bw) solid var(--accent);
+    outline-offset: calc(-1 * var(--bw));
   }
   .viewport {
     position: relative;
@@ -353,7 +422,7 @@
     top: 0;
     z-index: 2;
     min-width: 100%;
-    background: var(--header);
+    background: var(--grid-head);
   }
   .hrow,
   .frow,
@@ -364,6 +433,7 @@
   .hrow {
     height: var(--h-grid-header);
     border-bottom: var(--bw) solid var(--border);
+    font-size: var(--fs-grid-head);
   }
   .frow {
     height: var(--h-grid-header);
@@ -384,16 +454,21 @@
     justify-content: flex-end;
   }
   .cell.check {
-    width: 28px;
-    padding: 0 0 0 7px;
+    position: relative;
+    width: var(--w-check);
+    padding: 0 0 0 calc((var(--w-check) - var(--checkbox-sm)) / 2);
+  }
+  .row .cell.check {
+    padding-left: calc(var(--check-inset) + var(--depth) * var(--s-5));
   }
   .checkbox {
-    width: 14px;
-    height: 14px;
+    width: var(--checkbox-sm);
+    height: var(--checkbox-sm);
   }
-  /* Row checkboxes show on hover, on selected rows and on the keyboard row (Space selects). */
+  /* Row checkboxes show at rest as the look says, and on hover, on selected rows and on the keyboard row (Space
+     selects). */
   .row .checkbox {
-    opacity: 0;
+    opacity: var(--check-rest);
   }
   .row:hover .checkbox,
   .row.selected .checkbox,
@@ -413,7 +488,8 @@
     padding: var(--cell-pad);
     border: 0;
     background: transparent;
-    font-weight: var(--fw-semibold);
+    color: var(--grid-head-text);
+    font-weight: var(--fw-grid-head);
     text-align: left;
     cursor: pointer;
   }
@@ -428,41 +504,46 @@
     background: var(--hover);
   }
   .hbtn :global(svg) {
-    width: 12px;
-    height: 12px;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
     color: var(--accent);
   }
   .hbtn sup {
-    font-size: 9px;
+    font-size: var(--fs-sup);
     color: var(--accent);
   }
   .grip {
     position: absolute;
     right: 0;
-    top: 4px;
-    bottom: 4px;
+    top: var(--s-2);
+    bottom: var(--s-2);
     width: 5px;
-    border-right: var(--bw) solid var(--border);
+    border-right: var(--col-rule);
     cursor: col-resize;
   }
   .grip:hover {
-    border-right: 2px solid var(--accent);
+    border-right: var(--w-mark) solid var(--accent);
   }
   .fcell {
     padding: 0 var(--s-1);
   }
   .fcell :global(.input) {
-    height: 22px;
+    height: var(--h-compact);
     padding: 0 var(--s-3);
     border-color: transparent;
     background: transparent;
+    box-shadow: none;
     font-size: var(--fs-grid);
+  }
+  .fcell :global(.input:focus),
+  .fcell :global(.input:focus-within) {
+    box-shadow: var(--input-focus-shadow);
   }
   .fcell :global(.input:hover),
   .fcell :global(.input:focus),
   .fcell :global(.input:focus-within) {
     border-color: var(--border);
-    background: var(--surface);
+    background: var(--control);
   }
   .fcell :global(.combo) {
     padding-left: var(--s-3);
@@ -487,17 +568,30 @@
     left: 0;
     right: 0;
     top: 0;
-    border-bottom: var(--bw) solid var(--border);
+    border-bottom: var(--grid-rule);
     cursor: default;
+  }
+  .row.alt {
+    background: var(--row-alt);
   }
   .row:hover {
     background: var(--hover);
   }
   .row.selected {
+    border-radius: var(--r-row);
     background: var(--selection);
   }
+  /* Contiguous selected rows read as one block. */
+  .row.selected:has(+ .row.selected) {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .row.selected + .row.selected {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
   .row.flagged {
-    box-shadow: inset 3px 0 0 var(--negative);
+    box-shadow: inset var(--w-flag) 0 0 var(--negative);
     background: var(--negative-subtle);
   }
   .row.group {
@@ -507,8 +601,8 @@
     cursor: pointer;
   }
   .row.group :global(svg) {
-    width: 12px;
-    height: 12px;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
     color: var(--text-muted);
   }
   .lead {
@@ -523,8 +617,8 @@
     text-overflow: ellipsis;
   }
   .cell :global(svg) {
-    width: 14px;
-    height: 14px;
+    width: var(--icon-cell);
+    height: var(--icon-cell);
   }
   .flag {
     color: var(--negative);
@@ -532,8 +626,8 @@
   .skeleton {
     display: block;
     width: 40%;
-    height: 8px;
-    border-radius: 4px;
+    height: var(--h-skeleton);
+    border-radius: calc(var(--h-skeleton) / 2);
     background: var(--header);
   }
   .total {
@@ -543,9 +637,107 @@
     display: flex;
     height: var(--h-group);
     min-width: 100%;
-    border-top: var(--bw) solid var(--border-strong);
+    border-top: var(--total-rule);
     background: var(--surface);
     font-weight: var(--fw-semibold);
+  }
+  .total .num {
+    font-size: var(--fs-total);
+  }
+
+  /* selection: lead: the row's mark, replaced by a round check box on hover, on the keyboard row and when selected. */
+  .mark {
+    position: absolute;
+    left: calc((var(--w-check) - var(--w-lead)) / 2);
+    display: grid;
+    place-items: center;
+    width: var(--w-lead);
+    height: var(--w-lead);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--hue) 16%, var(--surface));
+    color: color-mix(in srgb, var(--hue) 45%, var(--text));
+    font-size: var(--fs-lead);
+    font-weight: var(--fw-title);
+    letter-spacing: 0;
+  }
+  :global([data-form-selection="lead"]) .row .cell.check {
+    padding-left: calc((var(--w-check) - var(--checkbox-sm)) / 2);
+  }
+  :global([data-form-selection="lead"]) .checkbox {
+    border-radius: 50%;
+  }
+  :global([data-form-selection="lead"]) .row:hover .mark,
+  :global([data-form-selection="lead"]) .row.selected .mark,
+  :global([data-form-selection="lead"]) .grid:focus-visible .row.active .mark {
+    visibility: hidden;
+  }
+
+  /* selection: fill: a selected row is filled like a filled control, inset from the list's edges; contiguous selected
+     rows make one block (the radius rules above). */
+  :global([data-form-selection="fill"]) .row.selected {
+    background: transparent;
+    color: var(--text-on-fill);
+  }
+  :global([data-form-selection="fill"]) .row.selected::before {
+    content: "";
+    position: absolute;
+    inset: 0 var(--s-3) calc(-1 * var(--bw));
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--accent-fill);
+  }
+  :global([data-form-selection="fill"]) .row.selected .neg,
+  :global([data-form-selection="fill"]) .row.selected .flag {
+    color: inherit;
+  }
+
+  /* list: sections: a group row is a section title, its count and chevron shown on hover. */
+  :global([data-form-list="sections"]) .row.group {
+    align-items: flex-end;
+    padding-bottom: var(--s-3);
+    border-bottom-color: transparent;
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: var(--fs-caption);
+  }
+  /* The section titles and the total row start at the list's left edge. */
+  :global([data-form-list="sections"]) .row.group .lead,
+  :global([data-form-list="sections"]) .total .lead {
+    padding-left: 0;
+  }
+  :global([data-form-list="sections"]) .row.group .lead :global(svg) {
+    order: 1;
+  }
+  :global([data-form-list="sections"]) .row.group :global(.badge),
+  :global([data-form-list="sections"]) .row.group :global(svg) {
+    visibility: hidden;
+  }
+  :global([data-form-list="sections"]) .row.group:hover :global(.badge),
+  :global([data-form-list="sections"]) .row.group:hover :global(svg) {
+    visibility: visible;
+  }
+  /* list: pages: the page footer under the list: page size, range, previous and next. */
+  :global([data-form-list="pages"]) .grid {
+    flex-direction: column;
+  }
+  .pager {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--s-4);
+    height: var(--h-footer);
+    padding: 0 var(--s-6);
+    border-top: var(--bw) solid var(--border);
+    background: var(--surface);
+  }
+  .pager :global(.select) {
+    width: auto;
+    border-color: transparent;
+    background: transparent;
+  }
+  .range {
+    margin: 0 var(--s-6) 0 var(--s-7);
   }
   .empty-state {
     padding: var(--s-8);

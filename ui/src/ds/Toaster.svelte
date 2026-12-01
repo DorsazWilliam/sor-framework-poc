@@ -1,25 +1,31 @@
 <script lang="ts">
-  import Error from "~icons/fluent/error-circle-16-filled";
-  import Success from "~icons/fluent/checkmark-circle-16-filled";
-  import Info from "~icons/fluent/info-16-filled";
-  import Close from "~icons/fluent/dismiss-16-regular";
+  import Icon from "./Icon.svelte";
   import IconButton from "./IconButton.svelte";
-  import { dismiss, toasts } from "./toast.svelte";
+  import { dismiss, inRegion, messages } from "./feedback.svelte";
+  import { look } from "./look.svelte";
   import { t } from "../labels/i18n.svelte";
-
-  const icons = { error: Error, success: Success, info: Info };
 </script>
 
 <div class="toaster" role="status" aria-live="polite">
-  {#each toasts as x (x.id)}
-    {@const I = icons[x.kind]}
-    <div class="toast" data-kind={x.kind}>
-      <I />
-      <div>
-        <div class="toast-title">{x.title}</div>
-        {#if x.lines?.length}<ul>{#each x.lines as l, i (i)}<li>{l}</li>{/each}</ul>{/if}
+  {#each messages.filter((m) => !inRegion(m)) as x (x.id)}
+    {#if look.form.feedback === "snackbar"}
+      {@const line = [x.title.replace(/\s*:$/, ""), ...(x.lines ?? [])].join(" · ")}
+      <!-- feedback: snackbar: one line, the message and its conditions run on; the separator takes the place of the
+           colon with which a title introduces its list. -->
+      <div class="snackbar" data-kind={x.kind}>
+        <Icon name={x.kind} />
+        <p title={line}>{line}</p>
+        <IconButton icon="close" label={t("ui.close")} onclick={() => dismiss(x.id)} />
       </div>
-      <IconButton icon={Close} label={t("ui.close")} onclick={() => dismiss(x.id)} />
-    </div>
+    {:else}
+      <div class="toast" data-kind={x.kind}>
+        <Icon name={x.kind} />
+        <div>
+          <div class="toast-title">{x.title}</div>
+          {#if x.lines?.length}<ul>{#each x.lines as l, i (i)}<li>{l}</li>{/each}</ul>{/if}
+        </div>
+        <IconButton icon="close" label={t("ui.close")} onclick={() => dismiss(x.id)} />
+      </div>
+    {/if}
   {/each}
 </div>

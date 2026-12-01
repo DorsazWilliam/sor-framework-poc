@@ -4,6 +4,7 @@
   import Frame from "./Frame.svelte";
   import { color, num, type Axis, type Pick, type Series } from "./chart";
   import { t } from "../labels/i18n.svelte";
+  import { look } from "../ds/look.svelte";
 
   // Parts of a whole: five at most, the smallest merged into « Autres ».
   let { rows, x, value, title, onpick, height = 200 }: { rows: Row[]; x: Axis; value: Series; title: string; onpick?: Pick; height?: number } =
@@ -19,7 +20,7 @@
   const pct = (v: number) => `${Math.round((100 * v) / (total || 1))} %`;
   const arcs = $derived(pie<Part>().value((p) => Math.max(0, p.v)).sort(null)(parts));
   const r = $derived(height / 2 - 2);
-  const shape = $derived(arc<PieArcDatum<Part>>().innerRadius(r * 0.62).outerRadius(r).padAngle(0.01));
+  const shape = $derived(arc<PieArcDatum<Part>>().innerRadius(r - look.size.ring).outerRadius(r).padAngle(0.01));
 </script>
 
 <Frame {title} {height} legend={parts.map((p, i) => ({ label: `${p.label} ${pct(p.v)}`, color: color(i) }))}>

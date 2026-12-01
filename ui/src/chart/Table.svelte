@@ -40,14 +40,19 @@
   td {
     height: var(--h-row);
     padding: var(--cell-pad);
-    border-bottom: var(--bw) solid var(--border);
+    border-bottom: var(--grid-rule);
     text-align: left;
     white-space: nowrap;
   }
+  tbody tr:nth-child(even) {
+    background: var(--row-alt);
+  }
   th {
     position: sticky;
+    border-bottom: var(--bw) solid var(--border);
     top: 0;
-    background: var(--header);
+    background: var(--grid-head);
+    color: var(--grid-head-text);
     font-weight: var(--fw-semibold);
   }
   .num {

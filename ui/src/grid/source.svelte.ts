@@ -1,10 +1,9 @@
 import { SvelteMap } from "svelte/reactivity";
 import type { Agg, Filter, Row, Sort } from "../api/contract";
 import { load, read, type Read } from "../app/cache.svelte";
+import { look } from "../ds/look.svelte";
 
 export const PAGE = 200;
-export const ROW = 24;
-export const GROUP = 26;
 const BULK = 5000;
 
 export type Query = {
@@ -94,7 +93,8 @@ export class Pager {
 const aggs = (q: Query): Agg[] => [...q.agg.filter((a) => a.fn !== "count"), { col: q.count, fn: "count" }];
 const keyOf = (q: Query, r: Row) => JSON.stringify(q.group.map((g) => r[g]));
 
-// The rows of a view under a wrap, flat or grouped one level (drill-down loads a group's rows).
+// The rows of a view under a wrap, flat or grouped one level (drill-down loads a group's rows). Groups open on demand,
+// or all open when `opened` (a group the user closes stays closed).
 export class Source {
   q: Query;
   totals = $state.raw<Row | null>(null);
@@ -103,9 +103,12 @@ export class Source {
   open = new SvelteMap<string, Pager>();
   ready = $state(false);
   #gen = 0;
+  #opened: boolean;
+  #closed = new Set<string>();
 
-  constructor(q: Query) {
+  constructor(q: Query, opened = false) {
     this.q = q;
+    this.#opened = opened;
   }
 
   get grouped() {
@@ -114,6 +117,7 @@ export class Source {
 
   // Grouped layout: first entry index and first pixel of each group block.
   #layout = $derived.by(() => {
+    const { row, group } = look.size;
     const idx: number[] = [];
     const px: number[] = [];
     let i = 0;
@@ -123,7 +127,7 @@ export class Source {
       px.push(y);
       const n = this.open.get(keyOf(this.q, g))?.count ?? 0;
       i += 1 + n;
-      y += GROUP + n * ROW;
+      y += group + n * row;
     }
     return { idx, px, length: i, height: y };
   });
@@ -133,7 +137,7 @@ export class Source {
   }
 
   get height() {
-    return this.grouped ? this.#layout.height : this.length * ROW;
+    return this.grouped ? this.#layout.height : this.length * look.size.row;
   }
 
   #block(i: number) {
@@ -165,18 +169,18 @@ export class Source {
   }
 
   top(i: number) {
-    if (!this.grouped) return i * ROW;
+    if (!this.grouped) return i * look.size.row;
     const b = this.#block(i);
     const local = i - this.#layout.idx[b];
-    return this.#layout.px[b] + (local === 0 ? 0 : GROUP + (local - 1) * ROW);
+    return this.#layout.px[b] + (local === 0 ? 0 : look.size.group + (local - 1) * look.size.row);
   }
 
   heightOf(i: number) {
-    return this.grouped && this.entry(i)?.kind === "group" ? GROUP : ROW;
+    return this.grouped && this.entry(i)?.kind === "group" ? look.size.group : look.size.row;
   }
 
   indexAt(y: number) {
-    if (!this.grouped) return Math.max(0, Math.min(this.length - 1, Math.floor(y / ROW)));
+    if (!this.grouped) return Math.max(0, Math.min(this.length - 1, Math.floor(y / look.size.row)));
     const { idx, px } = this.#layout;
     if (!idx.length) return 0;
     let lo = 0;
@@ -188,7 +192,8 @@ export class Source {
     }
     const local = y - px[lo];
     const n = this.open.get(keyOf(this.q, this.groups[lo]))?.count ?? 0;
-    return idx[lo] + (local < GROUP ? 0 : Math.min(n, 1 + Math.floor((local - GROUP) / ROW)));
+    const { row, group } = look.size;
+    return idx[lo] + (local < group ? 0 : Math.min(n, 1 + Math.floor((local - group) / row)));
   }
 
   ensure(from: number, to: number) {
@@ -207,9 +212,17 @@ export class Source {
   }
 
   toggle(key: string) {
-    if (this.open.has(key)) return this.open.delete(key);
+    if (this.open.has(key)) {
+      this.#closed.add(key);
+      return this.open.delete(key);
+    }
+    this.#closed.delete(key);
     const g = this.groups.find((r) => keyOf(this.q, r) === key);
-    if (g) this.open.set(key, new Pager(this.q, this.#childFilter(g), g.count as number));
+    if (g) this.#openGroup(key, g);
+  }
+
+  #openGroup(key: string, g: Row) {
+    this.open.set(key, new Pager(this.q, this.#childFilter(g), g.count as number));
   }
 
   byId(id: unknown) {
@@ -249,6 +262,11 @@ export class Source {
             if (g) reset(pager, g.count as number);
             else this.open.delete(key);
           }
+          if (this.#opened)
+            for (const g of groups) {
+              const key = keyOf(this.q, g);
+              if (!this.open.has(key) && !this.#closed.has(key)) this.#openGroup(key, g);
+            }
         } else if (this.flat) reset(this.flat, count);
         else this.flat = new Pager(this.q, filter, count);
         this.ready = true;

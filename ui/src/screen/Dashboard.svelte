@@ -2,7 +2,7 @@
   import { SvelteSet } from "svelte/reactivity";
   import type { Col, Screen, Tile as TileT } from "../api/contract";
   import CommandBar from "../ds/CommandBar.svelte";
-  import UserMenu from "../shell/UserMenu.svelte";
+  import BarEnd from "../shell/BarEnd.svelte";
   import Params from "./Params.svelte";
   import SavedViews from "./SavedViews.svelte";
   import Tile from "./Tile.svelte";
@@ -27,6 +27,16 @@
     [...new Map(permitted.flatMap((x) => view(x.view)!.params.filter((p) => !x.params?.[p.name]).map((p): [string, Col] => [p.name, p]))).values()],
   );
   const ready = $derived(permitted.every((x) => shown.has(x)));
+  // Consecutive number tiles make one run, which shares a row; every other tile is a run of its own.
+  const runs = $derived(
+    permitted.reduce<[TileT, number][][]>((acc, x, i) => {
+      const last = acc.at(-1);
+      if (x.form === "number" && last?.[0][0].form === "number") last.push([x, i]);
+      else acc.push([[x, i]]);
+      return acc;
+    }, []),
+  );
+  const key = ([x, i]: [TileT, number]) => `${i}:${x.title}`;
 
   const current = (): ScreenState => ({ params: $state.snapshot(params), tiles });
   function apply(s: ScreenState) {
@@ -41,15 +51,20 @@
 
 <section class="dashboard" data-screen={screen.id} data-ready={ready || undefined} data-fresh={(ready && !reads.pending) || undefined}>
   <CommandBar title={screenLabel(screen)}>
-    {#snippet end()}<UserMenu />{/snippet}
+    {#snippet end()}<BarEnd />{/snippet}
   </CommandBar>
   <Params {cols} bind:params id={screen.id}>
     <div class="spacer"></div>
     <SavedViews screen={screen.id} {current} {apply} />
   </Params>
   <div class="tiles">
-    {#each permitted as tile, i (`${i}:${tile.title}`)}
-      <Tile {tile} {params} onshown={() => shown.add(tile)} />
+    {#snippet one([tile]: [TileT, number])}<Tile {tile} {params} onshown={() => shown.add(tile)} />{/snippet}
+    {#each runs as run (key(run[0]))}
+      {#if run[0][0].form === "number"}
+        <div class="row">{#each run as x (key(x))}{@render one(x)}{/each}</div>
+      {:else}
+        {@render one(run[0])}
+      {/if}
     {/each}
   </div>
 </section>
@@ -71,6 +86,25 @@
     padding: var(--panel-pad);
     overflow: auto;
     background: var(--bg-app);
+  }
+  /* Number tiles that follow each other share one row, in equal parts over the full width. */
+  .row {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: inherit;
+  }
+  .tiles .row > :global(.tile) {
+    grid-column: auto;
+  }
+  /* tiles: sections: no cards; the tiles sit edge to edge, separated by hairlines (a tile's left rule falls outside
+     the scroll box for the first tile of a row and is clipped). */
+  :global([data-form-tiles="sections"]) .tiles {
+    gap: 0;
+    margin: var(--inset-content);
+    padding: 0;
+    background: transparent;
   }
   @media (max-width: 1100px) {
     .tiles {

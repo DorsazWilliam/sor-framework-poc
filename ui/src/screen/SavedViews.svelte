@@ -6,8 +6,7 @@
   import Dialog from "../ds/Dialog.svelte";
   import Field from "../ds/Field.svelte";
   import Input from "../ds/Input.svelte";
-  import Bookmark from "~icons/fluent/bookmark-16-regular";
-  import Chevron from "~icons/fluent/chevron-down-16-regular";
+  import Icon from "../ds/Icon.svelte";
   import { ApiError } from "../api/client";
   import { follow, load, type Read } from "../app/cache.svelte";
   import { command, session } from "../app/session.svelte";
@@ -76,15 +75,15 @@
 
 <Menu {items}>
   {#snippet trigger(props)}
-    <Button variant="subtle" icon={Bookmark} {...props}>
+    <Button variant="subtle" icon="bookmark" {...props}>
       {(active?.name as string) ?? t("ui.saved_views")}
-      <Chevron />
+      <Icon name="dropdown" />
     </Button>
   {/snippet}
 </Menu>
 
 {#if naming}
-  <Dialog bind:open={naming} title={t("ui.save_view_as")}>
+  <Dialog bind:open={naming} title={t("ui.save_view_as")} icon="bookmark">
     <form id="sv-form" onsubmit={create}>
       <Field label={t("ui.name")} id="sv-name"><Input id="sv-name" bind:value={name} required /></Field>
     </form>

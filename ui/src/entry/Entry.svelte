@@ -7,18 +7,12 @@
   import Select from "../ds/Select.svelte";
   import Drawer from "../ds/Drawer.svelte";
   import Tabs from "../ds/Tabs.svelte";
-  import UserMenu from "../shell/UserMenu.svelte";
+  import BarEnd from "../shell/BarEnd.svelte";
   import { screenComponent } from "../screen/components";
   import History from "../screen/History.svelte";
   import EntryLine from "./EntryLine.svelte";
   import { Entry, Line, addDays, forgetAllowed } from "./store.svelte";
-  import Prev from "~icons/fluent/chevron-left-16-regular";
-  import Next from "~icons/fluent/chevron-right-16-regular";
-  import Copy from "~icons/fluent/copy-16-regular";
-  import Delete from "~icons/fluent/delete-16-regular";
-  import Panel from "~icons/fluent/panel-right-16-regular";
-  import Locked from "~icons/fluent/lock-closed-12-regular";
-  import Holiday from "~icons/fluent/star-12-regular";
+  import Icon from "../ds/Icon.svelte";
   import { reads, watch } from "../app/cache.svelte";
   import { lookup } from "../app/lookups.svelte";
   import { colLabel, command, screenLabel, session, table, view } from "../app/session.svelte";
@@ -199,21 +193,21 @@
 
 <section class="entry" data-screen={screen.id} data-ready={store.ready || undefined} data-fresh={(store.ready && !reads.pending) || undefined}>
   <CommandBar title={screenLabel(screen)}>
-    <Button variant="subtle" icon={Copy} title="{t('ui.entry.duplicate')} (Ctrl+D)" disabled={!current || !evaluate(command("activity.create")!, []).enabled} onclick={() => current && duplicate(current)}>
+    <Button variant="subtle" icon="duplicate" title="{t('ui.entry.duplicate')} (Ctrl+D)" disabled={!current || !evaluate(command("activity.create")!, []).enabled} onclick={() => current && duplicate(current)}>
       {t("ui.entry.duplicate")}
     </Button>
-    <Button variant="subtle" icon={Delete} title="{t('ui.delete')} (Ctrl+Del)" disabled={!canDelete} onclick={() => current && remove(current, "start_tod")}>
+    <Button variant="subtle" icon="delete" title="{t('ui.delete')} (Ctrl+Del)" disabled={!canDelete} onclick={() => current && remove(current, "start_tod")}>
       {t("ui.delete")}
     </Button>
-    <Button variant="subtle" icon={Panel} title="{t('ui.entry.details')} (F4)" aria-pressed={drawer} onclick={() => (drawer = !drawer)}>
+    <Button variant="subtle" icon="details" title="{t('ui.entry.details')} (F4)" aria-pressed={drawer} onclick={() => (drawer = !drawer)}>
       {t("ui.entry.details")}
     </Button>
-    {#snippet end()}<UserMenu />{/snippet}
+    {#snippet end()}<BarEnd />{/snippet}
   </CommandBar>
 
   <div class="bar">
-    <IconButton icon={Prev} label={t("ui.entry.prev_week")} onclick={() => go(addDays(store.day, -7))} />
-    <IconButton icon={Next} label={t("ui.entry.next_week")} onclick={() => go(addDays(store.day, 7))} />
+    <IconButton icon="previous" label={t("ui.entry.prev_week")} onclick={() => go(addDays(store.day, -7))} />
+    <IconButton icon="next" label={t("ui.entry.next_week")} onclick={() => go(addDays(store.day, 7))} />
     <Button onclick={() => go(today)}>{t("ui.entry.today")}</Button>
     <span class="week">{t("ui.entry.week_n", { n: isoWeek(store.monday) })}<span class="muted">&ensp;{dm(store.week[0])} – {fmtDate(store.week[6])}</span></span>
     {#if users.length > 1}
@@ -246,8 +240,8 @@
       >
         <span class="dname">
           <span>{dayName(d, "short")} {dm(d)}</span>
-          {#if r?.holiday}<span class="mark" title={String(r.holiday)}><Holiday /></span>{/if}
-          {#if r?.locked}<span class="mark" title={t("ui.entry.locked")}><Locked /></span>{/if}
+          {#if r?.holiday}<span class="mark" title={String(r.holiday)}><Icon name="holiday" /></span>{/if}
+          {#if r?.locked}<span class="mark" title={t("ui.entry.locked")}><Icon name="day-locked" /></span>{/if}
         </span>
         <span class="dsum"><b>{fmtDuration(done)}</b> / {fmtDuration(due)}</span>
         <span class="meter"><span class:full={due > 0 && done >= due} style:width="{due ? Math.min(100, (100 * done) / due) : 0}%"></span></span>
@@ -275,7 +269,7 @@
             <div class="dayhead" class:today={g.date === today} data-date={g.date}>
               <span class="dlabel">{dayName(g.date, "long")} {dm(g.date)}</span>
               {#if g.day?.holiday}<span class="muted">{g.day.holiday}</span>{/if}
-              {#if g.day?.locked}<span class="muted lock"><Locked />{t("ui.entry.locked")}</span>{/if}
+              {#if g.day?.locked}<span class="muted lock"><Icon name="day-locked" />{t("ui.entry.locked")}</span>{/if}
               <span class="dtotal"><b>{hm(g.day, "done_min")}</b> / {hm(g.day, "due_min")}</span>
             </div>
           {/if}
@@ -320,6 +314,7 @@
 
 <style>
   .entry {
+    --ind-col: 22px; /* the line status column, also the indent of day heads and totals */
     display: flex;
     flex-direction: column;
     flex: 1;
@@ -331,9 +326,14 @@
     align-items: center;
     gap: var(--s-2);
     min-height: var(--h-params);
-    padding: var(--s-1) var(--s-4) var(--s-1) var(--s-5);
-    border-bottom: var(--bw) solid var(--border);
-    background: var(--surface);
+    margin: var(--inset-content);
+    padding: var(--pad-entry-bar);
+    border-bottom: var(--bar-rule);
+    background: var(--chrome-params);
+  }
+  /* A look may pull the leading arrow out by its button's inset, so its glyph lines up with the title. */
+  .bar > :global(:first-child) {
+    margin-left: var(--lead-icon-inset);
   }
   .week {
     margin: 0 var(--s-6) 0 var(--s-4);
@@ -355,29 +355,31 @@
   }
   .seg {
     display: flex;
-    padding: 2px;
+    padding: var(--s-1);
     border: var(--bw) solid var(--border);
     border-radius: var(--r-button);
     background: var(--surface-subtle);
   }
+  /* The segments fill the control height inside the group's padding and border. */
   .seg button {
-    height: 22px;
+    height: calc(var(--h-control) - 2 * var(--s-1) - 2 * var(--bw));
     padding: 0 var(--s-5);
     border: 0;
-    border-radius: 3px;
+    border-radius: calc(var(--r-button) - var(--bw));
     background: transparent;
     color: var(--text-muted);
     cursor: pointer;
   }
   .seg button[aria-pressed="true"] {
-    background: var(--surface);
+    background: var(--control);
     color: var(--text);
     font-weight: var(--fw-semibold);
-    box-shadow: 0 0 0 1px var(--border);
+    box-shadow: 0 0 0 var(--bw) var(--border);
   }
   .strip {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
+    margin: var(--inset-content);
     border-bottom: var(--bw) solid var(--border);
     background: var(--surface);
   }
@@ -386,10 +388,10 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 1px;
+    gap: var(--s-0);
     padding: var(--s-3) var(--s-5) var(--s-4);
     border: 0;
-    border-right: var(--bw) solid var(--border);
+    border-right: var(--bw) solid var(--hairline);
     background: transparent;
     text-align: left;
     cursor: pointer;
@@ -409,9 +411,9 @@
     position: absolute;
     left: 0;
     right: 0;
-    bottom: -1px;
-    height: 2px;
-    background: var(--accent);
+    bottom: calc(-1 * var(--bw));
+    height: var(--w-mark);
+    background: var(--mark);
   }
   .day.off {
     background: var(--surface-subtle);
@@ -436,8 +438,8 @@
     color: var(--text-muted);
   }
   .mark :global(svg) {
-    width: 12px;
-    height: 12px;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
   }
   .dsum {
     color: var(--text-muted);
@@ -449,16 +451,16 @@
   }
   .meter {
     width: 100%;
-    height: 3px;
+    height: var(--h-meter);
     margin-top: var(--s-2);
-    border-radius: 2px;
+    border-radius: var(--r-bar);
     background: var(--header);
     overflow: hidden;
   }
   .meter span {
     display: block;
     height: 100%;
-    background: var(--accent);
+    background: var(--mark);
   }
   .meter span.full {
     background: var(--positive);
@@ -473,25 +475,38 @@
     flex-direction: column;
     flex: 1;
     min-width: 0;
+    padding: var(--inset-content);
   }
+  /* One column template for the header and every line (rows are subgrids): a column is at least as wide as its
+     header label (minmax(min-content, w): w when the label is narrower), so no label is cut at any width; folder,
+     task and description share the rest. */
   .lines {
-    --cols: 22px 56px 56px 48px minmax(150px, 300px) minmax(110px, 180px) 56px minmax(110px, 1fr) 56px 84px;
+    display: grid;
+    grid-template-columns:
+      var(--ind-col) minmax(min-content, 56px) minmax(min-content, 56px) minmax(min-content, 48px) minmax(150px, 300px)
+      minmax(110px, 180px) minmax(min-content, 56px) minmax(110px, 1fr) minmax(min-content, 56px) minmax(min-content, 84px);
+    align-content: start;
     flex: 1;
     overflow: auto;
     background: var(--surface);
     font-size: var(--fs-grid);
     font-variant-numeric: tabular-nums;
   }
+  .lines > :global(*) {
+    grid-column: 1 / -1;
+  }
   .head {
     position: sticky;
     top: 0;
     z-index: 2;
     display: grid;
-    grid-template-columns: var(--cols);
+    grid-template-columns: subgrid;
     height: var(--h-grid-header);
     border-bottom: var(--bw) solid var(--border-strong);
-    background: var(--header);
-    font-weight: var(--fw-semibold);
+    background: var(--grid-head);
+    color: var(--grid-head-text);
+    font-size: var(--fs-grid-head);
+    font-weight: var(--fw-grid-head);
   }
   .head > div {
     display: flex;
@@ -508,7 +523,7 @@
     align-items: center;
     gap: var(--s-5);
     height: var(--h-group);
-    padding: 0 var(--s-4) 0 calc(22px + var(--s-4));
+    padding: 0 var(--s-4) 0 calc(var(--ind-col) + var(--s-4));
     border-bottom: var(--bw) solid var(--border);
     background: var(--bg-app);
   }
@@ -525,8 +540,8 @@
     gap: var(--s-2);
   }
   .lock :global(svg) {
-    width: 12px;
-    height: 12px;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
   }
   .dtotal {
     margin-left: auto;
@@ -540,8 +555,8 @@
     align-items: center;
     gap: var(--s-7);
     height: var(--h-group);
-    padding: 0 var(--s-5) 0 calc(22px + var(--s-4));
-    border-top: var(--bw) solid var(--border-strong);
+    padding: 0 var(--s-5) 0 calc(var(--ind-col) + var(--s-4));
+    border-top: var(--total-rule);
     background: var(--surface);
     font-variant-numeric: tabular-nums;
     color: var(--text-muted);

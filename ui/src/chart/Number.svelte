@@ -16,9 +16,9 @@
     font-variant-numeric: tabular-nums;
   }
   .value {
-    font-size: 28px;
-    font-weight: var(--fw-semibold);
-    line-height: 1.2;
+    font-size: var(--fs-figure);
+    font-weight: var(--fw-figure);
+    line-height: var(--lh-figure);
   }
   .secondary {
     color: var(--text-muted);

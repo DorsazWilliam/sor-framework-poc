@@ -1,17 +1,20 @@
 <script lang="ts">
-  import Toggle from "~icons/fluent/navigation-20-regular";
-  import Open from "~icons/fluent/chevron-down-12-regular";
-  import Closed from "~icons/fluent/chevron-right-12-regular";
-  import Dot from "~icons/fluent/circle-12-filled";
+  import { SvelteMap } from "svelte/reactivity";
+  import Icon from "../ds/Icon.svelte";
   import Toaster from "../ds/Toaster.svelte";
-  import { icon } from "../ds/icons";
+  import Palette from "./Palette.svelte";
   import { screenComponent } from "../screen/components";
-  import { screenLabel, session, store, stored } from "../app/session.svelte";
+  import { screenIcon, screenLabel, session, store, stored } from "../app/session.svelte";
   import { live } from "../app/live.svelte";
   import { go, route } from "../app/router.svelte";
+  import { setSheetHost } from "../ds/feedback.svelte";
+  import { look } from "../ds/look.svelte";
   import { t, tn } from "../labels/i18n.svelte";
 
   let collapsed = $state(false);
+  // The content area is the window a sheet hangs from (feedback: alert).
+  let content = $state<HTMLElement>();
+  setSheetHost(() => content);
 
   const allowed = session.meta.screens;
   const groups = session.meta.groups
@@ -31,31 +34,53 @@
   $effect(() => {
     if (!screen && allowed.length) go(allowed[0].id);
   });
+
+  // The nav form `rail`: the groups as destinations of a rail (icon, label, indicator); the screens of the current
+  // group as tabs above the content. A destination opens the screen last shown in its group, else its first.
+  const rail = $derived(look.form.nav === "rail");
+  const last = new SvelteMap<string, string>();
+  $effect(() => {
+    if (screen) last.set(screen.group, screen.id);
+  });
+  const tabs = $derived(groups.find((x) => x.g === screen?.group)?.screens ?? []);
 </script>
 
 <div class="shell" class:collapsed>
   <nav class="rail" aria-label={t("ui.navigation")}>
+    {#if rail}
+      {#each groups as { g, screens } (g)}
+        <a class="dest" href="#/{last.get(g) ?? screens[0].id}" title={t(`g.${g}`)} aria-current={screen?.group === g ? "page" : undefined}>
+          <span class="indicator"><Icon name={screenIcon(screens[0])} /></span><span class="label">{t(`g.${g}`)}</span>
+        </a>
+      {/each}
+    {:else}
     <button class="toggle" aria-label={t("ui.toggle_nav")} aria-expanded={!collapsed} onclick={() => (collapsed = !collapsed)}>
-      <Toggle />
+      <Icon name="nav-toggle" />
     </button>
     {#each groups as { g, screens } (g)}
-      {@const I = icon(screens[0].icon)}
       <div class="group">
         <button class="ghead" title={t(`g.${g}`)} aria-expanded={!collapsed && isOpen(g)} onclick={() => toggle(g)}>
-          <I /><span>{t(`g.${g}`)}</span>
-          {#if !collapsed}<span class="chev">{#if isOpen(g)}<Open />{:else}<Closed />{/if}</span>{/if}
+          <Icon name={screenIcon(screens[0])} /><span>{t(`g.${g}`)}</span>
+          {#if !collapsed}<span class="chev"><Icon name={isOpen(g) ? "nav-open" : "nav-closed"} /></span>{/if}
         </button>
         {#if !collapsed && isOpen(g)}
           {#each screens as s (s.id)}
-            {@const SI = icon(s.icon)}
-            <a class="item" href="#/{s.id}" aria-current={s.id === route.screen ? "page" : undefined}><SI /><span>{screenLabel(s)}</span></a>
+            <a class="item" href="#/{s.id}" aria-current={s.id === route.screen ? "page" : undefined}><Icon name={screenIcon(s)} /><span>{screenLabel(s)}</span></a>
           {/each}
         {/if}
       </div>
     {/each}
+    {/if}
   </nav>
 
-  <main>
+  <main bind:this={content}>
+    {#if rail}
+      <nav class="tabs" aria-label={screen ? t(`g.${screen.group}`) : undefined}>
+        {#each tabs as s (s.id)}
+          <a class="tab" href="#/{s.id}" data-state={s.id === route.screen ? "active" : undefined} aria-current={s.id === route.screen ? "page" : undefined}>{screenLabel(s)}</a>
+        {/each}
+      </nav>
+    {/if}
     {#if screen}
       {#key `${screen.id}:${route.visit}`}
         {@const C = screenComponent(screen)}
@@ -67,10 +92,11 @@
   <footer class="status">
     <span>{tn("ui.rows", session.status.rows)}</span>
     {#if session.status.selected}<span>{tn("ui.selected", session.status.selected)}</span>{/if}
-    <span class="live" data-state={live.state}><Dot />{t(`ui.live.${live.state}`)}</span>
+    <span class="live" data-state={live.state}><Icon name="live" />{t(`ui.live.${live.state}`)}</span>
   </footer>
 </div>
 <Toaster />
+<Palette />
 
 <style>
   .shell {
@@ -86,11 +112,11 @@
     display: flex;
     flex-direction: column;
     gap: var(--s-2);
-    padding: var(--s-2);
+    padding: var(--nav-inset);
     overflow-x: hidden;
     overflow-y: auto;
     border-right: var(--bw) solid var(--border);
-    background: var(--bg-app);
+    background: var(--chrome-nav);
   }
   .rail :global(svg) {
     width: var(--icon-nav);
@@ -105,7 +131,7 @@
     height: var(--h-nav);
     padding: 0 var(--s-4) 0 var(--s-3);
     border: 0;
-    border-radius: var(--r-button);
+    border-radius: var(--r-nav);
     background: transparent;
     color: var(--text);
     text-decoration: none;
@@ -113,7 +139,7 @@
     cursor: pointer;
   }
   .toggle {
-    width: 36px;
+    width: calc(var(--h-nav) + var(--s-2));
     padding: 0 var(--s-3);
   }
   .group + .group {
@@ -122,7 +148,7 @@
   .ghead {
     width: 100%;
     color: var(--text-muted);
-    font-size: var(--fs-grid);
+    font-size: var(--fs-nav-group);
     font-weight: var(--fw-semibold);
   }
   .ghead .chev {
@@ -130,8 +156,8 @@
     margin-left: auto;
   }
   .ghead .chev :global(svg) {
-    width: 12px;
-    height: 12px;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
   }
   .collapsed .ghead span {
     display: none;
@@ -139,12 +165,12 @@
   .item {
     position: relative;
     gap: var(--s-4);
-    padding-left: 34px;
+    padding-left: var(--pad-nav-item);
   }
   .item :global(svg) {
     width: var(--icon);
     height: var(--icon);
-    color: var(--text-muted);
+    color: var(--nav-icon);
   }
   .toggle:hover,
   .item:hover,
@@ -152,27 +178,97 @@
     background: var(--hover);
   }
   .item[aria-current="page"] {
-    background: var(--surface);
-    font-weight: var(--fw-semibold);
+    background: var(--nav-current);
+    font-weight: var(--fw-nav-current);
   }
   .item[aria-current="page"] :global(svg) {
-    color: var(--accent);
+    color: var(--mark);
   }
   .item[aria-current="page"]::before {
     content: "";
     position: absolute;
     left: 0;
-    top: 8px;
-    bottom: 8px;
-    width: 3px;
-    border-radius: 2px;
-    background: var(--accent);
+    top: var(--s-4);
+    bottom: var(--s-4);
+    width: var(--w-nav-mark);
+    border-radius: var(--r-bar);
+    background: var(--mark);
   }
   main {
+    --sheet-top: var(--h-commandbar);
+    position: relative;
     grid-area: main;
     display: flex;
     min-width: 0;
     min-height: 0;
+  }
+  /* nav: rail: destinations stacked under each other, centred in the rail; the indicator a pill behind the icon. The
+     content is a card beside the rail, its first row the tabs of the group's screens. */
+  :global([data-form-nav="rail"]) .rail {
+    align-items: center;
+    gap: var(--s-5);
+    border-right: 0;
+  }
+  .dest {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s-2);
+    width: 100%;
+    color: var(--text-muted);
+    font-size: var(--fs-nav-group);
+    font-weight: var(--fw-semibold);
+    text-align: center;
+    text-decoration: none;
+  }
+  .indicator {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 32px;
+    border-radius: var(--r-nav);
+  }
+  .dest:hover .indicator {
+    background: var(--hover);
+  }
+  .dest[aria-current="page"] {
+    color: var(--text);
+    font-weight: var(--fw-nav-current);
+  }
+  /* A label stays on one line; one longer than the rail is cut (the destination's title gives it whole). */
+  .dest .label {
+    max-width: 100%;
+    padding: 0 var(--s-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dest[aria-current="page"] .indicator {
+    background: var(--nav-current);
+  }
+  :global([data-form-nav="rail"]) main {
+    flex-direction: column;
+    margin: var(--s-4) var(--s-6) 0 0;
+    border-radius: var(--r-panel);
+    background: var(--surface);
+    overflow: hidden;
+  }
+  main > .tabs {
+    flex: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  main > .tabs .tab {
+    display: flex;
+    align-items: center;
+    flex: none;
+    color: var(--text-muted);
+    font-weight: var(--fw-button);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  main > .tabs .tab[data-state="active"] {
+    color: var(--tab-active);
   }
   .status {
     grid-area: status;
@@ -181,7 +277,7 @@
     gap: var(--s-7);
     padding: 0 var(--s-6);
     border-top: var(--bw) solid var(--border);
-    background: var(--bg-app);
+    background: var(--chrome-status);
     font-size: var(--fs-caption);
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
@@ -193,8 +289,9 @@
     margin-left: auto;
   }
   .live :global(svg) {
-    width: 8px;
-    height: 8px;
+    width: var(--dot-status);
+    height: var(--dot-status);
+    fill: currentColor;
     color: var(--warning);
   }
   .live[data-state="live"] :global(svg) {

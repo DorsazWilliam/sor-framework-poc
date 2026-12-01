@@ -145,8 +145,17 @@
     min-width: 0;
     padding: var(--panel-pad);
     border: var(--bw) solid var(--border);
-    border-radius: var(--r-button);
-    background: var(--surface);
+    border-radius: var(--r-panel);
+    background: var(--card);
+    box-shadow: var(--shadow-card);
+  }
+  :global([data-form-tiles="sections"]) .tile {
+    padding: var(--s-6) var(--s-7) var(--s-7);
+    border: 0;
+    border-bottom: var(--bw) solid var(--border);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: calc(-1 * var(--bw)) 0 0 var(--border);
   }
   .title {
     margin: 0;

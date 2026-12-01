@@ -30,12 +30,44 @@
     align-items: center;
     gap: var(--s-5);
     min-height: var(--h-params);
-    padding: var(--s-1) var(--s-4) var(--s-1) var(--s-6);
-    border-bottom: var(--bw) solid var(--border);
-    background: var(--surface);
+    padding: var(--pad-params);
+    border-bottom: var(--bar-rule);
+    background: var(--chrome-params);
+  }
+  /* filters: sentence: the params read as a sentence, each value an underlined word edited in place. */
+  :global([data-form-filters="sentence"]) .params {
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-6);
+  }
+  :global([data-form-filters="sentence"]) .params :global(.param) {
+    width: auto;
+    gap: var(--s-2);
+  }
+  :global([data-form-filters="sentence"]) .params :global(.param .input) {
+    width: auto;
+    height: auto;
+    padding: 0 0 var(--s-0);
+    border: 0;
+    border-bottom: var(--bw) dashed var(--text-disabled);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    font-weight: var(--fw-button);
+  }
+  :global([data-form-filters="sentence"]) .params :global(.param .input:focus),
+  :global([data-form-filters="sentence"]) .params :global(.param .input:focus-within) {
+    border-bottom: var(--bw) solid var(--accent);
+  }
+  :global([data-form-filters="sentence"]) .params :global(.param input) {
+    field-sizing: content;
+    min-width: 2ch;
+    padding: 0;
+  }
+  :global([data-form-filters="sentence"]) .params :global(.param .field-btn) {
+    width: var(--icon);
   }
   .params.nested {
-    padding-left: var(--s-4);
+    padding: var(--s-1) var(--s-4);
   }
   .params :global(.param) {
     display: flex;
@@ -52,5 +84,35 @@
   }
   .params :global(.spacer) {
     flex: 1;
+  }
+  /* filters: chips: each param a chip, its label then its value edited in place. */
+  :global([data-form-filters="chips"]) .params {
+    flex-wrap: wrap;
+    gap: var(--s-4);
+  }
+  :global([data-form-filters="chips"]) .params :global(.param) {
+    width: auto;
+    height: var(--h-compact);
+    gap: var(--s-2);
+    padding: 0 var(--s-2) 0 var(--s-5);
+    border: var(--bw) solid var(--border);
+    border-radius: var(--r-badge);
+    font-weight: var(--fw-button);
+  }
+  :global([data-form-filters="chips"]) .params :global(.param:focus-within) {
+    border-color: var(--accent);
+  }
+  :global([data-form-filters="chips"]) .params :global(.param .input) {
+    width: auto;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  :global([data-form-filters="chips"]) .params :global(.param input) {
+    field-sizing: content;
+    min-width: 2ch;
+    padding: 0;
   }
 </style>

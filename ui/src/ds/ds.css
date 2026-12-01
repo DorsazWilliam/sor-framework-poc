@@ -11,6 +11,8 @@ body {
   background: var(--bg-app);
   color: var(--text);
   font: var(--fs-body) / var(--lh) var(--font);
+  font-feature-settings: var(--font-features);
+  letter-spacing: var(--tracking);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -27,8 +29,8 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline: var(--focus-w) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
 svg {
@@ -36,15 +38,30 @@ svg {
   width: var(--icon);
   height: var(--icon);
 }
+/* A stroke icon set draws with the look's stroke width. */
+.icon [stroke-width] {
+  stroke-width: var(--icon-stroke);
+}
+
+/* Shortcut of a command, shown next to it. */
+.kbd {
+  padding: 0 var(--s-2);
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r-bar);
+  font: inherit;
+  font-size: var(--fs-caption);
+  color: var(--text-disabled);
+  white-space: nowrap;
+}
 
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: var(--scrollbar);
+  height: var(--scrollbar);
 }
 ::-webkit-scrollbar-thumb {
   background: var(--border-strong);
-  border: 3px solid transparent;
-  border-radius: 6px;
+  border: var(--scrollbar-inset) solid transparent;
+  border-radius: var(--r-scrollbar);
   background-clip: padding-box;
 }
 ::-webkit-scrollbar-corner {
@@ -77,11 +94,13 @@ svg {
   padding: 0 var(--s-5);
   border: var(--bw) solid var(--border);
   border-radius: var(--r-button);
-  background: var(--surface);
-  font-weight: var(--fw-semibold);
+  background: var(--control);
+  box-shadow: var(--control-shadow);
+  color: var(--text-button);
+  font-weight: var(--fw-button);
   white-space: nowrap;
   cursor: pointer;
-  transition: background var(--dur), border-color var(--dur);
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
 .btn:hover {
   background: var(--hover);
@@ -107,13 +126,19 @@ svg {
   padding: 0 var(--s-4);
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
   font-weight: normal;
 }
 .btn[data-variant="subtle"]:hover {
   background: var(--hover);
 }
 .btn[data-variant="subtle"] svg {
-  color: var(--accent);
+  color: var(--icon-action);
+}
+.btn .kbd {
+  border-color: transparent;
+  color: inherit;
+  opacity: 0.6;
 }
 .btn:disabled,
 .btn:disabled:hover {
@@ -148,9 +173,10 @@ svg {
   height: var(--h-control);
   padding: 0 var(--s-4);
   border: var(--bw) solid var(--border);
-  border-bottom-color: var(--border-strong);
+  border-bottom-color: var(--input-border-bottom);
   border-radius: var(--r-input);
-  background: var(--surface);
+  background: var(--control);
+  box-shadow: var(--control-shadow);
   outline: none;
 }
 .input:hover {
@@ -158,14 +184,15 @@ svg {
 }
 .input:focus,
 .input:focus-within {
-  border-bottom: 2px solid var(--accent);
+  border-bottom: var(--input-line) solid var(--accent);
+  box-shadow: var(--input-focus-shadow);
 }
 .input::placeholder,
 .input input::placeholder {
   color: var(--text-disabled);
 }
 .input[aria-invalid="true"] {
-  border-bottom: 2px solid var(--negative);
+  border-bottom: var(--input-line) solid var(--negative);
 }
 .input:disabled,
 .input[readonly] {
@@ -223,12 +250,12 @@ textarea.input {
 .checkbox {
   display: inline-grid;
   place-items: center;
-  width: 16px;
-  height: 16px;
+  width: var(--checkbox);
+  height: var(--checkbox);
   padding: 0;
-  border: var(--bw) solid var(--border-strong);
-  border-radius: var(--r-input);
-  background: var(--surface);
+  border: var(--bw-check) solid var(--border-strong);
+  border-radius: var(--r-check);
+  background: var(--control);
   color: var(--text-on-accent);
   cursor: pointer;
 }
@@ -238,8 +265,8 @@ textarea.input {
   border-color: var(--accent);
 }
 .checkbox svg {
-  width: 12px;
-  height: 12px;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
 }
 
 /* Select / Combobox */
@@ -282,8 +309,8 @@ textarea.input {
   overflow: auto;
   padding: var(--s-2);
   border: var(--bw) solid var(--border);
-  border-radius: var(--r-button);
-  background: var(--surface);
+  border-radius: var(--r-panel);
+  background: var(--bg-overlay);
   box-shadow: var(--shadow-overlay);
 }
 .option,
@@ -291,16 +318,17 @@ textarea.input {
   display: flex;
   align-items: center;
   gap: var(--s-4);
-  min-height: var(--h-control);
+  min-height: var(--h-option);
   padding: 0 var(--s-4);
-  border-radius: var(--r-button);
+  border-radius: var(--r-option);
   white-space: nowrap;
   cursor: pointer;
   outline: none;
 }
 .option[data-highlighted],
 .menu-item[data-highlighted] {
-  background: var(--hover);
+  background: var(--option-hover);
+  color: var(--option-hover-text);
 }
 .option[data-selected] {
   font-weight: var(--fw-semibold);
@@ -308,9 +336,9 @@ textarea.input {
 .option[data-selected]::after {
   content: "";
   margin-left: auto;
-  width: 6px;
-  height: 6px;
-  border-radius: 3px;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
   background: var(--accent);
 }
 .menu-item[data-disabled] {
@@ -320,8 +348,14 @@ textarea.input {
   width: var(--icon);
   color: var(--accent);
 }
+.menu-item[data-highlighted] .check {
+  color: var(--option-hover-mark);
+}
+.option[data-highlighted][data-selected]::after {
+  background: var(--option-hover-mark);
+}
 .menu-sep {
-  height: 1px;
+  height: var(--bw);
   margin: var(--s-2) calc(-1 * var(--s-2));
   background: var(--border);
 }
@@ -341,8 +375,8 @@ textarea.input {
   max-width: 320px;
   padding: var(--s-2) var(--s-4);
   border: var(--bw) solid var(--border);
-  border-radius: var(--r-button);
-  background: var(--surface);
+  border-radius: var(--r-panel);
+  background: var(--bg-overlay);
   box-shadow: var(--shadow-overlay);
   font-size: var(--fs-body);
 }
@@ -366,7 +400,7 @@ textarea.input {
 }
 .cal-grid th {
   width: 32px;
-  height: 24px;
+  height: var(--h-row);
   font-size: var(--fs-caption);
   font-weight: normal;
   color: var(--text-muted);
@@ -375,7 +409,7 @@ textarea.input {
   display: grid;
   place-items: center;
   width: 32px;
-  height: 28px;
+  height: var(--h-control);
   border-radius: var(--r-button);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -414,15 +448,15 @@ textarea.input {
   transform: translate(-50%, -50%);
   border: var(--bw) solid var(--border);
   border-radius: var(--r-dialog);
-  background: var(--surface);
+  background: var(--bg-overlay);
   box-shadow: var(--shadow-overlay);
   outline: none;
 }
 .dialog-title {
   margin: 0;
   padding: var(--s-6) var(--s-7) var(--s-4);
-  font-size: var(--fs-section);
-  font-weight: var(--fw-semibold);
+  font-size: var(--fs-dialog-title);
+  font-weight: var(--fw-title);
 }
 .dialog-body {
   overflow: auto;
@@ -434,6 +468,22 @@ textarea.input {
   gap: var(--s-4);
   padding: var(--s-5) var(--s-7) var(--s-7);
 }
+/* A dialog's actions have their own border width; its action has its own fill. */
+.dialog-footer .btn {
+  border-width: var(--bw-dialog-action);
+}
+.dialog-footer .btn[data-variant="primary"]:enabled {
+  background: var(--dialog-fill);
+  border-color: var(--dialog-fill);
+  color: var(--text-on-dialog-fill);
+}
+.dialog-footer .btn[data-variant="primary"]:enabled:hover {
+  background: var(--dialog-fill-hover);
+  border-color: var(--dialog-fill-hover);
+}
+.dialog-footer .btn[data-variant="primary"]:enabled:active {
+  background: var(--dialog-fill-pressed);
+}
 
 /* Field */
 .field {
@@ -444,7 +494,7 @@ textarea.input {
   margin-bottom: var(--s-4);
 }
 .field > label {
-  padding-top: 5px;
+  padding-top: var(--pad-field-label);
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -469,6 +519,9 @@ textarea.input {
   grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
 }
 
+.field .input {
+  height: var(--h-field);
+}
 .field .input.num {
   max-width: 128px;
 }
@@ -489,14 +542,14 @@ textarea.input {
 }
 .tabs {
   display: flex;
-  gap: var(--s-2);
-  padding: 0 var(--s-2);
+  gap: var(--tabs-gap);
+  padding: var(--pad-tabs);
   border-bottom: var(--bw) solid var(--border);
 }
 .tab {
   position: relative;
   height: var(--h-tab);
-  padding: 0 var(--s-5);
+  padding: 0 var(--tab-inset);
   border: 0;
   background: transparent;
   color: var(--text-muted);
@@ -506,27 +559,27 @@ textarea.input {
   color: var(--text);
 }
 .tab[data-state="active"] {
-  color: var(--text);
+  color: var(--tab-active);
   font-weight: var(--fw-semibold);
 }
 .tab[data-state="active"]::after {
   content: "";
   position: absolute;
-  left: var(--s-5);
-  right: var(--s-5);
-  bottom: -1px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--accent);
+  left: var(--tab-inset);
+  right: var(--tab-inset);
+  bottom: calc(-1 * var(--bw));
+  height: var(--w-mark);
+  border-radius: calc(var(--w-mark) / 2);
+  background: var(--mark);
 }
 
 /* Badge */
 .badge {
   display: inline-flex;
   align-items: center;
-  height: 18px;
+  height: var(--h-badge);
   padding: 0 var(--s-3);
-  border-radius: var(--r-button);
+  border-radius: var(--r-badge);
   background: var(--header);
   font-size: var(--fs-caption);
   font-weight: var(--fw-semibold);
@@ -553,20 +606,21 @@ textarea.input {
   align-items: center;
   gap: var(--s-2);
   height: var(--h-commandbar);
-  padding: 0 var(--s-4) 0 var(--s-6);
-  border-bottom: var(--bw) solid var(--border);
-  background: var(--surface);
+  padding: var(--pad-bar);
+  border-bottom: var(--bar-rule);
+  background: var(--chrome-bar);
 }
 .commandbar h1 {
   flex: none;
   margin: 0 var(--s-6) 0 0;
   font-size: var(--fs-title);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-title);
+  letter-spacing: var(--tracking-title);
   white-space: nowrap;
 }
 .commandbar .sep {
-  width: 1px;
-  height: 20px;
+  width: var(--bw);
+  height: var(--h-sep);
   margin: 0 var(--s-2);
   background: var(--border);
 }
@@ -621,8 +675,8 @@ textarea.input {
   gap: var(--s-4);
   padding: var(--s-5);
   border: var(--bw) solid var(--border);
-  border-radius: var(--r-button);
-  background: var(--surface);
+  border-radius: var(--r-panel);
+  background: var(--bg-overlay);
   box-shadow: var(--shadow-overlay);
 }
 .toast[data-kind="error"] > svg:first-child {
@@ -666,8 +720,9 @@ textarea.input {
   flex: 1;
   margin: 0;
   overflow: hidden;
-  font-size: var(--fs-section);
-  font-weight: var(--fw-semibold);
+  font-size: var(--fs-drawer-title);
+  font-weight: var(--fw-title);
+  letter-spacing: var(--tracking-title);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -691,13 +746,418 @@ textarea.input {
 }
 
 .progress {
-  height: 4px;
-  border-radius: 2px;
+  height: var(--h-progress);
+  border-radius: var(--r-bar);
   background: var(--header);
   overflow: hidden;
 }
 .progress > div {
   height: 100%;
   background: var(--accent);
-  transition: width var(--dur);
+  transition: width var(--dur) var(--ease);
+}
+
+/* Switch (boolean: switch): a track, outlined when off, and a thumb centred at its start; on, the thumb (of its own
+   size, with the look's check mark) is centred at the end of the filled track. */
+.switch {
+  --inner: calc(var(--h-switch) - 2 * var(--switch-outline));
+  position: relative;
+  flex: none;
+  width: var(--w-switch);
+  height: var(--h-switch);
+  padding: 0;
+  border: var(--switch-outline) solid var(--border-strong);
+  border-radius: calc(var(--h-switch) / 2);
+  background: var(--switch-track);
+  cursor: pointer;
+  transition: background var(--dur) var(--ease);
+}
+.switch[data-state="checked"] {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+}
+.switch-thumb {
+  position: absolute;
+  top: 50%;
+  left: calc((var(--inner) - var(--switch-thumb)) / 2);
+  display: grid;
+  place-items: center;
+  width: var(--switch-thumb);
+  height: var(--switch-thumb);
+  border-radius: 50%;
+  background: var(--switch-thumb-off);
+  transform: translateY(-50%);
+  transition: left var(--dur) var(--ease), width var(--dur) var(--ease), height var(--dur) var(--ease);
+}
+.switch[data-state="checked"] .switch-thumb {
+  left: calc(var(--w-switch) - 2 * var(--switch-outline) - (var(--inner) + var(--switch-thumb-on)) / 2);
+  width: var(--switch-thumb-on);
+  height: var(--switch-thumb-on);
+  background: var(--text-on-fill);
+}
+.switch-thumb svg {
+  width: var(--icon-switch);
+  height: var(--icon-switch);
+  color: var(--accent);
+  visibility: hidden;
+}
+.switch[data-state="checked"] .switch-thumb svg {
+  visibility: visible;
+}
+
+/* Search field at the top of a menu (menu: searchable). */
+.menu-search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-bottom: var(--s-2);
+  background: var(--bg-overlay);
+}
+/* A menu shows all its items, as far as the window's height allows; a list of choices scrolls past 360 px. */
+.popover.menu {
+  max-height: var(--bits-dropdown-menu-content-available-height);
+}
+/* A select's menu is at least as wide as the select. */
+.popover.fit {
+  min-width: var(--bits-dropdown-menu-anchor-width);
+}
+
+/* Inline feedback (feedback: inline): a callout in the region the command came from. */
+.callout {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--s-4);
+  padding: var(--s-4) var(--s-5);
+  border-radius: var(--r-panel);
+  background: var(--surface-subtle);
+}
+.callout[data-kind="error"] {
+  background: var(--negative-subtle);
+}
+.callout[data-kind="info"] {
+  background: var(--accent-subtle);
+}
+.callout > svg:first-child {
+  margin-top: var(--s-1);
+}
+.callout[data-kind="error"] > svg:first-child {
+  color: var(--negative);
+}
+.callout[data-kind="success"] > svg:first-child {
+  color: var(--positive);
+}
+.callout[data-kind="info"] > svg:first-child {
+  color: var(--accent);
+}
+.callout-title {
+  font-weight: var(--fw-semibold);
+}
+.callout ul {
+  margin: var(--s-1) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+}
+.callout .icon-btn {
+  width: var(--h-compact);
+  height: var(--h-compact);
+}
+
+/* field: bare: no frame at rest, a hairline frame on hover, the accent frame and ring on focus. */
+[data-form-field="bare"] .input {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+[data-form-field="bare"] .input:hover {
+  border-color: var(--border);
+}
+[data-form-field="bare"] .input:focus,
+[data-form-field="bare"] .input:focus-within {
+  border-color: var(--accent);
+  background: var(--control);
+  box-shadow: var(--input-focus-shadow);
+}
+[data-form-field="bare"] .input[aria-invalid="true"] {
+  border-color: var(--negative);
+}
+[data-form-field="bare"] .input:disabled,
+[data-form-field="bare"] .input[readonly] {
+  border-color: transparent;
+  background: transparent;
+}
+/* A bare field's buttons (calendar, list) show on hover and focus only. */
+[data-form-field="bare"] .input .field-btn,
+[data-form-field="bare"] .input.select svg {
+  visibility: hidden;
+}
+[data-form-field="bare"] .input:hover .field-btn,
+[data-form-field="bare"] .input:focus-within .field-btn,
+[data-form-field="bare"] .input.select:hover svg,
+[data-form-field="bare"] .input.select:focus svg {
+  visibility: visible;
+}
+
+/* labels: properties: a list of properties, label then value on one line; the value edits in place. */
+[data-form-labels="properties"] .field {
+  grid-template-columns: 138px minmax(0, 1fr);
+  align-items: center;
+  min-height: var(--h-control);
+  margin-bottom: var(--s-1);
+}
+[data-form-labels="properties"] .field > label {
+  padding-top: 0;
+}
+[data-form-labels="properties"] .field .input {
+  margin-left: calc(-1 * var(--s-4));
+  width: calc(100% + var(--s-4));
+}
+/* A property's value reads as text, numbers included. */
+[data-form-labels="properties"] .field .input.num {
+  text-align: left;
+}
+
+/* labels: right: each label right-aligned against its field, in a narrower label column. */
+[data-form-labels="right"] .field {
+  grid-template-columns: 112px minmax(0, 1fr);
+}
+[data-form-labels="right"] .field > label {
+  text-align: right;
+}
+
+/* tabs: segmented: a segmented control; the active segment is a raised control on the track. */
+[data-form-tabs="segmented"] .tabs {
+  margin: var(--pad-tabs);
+  padding: var(--s-1);
+  border: 0;
+  border-radius: calc(var(--r-input) + var(--s-1));
+  background: var(--hover);
+}
+/* A segment is its label and an equal share of the width left; only when the labels do not fit is one cut. */
+[data-form-tabs="segmented"] .tab {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 var(--s-2);
+  overflow: hidden;
+  border-radius: var(--r-input);
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-form-tabs="segmented"] .tab[data-state="active"] {
+  background: var(--control);
+  box-shadow: 0 0 0 var(--bw) var(--hairline), var(--control-shadow);
+}
+[data-form-tabs="segmented"] .tab[data-state="active"]::after {
+  content: none;
+}
+
+/* dialog: alert: the dialog's icon above its title; title and text centred; the buttons share the width. */
+[data-form-dialog="alert"] .dialog {
+  width: min(400px, calc(100vw - 32px));
+}
+.dialog-icon {
+  display: grid;
+  place-items: center;
+  padding-top: var(--s-7);
+}
+.dialog-icon svg {
+  width: 32px;
+  height: 32px;
+  color: var(--accent);
+}
+.dialog-icon.destructive svg {
+  color: var(--warning);
+}
+[data-form-dialog="alert"] .dialog-title {
+  padding: var(--s-4) var(--s-7) var(--s-2);
+  text-align: center;
+}
+[data-form-dialog="alert"] .dialog-body p {
+  text-align: center;
+}
+[data-form-dialog="alert"] .dialog-footer > * {
+  flex: 1;
+}
+
+/* feedback: alert: a refusal is a sheet hanging from the top of its window (the content area, below the top bar, or
+   the dialog it came from), modal over that window. */
+.sheet-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-overlay);
+}
+.sheet {
+  position: absolute;
+  left: 50%;
+  top: var(--sheet-top, 0px);
+  z-index: var(--z-overlay);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s-5);
+  width: min(400px, calc(100% - 32px));
+  padding: var(--s-6) var(--s-6) var(--s-5);
+  border-radius: 0 0 var(--r-dialog) var(--r-dialog);
+  background: var(--bg-overlay);
+  box-shadow: var(--shadow-overlay);
+  transform: translateX(-50%);
+  outline: none;
+  animation: sheet-in var(--dur) var(--ease);
+}
+@keyframes sheet-in {
+  from {
+    transform: translate(-50%, -100%);
+  }
+}
+.sheet > svg {
+  width: 32px;
+  height: 32px;
+  color: var(--warning);
+}
+.sheet-title {
+  margin: 0 0 var(--s-2);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-title);
+}
+.sheet p {
+  margin: 0;
+  color: var(--text-muted);
+}
+.sheet-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--s-5);
+}
+
+/* detail: inspector: a column of the window, on its secondary background, of the look's width. */
+.drawer.inspector {
+  width: var(--w-drawer);
+  min-width: 0;
+  background: var(--surface-subtle);
+}
+
+/* press: ripple: a circle of the pressed state layer grows from the pointer over the control, clipped to its shape, and
+   fades once released (ds/press.ts). */
+.ripple {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: opacity var(--dur) var(--ease);
+}
+.ripple > span {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--ripple);
+  transform: scale(0);
+  animation: ripple var(--dur-ripple) var(--ease) forwards;
+}
+.ripple[data-released] {
+  opacity: 0;
+}
+@keyframes ripple {
+  to {
+    transform: scale(1);
+  }
+}
+
+/* labels: stacked: each label above its field; a field without an outline (a switch, a check box, a file) has its
+   label on its line. */
+[data-form-labels="stacked"] .field {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--s-2);
+}
+[data-form-labels="stacked"] .field:not(:has(.input)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+[data-form-labels="stacked"] .field-error {
+  grid-column: 1 / -1;
+}
+
+/* field: floating: an outlined field; in a form its label sits on the outline at the top left (on the ground of the
+   panel the field is on), in the accent while the field has the focus. */
+:root {
+  --field-bg: var(--surface);
+}
+.dialog {
+  --field-bg: var(--bg-overlay);
+}
+[data-form-field="floating"] .input {
+  border-color: var(--border-strong);
+}
+[data-form-field="floating"] .input:hover {
+  border-color: var(--text);
+}
+[data-form-field="floating"] .input:focus,
+[data-form-field="floating"] .input:focus-within {
+  border-color: var(--accent);
+}
+[data-form-field="floating"] .input[aria-invalid="true"] {
+  border-color: var(--negative);
+  box-shadow: inset 0 0 0 var(--bw) var(--negative);
+}
+[data-form-field="floating"] .input:disabled,
+[data-form-field="floating"] .input[readonly] {
+  border-color: var(--border);
+  background: transparent;
+}
+[data-form-field="floating"] .field {
+  position: relative;
+  margin-bottom: var(--s-6);
+}
+[data-form-field="floating"] .field .input {
+  padding-left: var(--s-6);
+}
+[data-form-field="floating"] .field:has(.input) > label {
+  position: absolute;
+  z-index: 1;
+  left: var(--s-3);
+  top: 0;
+  max-width: calc(100% - 2 * var(--s-5));
+  padding: 0 var(--s-2);
+  background: var(--field-bg);
+  font-size: var(--fs-caption);
+  transform: translateY(-50%);
+}
+[data-form-field="floating"] .field:focus-within > label {
+  color: var(--accent);
+}
+[data-form-field="floating"] .field:has([aria-invalid="true"]) > label {
+  color: var(--negative);
+}
+
+/* feedback: snackbar: the toaster is a column of snackbars at the bottom centre of the window, each one line on the
+   inverse surface: icon, message, close. A longer line widens the column up to the window; only beyond is it cut. */
+[data-form-feedback="snackbar"] .toaster {
+  left: 50%;
+  right: auto;
+  width: max-content;
+  min-width: min(640px, calc(100vw - 2 * var(--s-7)));
+  max-width: calc(100vw - 2 * var(--s-7));
+  transform: translateX(-50%);
+}
+.snackbar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+  min-height: var(--h-option);
+  padding: var(--s-3) var(--s-4) var(--s-3) var(--s-6);
+  border-radius: var(--r-input);
+  background: var(--inverse);
+  box-shadow: var(--shadow-overlay);
+  color: var(--text-inverse);
+}
+.snackbar > p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.snackbar .btn[data-variant="subtle"] svg {
+  color: var(--text-inverse);
 }

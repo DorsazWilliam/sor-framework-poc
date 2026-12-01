@@ -3,14 +3,16 @@
   import type { Row } from "../api/contract";
   import Frame from "./Frame.svelte";
   import { clip, color, num, textWidth, type Axis, type Pick, type Series } from "./chart";
+  import { look } from "../ds/look.svelte";
 
   // Per row, the actual against its target on a common scale: the target as a track, the actual over it, what
   // exceeds the target in the negative color.
   let { rows, x, actual, target, title, onpick }: { rows: Row[]; x: Axis; actual: Series; target: Series; title: string; onpick?: Pick } =
     $props();
 
-  const ROW = 22;
-  const height = $derived(rows.length * ROW);
+  const TRACK = 14;
+  const height = $derived(rows.length * look.size.chartRow);
+  const pad = $derived((look.size.chartRow - TRACK) / 2);
   const items = $derived(
     rows.map((r) => {
       const a = num(r, actual.key);
@@ -33,9 +35,9 @@
   {#snippet children(w, mark)}
     {@const g = layout(w)}
     {#each items as it, i (i)}
-      {@const y = i * ROW + 4}
-      <text class="label" x={g.left - 8} y={y + 7} text-anchor="end" dominant-baseline="middle">{clip(it.label, g.left - 10)}</text>
-      <rect class="track" x={g.left} {y} width={g.s(it.g) - g.left} height="14" rx="2" />
+      {@const y = i * look.size.chartRow + pad}
+      <text class="label" x={g.left - 8} y={y + TRACK / 2} text-anchor="end" dominant-baseline="middle">{clip(it.label, g.left - 10)}</text>
+      <rect class="track" x={g.left} {y} width={g.s(it.g) - g.left} height={TRACK} rx="2" />
       <rect
         x={g.left}
         y={y + 3}
@@ -46,8 +48,8 @@
         {@attach mark(`${it.label} · ${it.value}`, g.s(it.a), y, onpick && (() => onpick(it.r)))}
       />
       {#if it.over}<rect class="over" x={g.s(it.g)} y={y + 3} width={g.s(it.a) - g.s(it.g)} height="8" rx="1" />{/if}
-      <line class="target" x1={g.s(it.g)} x2={g.s(it.g)} y1={y} y2={y + 14} />
-      <text class="value" class:over={it.over} x={w - 2} y={y + 7} text-anchor="end" dominant-baseline="middle">{it.value}</text>
+      <line class="target" x1={g.s(it.g)} x2={g.s(it.g)} y1={y} y2={y + TRACK} />
+      <text class="value" class:over={it.over} x={w - 2} y={y + TRACK / 2} text-anchor="end" dominant-baseline="middle">{it.value}</text>
     {/each}
   {/snippet}
 </Frame>

@@ -1,11 +1,12 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { Popover } from "bits-ui";
-  import More from "~icons/fluent/more-horizontal-16-regular";
+  import Icon from "./Icon.svelte";
   import { t } from "../labels/i18n.svelte";
 
   // Commands keep their full label; those that do not fit go, in order, into the "more" popover.
-  let { title, children, end }: { title: string; children?: Snippet; end?: Snippet } = $props();
+  // `lead`: what comes before the title (the contextual bar's clear button).
+  let { title, lead, children, end }: { title: string; lead?: Snippet; children?: Snippet; end?: Snippet } = $props();
 
   let shown = $state(Infinity); // number of commands in the bar
   let open = $state(false);
@@ -33,13 +34,14 @@
 </script>
 
 <div class="commandbar" role="toolbar" aria-label={title}>
+  {@render lead?.()}
   <h1>{title}</h1>
   <div class="commands" {@attach measure}>{@render children?.()}</div>
   {#if shown !== Infinity}
     <Popover.Root bind:open>
       <Popover.Trigger>
         {#snippet child({ props })}
-          <button {...props} type="button" class="btn icon-btn" data-variant="subtle" aria-label={t("ui.more")} title={t("ui.more")}><More /></button>
+          <button {...props} type="button" class="btn icon-btn" data-variant="subtle" aria-label={t("ui.more")} title={t("ui.more")}><Icon name="more" /></button>
         {/snippet}
       </Popover.Trigger>
       <Popover.Portal>

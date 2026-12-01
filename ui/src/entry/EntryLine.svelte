@@ -5,12 +5,7 @@
   import DurationInput from "../ds/DurationInput.svelte";
   import Input from "../ds/Input.svelte";
   import TimeInput from "../ds/TimeInput.svelte";
-  import Check from "~icons/fluent/checkmark-16-regular";
-  import Refused from "~icons/fluent/error-circle-16-filled";
-  import Flag from "~icons/fluent/flag-16-regular";
-  import Validated from "~icons/fluent/checkmark-circle-16-regular";
-  import Invoiced from "~icons/fluent/receipt-16-regular";
-  import Locked from "~icons/fluent/lock-closed-16-regular";
+  import Icon from "../ds/Icon.svelte";
   import { lookup } from "../app/lookups.svelte";
   import { command } from "../app/session.svelte";
   import { evaluate } from "../screen/commands";
@@ -34,10 +29,10 @@
   const states = $derived(
     (
       [
-        [!!r.to_validate && r.not_validated !== false, Flag, "warning", "to_validate"],
-        [r.is_validated === true, Validated, "positive", "validated"],
-        [r.not_invoiced === false, Invoiced, "accent", "invoiced"],
-        [r.not_locked === false, Locked, "muted", "locked"],
+        [!!r.to_validate && r.not_validated !== false, "to-validate", "warning", "to_validate"],
+        [r.is_validated === true, "validated", "positive", "validated"],
+        [r.not_invoiced === false, "invoiced", "accent", "invoiced"],
+        [r.not_locked === false, "locked", "muted", "locked"],
       ] as const
     ).filter(([on]) => on),
   );
@@ -60,9 +55,9 @@
     {#if line.status === "saving"}
       <span class="dot"></span>
     {:else if line.status === "saved"}
-      {#key line.saved}<span class="ok"><Check /></span>{/key}
+      {#key line.saved}<span class="ok"><Icon name="saved" /></span>{/key}
     {:else if line.status === "refused"}
-      <span class="ko"><Refused /></span>
+      <span class="ko"><Icon name="error" /></span>
     {/if}
   </div>
   {#key line.rev}
@@ -109,18 +104,18 @@
     {/if}
   {/key}
   <div class="c states">
-    {#each states as [, I, kind, key] (key)}<span class="st" data-kind={kind} title={t(`ui.entry.${key}`)}><I /></span>{/each}
+    {#each states as [, icon, kind, key] (key)}<span class="st" data-kind={kind} title={t(`ui.entry.${key}`)}><Icon name={icon} /></span>{/each}
   </div>
   <div class="c num text">{num(r.amount, fmtMoney)}</div>
 </div>
 {#if line.status === "refused" && line.reasons.length}
-  <div class="reasons" role="alert"><Refused />{t("ui.entry.refused", { list: line.reasons.join(", ") })}</div>
+  <div class="reasons" role="alert"><Icon name="error" />{t("ui.entry.refused", { list: line.reasons.join(", ") })}</div>
 {/if}
 
 <style>
   .line {
     display: grid;
-    grid-template-columns: var(--cols);
+    grid-template-columns: subgrid;
     height: var(--h-control);
     border-bottom: var(--bw) solid var(--border);
     outline: none;
@@ -133,7 +128,7 @@
     background: var(--selection);
   }
   .line.refused {
-    box-shadow: inset 3px 0 0 var(--negative);
+    box-shadow: inset var(--w-flag) 0 0 var(--negative);
   }
   .line.ro {
     color: var(--text-muted);
@@ -151,7 +146,7 @@
     display: block;
     padding: var(--cell-pad);
     overflow: hidden;
-    line-height: calc(var(--h-control) - 1px);
+    line-height: calc(var(--h-control) - var(--bw));
     white-space: nowrap;
     text-overflow: ellipsis;
   }
@@ -164,11 +159,12 @@
   }
   .c > :global(.input),
   .c > :global(* > .input) {
-    height: calc(var(--h-control) - 1px);
+    height: calc(var(--h-control) - var(--bw));
     padding: 0 var(--s-4);
     border-color: transparent;
     border-radius: 0;
     background: transparent;
+    box-shadow: none;
     font-size: var(--fs-grid);
   }
   .c :global(.input:hover) {
@@ -176,9 +172,10 @@
   }
   .c :global(.input:focus),
   .c :global(.input:focus-within) {
-    border-color: var(--border);
-    border-bottom: 2px solid var(--accent);
-    background: var(--surface);
+    border-color: var(--input-focus-border);
+    border-bottom: var(--input-line) solid var(--accent);
+    background: var(--control);
+    box-shadow: var(--input-focus-shadow);
   }
   .c :global(.combo) {
     width: 100%;
@@ -196,16 +193,16 @@
     justify-content: center;
   }
   .dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 3px;
+    width: var(--dot);
+    height: var(--dot);
+    border-radius: 50%;
     background: var(--accent);
-    animation: pulse 0.8s ease-in-out infinite alternate;
+    animation: pulse var(--dur-pulse) var(--ease-in-out) infinite alternate;
   }
   .ok {
     display: flex;
     color: var(--positive);
-    animation: fade 2s ease-in forwards;
+    animation: fade var(--t-saved) var(--ease-in) forwards;
   }
   .ko {
     display: flex;
@@ -234,16 +231,16 @@
     display: flex;
     align-items: center;
     gap: var(--s-3);
-    height: 22px;
-    padding-left: calc(22px + var(--s-4));
+    height: var(--h-compact);
+    padding-left: calc(var(--ind-col) + var(--s-4));
     border-bottom: var(--bw) solid var(--border);
     background: var(--negative-subtle);
     color: var(--negative);
     font-size: var(--fs-caption);
   }
   .reasons :global(svg) {
-    width: 12px;
-    height: 12px;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
   }
   @keyframes pulse {
     to {
