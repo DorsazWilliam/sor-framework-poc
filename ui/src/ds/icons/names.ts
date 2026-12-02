@@ -10,7 +10,7 @@ export type ScreenIconName =
 export type IconName =
   | ScreenIconName
   // shell
-  | "nav-toggle" | "nav-open" | "nav-closed" | "live" | "user" | "sign-out"
+  | "nav-toggle" | "nav-open" | "nav-closed" | "live" | "user" | "sign-out" | "search"
   // controls
   | "checked" | "indeterminate" | "dropdown" | "calendar" | "previous" | "next" | "close" | "more" | "selected"
   | "error" | "success" | "info"

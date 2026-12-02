@@ -51,7 +51,8 @@
     position: sticky;
     border-bottom: var(--bw) solid var(--border);
     top: 0;
-    background: var(--header);
+    background: var(--grid-head);
+    color: var(--grid-head-text);
     font-weight: var(--fw-semibold);
   }
   .num {

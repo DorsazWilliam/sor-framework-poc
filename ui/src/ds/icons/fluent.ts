@@ -29,6 +29,7 @@ import ChevronRight12 from "~icons/fluent/chevron-right-12-regular";
 import Circle12Filled from "~icons/fluent/circle-12-filled";
 import Person16 from "~icons/fluent/person-16-regular";
 import SignOut20 from "~icons/fluent/sign-out-20-regular";
+import Search16 from "~icons/fluent/search-16-regular";
 import Checkmark12 from "~icons/fluent/checkmark-12-regular";
 import Subtract12 from "~icons/fluent/subtract-12-regular";
 import ChevronDown16 from "~icons/fluent/chevron-down-16-regular";
@@ -91,6 +92,7 @@ export const fluent: IconSet = {
   live: Circle12Filled,
   user: Person16,
   "sign-out": SignOut20,
+  search: Search16,
   checked: Checkmark12,
   indeterminate: Subtract12,
   dropdown: ChevronDown16,

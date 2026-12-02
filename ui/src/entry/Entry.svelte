@@ -326,8 +326,9 @@
     align-items: center;
     gap: var(--s-2);
     min-height: var(--h-params);
+    margin: var(--inset-content);
     padding: var(--s-1) var(--s-4) var(--s-1) var(--s-5);
-    border-bottom: var(--bw) solid var(--border);
+    border-bottom: var(--bar-rule);
     background: var(--surface);
   }
   .week {
@@ -374,6 +375,7 @@
   .strip {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
+    margin: var(--inset-content);
     border-bottom: var(--bw) solid var(--border);
     background: var(--surface);
   }
@@ -385,7 +387,7 @@
     gap: var(--s-0);
     padding: var(--s-3) var(--s-5) var(--s-4);
     border: 0;
-    border-right: var(--bw) solid var(--border);
+    border-right: var(--bw) solid var(--hairline);
     background: transparent;
     text-align: left;
     cursor: pointer;
@@ -407,7 +409,7 @@
     right: 0;
     bottom: calc(-1 * var(--bw));
     height: var(--w-mark);
-    background: var(--accent);
+    background: var(--mark);
   }
   .day.off {
     background: var(--surface-subtle);
@@ -454,7 +456,7 @@
   .meter span {
     display: block;
     height: 100%;
-    background: var(--accent);
+    background: var(--mark);
   }
   .meter span.full {
     background: var(--positive);
@@ -469,6 +471,7 @@
     flex-direction: column;
     flex: 1;
     min-width: 0;
+    padding: var(--inset-content);
   }
   /* One column template for the header and every line (rows are subgrids): a column is at least as wide as its
      header label (minmax(min-content, w): w when the label is narrower), so no label is cut at any width; folder,
@@ -496,8 +499,10 @@
     grid-template-columns: subgrid;
     height: var(--h-grid-header);
     border-bottom: var(--bw) solid var(--border-strong);
-    background: var(--header);
-    font-weight: var(--fw-semibold);
+    background: var(--grid-head);
+    color: var(--grid-head-text);
+    font-size: var(--fs-grid-head);
+    font-weight: var(--fw-grid-head);
   }
   .head > div {
     display: flex;
@@ -547,7 +552,7 @@
     gap: var(--s-7);
     height: var(--h-group);
     padding: 0 var(--s-5) 0 calc(var(--ind-col) + var(--s-4));
-    border-top: var(--bw) solid var(--border-strong);
+    border-top: var(--total-rule);
     background: var(--surface);
     font-variant-numeric: tabular-nums;
     color: var(--text-muted);

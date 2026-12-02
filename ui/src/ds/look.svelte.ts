@@ -1,5 +1,6 @@
 // The one place that applies a look (SPEC §20 Looks): its tokens for the current theme become CSS custom properties on
-// <html>; the current look's forms, code-read sizes and icon set are reactive state. Nothing remounts on a change.
+// <html>, its forms data-form-<part> attributes; the current look's forms, code-read sizes and icon set are reactive
+// state. Nothing remounts on a change.
 import { durationTokens, type Theme } from "./lookdef";
 import { lookNames, looks, type Look } from "./looks";
 
@@ -31,9 +32,11 @@ export function applyLook(name: Look, theme: Theme) {
   current.theme = theme;
   const def = looks[name];
   const still = reducedMotion.matches ? Object.fromEntries(durationTokens.map((k) => [k, "0s"])) : {};
-  const style = document.documentElement.style;
-  for (const [k, v] of Object.entries({ ...def.tokens, ...def[theme], ...still })) style.setProperty(`--${k}`, typeof v === "number" ? `${v}px` : v);
-  style.colorScheme = theme;
+  const html = document.documentElement;
+  for (const [k, v] of Object.entries({ ...def.tokens, ...def[theme], ...still })) html.style.setProperty(`--${k}`, typeof v === "number" ? `${v}px` : v);
+  html.style.colorScheme = theme;
+  // Each part's form as data-form-<part> on <html>: a part's stylesheet selects its form's anatomy by it.
+  for (const [part, form] of Object.entries(def.form)) html.setAttribute(`data-form-${part}`, form);
 }
 
 reducedMotion.addEventListener("change", () => applyLook(current.name, current.theme));

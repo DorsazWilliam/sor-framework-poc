@@ -17,7 +17,7 @@
   }
   .value {
     font-size: var(--fs-figure);
-    font-weight: var(--fw-semibold);
+    font-weight: var(--fw-figure);
     line-height: var(--lh-figure);
   }
   .secondary {

@@ -11,6 +11,8 @@ body {
   background: var(--bg-app);
   color: var(--text);
   font: var(--fs-body) / var(--lh) var(--font);
+  font-feature-settings: var(--font-features);
+  letter-spacing: var(--tracking);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -35,6 +37,10 @@ svg {
   flex: none;
   width: var(--icon);
   height: var(--icon);
+}
+/* A stroke icon set draws with the look's stroke width. */
+.icon [stroke-width] {
+  stroke-width: var(--icon-stroke);
 }
 
 ::-webkit-scrollbar {
@@ -79,7 +85,7 @@ svg {
   border-radius: var(--r-button);
   background: var(--surface);
   box-shadow: var(--control-shadow);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-button);
   white-space: nowrap;
   cursor: pointer;
   transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
@@ -115,7 +121,7 @@ svg {
   background: var(--hover);
 }
 .btn[data-variant="subtle"] svg {
-  color: var(--accent);
+  color: var(--icon-action);
 }
 .btn:disabled,
 .btn:disabled:hover {
@@ -231,7 +237,7 @@ textarea.input {
   height: var(--checkbox);
   padding: 0;
   border: var(--bw) solid var(--border-strong);
-  border-radius: var(--r-input);
+  border-radius: var(--r-check);
   background: var(--surface);
   color: var(--text-on-accent);
   cursor: pointer;
@@ -295,7 +301,7 @@ textarea.input {
   display: flex;
   align-items: center;
   gap: var(--s-4);
-  min-height: var(--h-control);
+  min-height: var(--h-option);
   padding: 0 var(--s-4);
   border-radius: var(--r-button);
   white-space: nowrap;
@@ -426,7 +432,7 @@ textarea.input {
   margin: 0;
   padding: var(--s-6) var(--s-7) var(--s-4);
   font-size: var(--fs-section);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-title);
 }
 .dialog-body {
   overflow: auto;
@@ -437,6 +443,19 @@ textarea.input {
   justify-content: flex-end;
   gap: var(--s-4);
   padding: var(--s-5) var(--s-7) var(--s-7);
+}
+/* A dialog's action has its own fill. */
+.dialog-footer .btn[data-variant="primary"]:enabled {
+  background: var(--dialog-fill);
+  border-color: var(--dialog-fill);
+  color: var(--text-on-dialog-fill);
+}
+.dialog-footer .btn[data-variant="primary"]:enabled:hover {
+  background: var(--dialog-fill-hover);
+  border-color: var(--dialog-fill-hover);
+}
+.dialog-footer .btn[data-variant="primary"]:enabled:active {
+  background: var(--dialog-fill-pressed);
 }
 
 /* Field */
@@ -493,14 +512,14 @@ textarea.input {
 }
 .tabs {
   display: flex;
-  gap: var(--s-2);
+  gap: var(--tabs-gap);
   padding: 0 var(--s-2);
   border-bottom: var(--bw) solid var(--border);
 }
 .tab {
   position: relative;
   height: var(--h-tab);
-  padding: 0 var(--s-5);
+  padding: 0 var(--tab-inset);
   border: 0;
   background: transparent;
   color: var(--text-muted);
@@ -516,12 +535,12 @@ textarea.input {
 .tab[data-state="active"]::after {
   content: "";
   position: absolute;
-  left: var(--s-5);
-  right: var(--s-5);
+  left: var(--tab-inset);
+  right: var(--tab-inset);
   bottom: calc(-1 * var(--bw));
   height: var(--w-mark);
   border-radius: calc(var(--w-mark) / 2);
-  background: var(--accent);
+  background: var(--mark);
 }
 
 /* Badge */
@@ -530,7 +549,7 @@ textarea.input {
   align-items: center;
   height: var(--h-badge);
   padding: 0 var(--s-3);
-  border-radius: var(--r-button);
+  border-radius: var(--r-badge);
   background: var(--header);
   font-size: var(--fs-caption);
   font-weight: var(--fw-semibold);
@@ -557,15 +576,16 @@ textarea.input {
   align-items: center;
   gap: var(--s-2);
   height: var(--h-commandbar);
-  padding: 0 var(--s-4) 0 var(--s-6);
-  border-bottom: var(--bw) solid var(--border);
+  padding: var(--pad-bar);
+  border-bottom: var(--bar-rule);
   background: var(--chrome-bar);
 }
 .commandbar h1 {
   flex: none;
   margin: 0 var(--s-6) 0 0;
   font-size: var(--fs-title);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-title);
+  letter-spacing: var(--tracking-title);
   white-space: nowrap;
 }
 .commandbar .sep {
@@ -670,8 +690,9 @@ textarea.input {
   flex: 1;
   margin: 0;
   overflow: hidden;
-  font-size: var(--fs-section);
-  font-weight: var(--fw-semibold);
+  font-size: var(--fs-drawer-title);
+  font-weight: var(--fw-title);
+  letter-spacing: var(--tracking-title);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

@@ -4,7 +4,9 @@
 //   own custom properties); a colour literal anywhere in a component;
 // - a var(--x) that is neither a token nor a custom property a component declares (in its styles or a style:--x
 //   directive), nor one of bits-ui (--bits-*);
-// - a read of the current look's name (look.name) outside the session (preference) and the user menu (selector).
+// - a read of the current look's name (look.name) outside the session (preference) and the user menu (selector);
+// - a read of a form (look.form, a data-form-<part> selector) outside ds/, shell/, grid/ and screen/: a hand-made
+//   screen and a chart compose the design system's components.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +19,7 @@ const walk = (dir: string): string[] =>
 const files = walk(src).filter((f) => /\.(svelte|ts|css)$/.test(f) && !f.startsWith(join(src, "gen")));
 const inLooks = (f: string) => f.startsWith(looksDir + sep);
 const nameReaders = new Set([join(src, "app", "session.svelte.ts"), join(src, "shell", "UserMenu.svelte")]);
+const formReader = (f: string) => ["ds", "shell", "grid", "screen"].some((d) => f.startsWith(join(src, d) + sep));
 
 const lookNames = readdirSync(looksDir).filter((f) => f.endsWith(".ts") && f !== "index.ts").map((f) => f.slice(0, -3));
 const tokens = new Set<string>([...sizeTokens, ...durationTokens, ...valueTokens, ...themeTokens]);
@@ -67,6 +70,7 @@ for (const [f, s] of text) {
   for (const m of s.matchAll(/var\(\s*--([\w-]+)\s*[,)]/g))
     if (!tokens.has(m[1]) && !declared.has(m[1]) && !m[1].startsWith("bits-")) report(f, s, m.index!, `var(--${m[1]}) is not a token`);
   if (!nameReaders.has(f)) for (const m of s.matchAll(/\blook\.name\b/g)) report(f, s, m.index!, "look.name read outside the session and the user menu");
+  if (!formReader(f)) for (const m of s.matchAll(/\blook\.form\b|data-form-/g)) report(f, s, m.index!, `form read (${m[0]}) outside ds/, shell/, grid/, screen/`);
 }
 
 if (errors.length) {

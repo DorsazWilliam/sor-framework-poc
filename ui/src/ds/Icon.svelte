@@ -8,4 +8,4 @@
   const I = $derived(look.icons[name]);
 </script>
 
-<I />
+<I class="icon" />

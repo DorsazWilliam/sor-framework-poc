@@ -152,7 +152,7 @@
     font-weight: var(--fw-semibold);
   }
   .item[aria-current="page"] :global(svg) {
-    color: var(--accent);
+    color: var(--mark);
   }
   .item[aria-current="page"]::before {
     content: "";
@@ -162,7 +162,7 @@
     bottom: var(--s-4);
     width: var(--w-nav-mark);
     border-radius: var(--r-bar);
-    background: var(--accent);
+    background: var(--mark);
   }
   main {
     grid-area: main;
@@ -191,6 +191,7 @@
   .live :global(svg) {
     width: var(--dot-status);
     height: var(--dot-status);
+    fill: currentColor;
     color: var(--warning);
   }
   .live[data-state="live"] :global(svg) {

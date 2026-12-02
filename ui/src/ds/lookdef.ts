@@ -12,21 +12,28 @@ export const durationTokens = ["dur", "dur-pulse"] as const;
 // stays under reduced motion.
 export const valueTokens = [
   "t-saved",
-  "font", "fs-caption", "fs-grid", "fs-body", "fs-section", "fs-title", "fs-figure", "fs-sup", "fw-semibold", "lh", "lh-figure",
-  "h-control", "h-compact", "h-commandbar", "h-tab", "h-nav", "h-params", "h-status", "h-badge", "h-sep", "h-progress",
+  "font", "font-features", "tracking", "tracking-title",
+  "fs-caption", "fs-grid", "fs-grid-head", "fs-body", "fs-section", "fs-drawer-title", "fs-title", "fs-figure", "fs-total", "fs-sup",
+  "fw-semibold", "fw-title", "fw-button", "fw-grid-head", "fw-figure", "lh", "lh-figure",
+  "h-control", "h-compact", "h-option", "h-commandbar", "h-tab", "h-nav", "h-params", "h-status", "h-badge", "h-sep", "h-progress",
   "h-meter", "h-skeleton", "w-nav", "w-nav-collapsed", "w-drawer", "w-mark", "w-nav-mark", "w-flag",
   "s-0", "s-1", "s-2", "s-3", "s-4", "s-5", "s-6", "s-7", "s-8", "cell-pad", "panel-pad", "nav-inset", "pad-nav-item", "pad-field-label",
-  "r-input", "r-button", "r-panel", "r-dialog", "r-nav", "r-bar", "r-scrollbar", "bw",
-  "icon", "icon-nav", "icon-cell", "icon-sm", "checkbox", "checkbox-sm", "dot", "dot-status", "swatch", "scrollbar", "scrollbar-inset",
+  "pad-bar", "pad-params", "inset-content", "tab-inset", "tabs-gap",
+  "r-input", "r-button", "r-panel", "r-dialog", "r-nav", "r-bar", "r-scrollbar", "r-badge", "r-check", "r-row", "bw",
+  "icon", "icon-nav", "icon-cell", "icon-sm", "icon-stroke", "icon-action", "checkbox", "checkbox-sm", "dot", "dot-status", "swatch",
+  "scrollbar", "scrollbar-inset",
   "ease", "ease-in", "ease-in-out", "z-overlay", "z-toast",
-  "focus-w", "focus-offset", "focus-ring", "input-border-bottom", "input-line", "input-focus-shadow", "control-shadow", "shadow-card",
-  "chrome-nav", "chrome-bar", "bg-overlay", "nav-current", "row-alt", "grid-rule",
+  "focus-w", "focus-offset", "focus-ring", "input-border-bottom", "input-line", "input-focus-border", "input-focus-shadow", "control-shadow", "shadow-card",
+  "dialog-fill", "dialog-fill-hover", "dialog-fill-pressed", "text-on-dialog-fill",
+  "chrome-nav", "chrome-bar", "bg-overlay", "nav-current", "mark", "row-alt", "grid-head", "grid-head-text", "grid-rule", "col-rule", "bar-rule",
+  "total-rule",
 ] as const;
 
 // Colours and shadows, one value per theme.
 export const themeTokens = [
-  "bg-app", "surface", "surface-subtle", "header", "border", "border-strong", "text", "text-muted", "text-disabled", "text-on-accent",
-  "accent", "accent-hover", "accent-pressed", "accent-subtle", "accent-fill", "accent-fill-hover", "accent-fill-pressed", "text-on-fill",
+  "bg-app", "surface", "surface-subtle", "header", "border", "border-strong", "hairline", "text", "text-muted", "text-disabled",
+  "text-on-accent", "accent", "accent-hover", "accent-pressed", "accent-subtle", "accent-fill", "accent-fill-hover", "accent-fill-pressed",
+  "text-on-fill", "inverse", "text-inverse",
   "selection", "hover", "pressed", "positive", "warning", "negative", "negative-subtle", "scrim", "shadow-overlay", "shadow-drawer",
   "chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "chart-6", "heat-0", "heat-1", "heat-2", "heat-3", "heat-4",
 ] as const;
@@ -37,22 +44,22 @@ export type SizeToken = (typeof sizeTokens)[number];
 // One named form per part (SPEC §20 Looks, table of forms). A part's union lists the forms its component implements.
 export type Forms = {
   nav: "sidebar";
-  primary: "bar";
-  actions: "bar";
-  search: "none";
-  filters: "fields";
-  list: "scroll";
-  selection: "check";
+  primary: "bar" | "header";
+  actions: "bar" | "floating";
+  search: "none" | "icon";
+  filters: "fields" | "sentence";
+  list: "scroll" | "sections";
+  selection: "check" | "lead";
   detail: "drawer";
-  labels: "left";
-  field: "box";
-  boolean: "check";
+  labels: "left" | "properties";
+  field: "box" | "bare";
+  boolean: "check" | "switch";
   press: "none";
-  menu: "list";
+  menu: "list" | "searchable";
   dialog: "dialog";
-  feedback: "toast";
+  feedback: "toast" | "inline";
   tabs: "underline";
-  tiles: "cards";
+  tiles: "cards" | "sections";
 };
 
 export type LookDef = {

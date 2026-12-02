@@ -172,7 +172,7 @@
   }
   .c :global(.input:focus),
   .c :global(.input:focus-within) {
-    border-color: var(--border);
+    border-color: var(--input-focus-border);
     border-bottom: var(--input-line) solid var(--accent);
     background: var(--surface);
     box-shadow: var(--input-focus-shadow);
