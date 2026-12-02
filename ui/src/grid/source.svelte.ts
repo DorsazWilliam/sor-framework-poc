@@ -93,7 +93,8 @@ export class Pager {
 const aggs = (q: Query): Agg[] => [...q.agg.filter((a) => a.fn !== "count"), { col: q.count, fn: "count" }];
 const keyOf = (q: Query, r: Row) => JSON.stringify(q.group.map((g) => r[g]));
 
-// The rows of a view under a wrap, flat or grouped one level (drill-down loads a group's rows).
+// The rows of a view under a wrap, flat or grouped one level (drill-down loads a group's rows). Groups open on demand,
+// or all open when `opened` (a group the user closes stays closed).
 export class Source {
   q: Query;
   totals = $state.raw<Row | null>(null);
@@ -102,9 +103,12 @@ export class Source {
   open = new SvelteMap<string, Pager>();
   ready = $state(false);
   #gen = 0;
+  #opened: boolean;
+  #closed = new Set<string>();
 
-  constructor(q: Query) {
+  constructor(q: Query, opened = false) {
     this.q = q;
+    this.#opened = opened;
   }
 
   get grouped() {
@@ -208,9 +212,17 @@ export class Source {
   }
 
   toggle(key: string) {
-    if (this.open.has(key)) return this.open.delete(key);
+    if (this.open.has(key)) {
+      this.#closed.add(key);
+      return this.open.delete(key);
+    }
+    this.#closed.delete(key);
     const g = this.groups.find((r) => keyOf(this.q, r) === key);
-    if (g) this.open.set(key, new Pager(this.q, this.#childFilter(g), g.count as number));
+    if (g) this.#openGroup(key, g);
+  }
+
+  #openGroup(key: string, g: Row) {
+    this.open.set(key, new Pager(this.q, this.#childFilter(g), g.count as number));
   }
 
   byId(id: unknown) {
@@ -250,6 +262,11 @@ export class Source {
             if (g) reset(pager, g.count as number);
             else this.open.delete(key);
           }
+          if (this.#opened)
+            for (const g of groups) {
+              const key = keyOf(this.q, g);
+              if (!this.open.has(key) && !this.#closed.has(key)) this.#openGroup(key, g);
+            }
         } else if (this.flat) reset(this.flat, count);
         else this.flat = new Pager(this.q, filter, count);
         this.ready = true;

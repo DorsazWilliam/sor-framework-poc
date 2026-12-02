@@ -9,7 +9,7 @@
   import { defaultWidth, display, isNumeric } from "../app/display";
   import { fmtNumber } from "../ds/format";
   import { look } from "../ds/look.svelte";
-  import { t } from "../labels/i18n.svelte";
+  import { i18n, t } from "../labels/i18n.svelte";
 
   let {
     source,
@@ -49,6 +49,9 @@
   const total = $derived(columns.reduce((s, c) => s + w(c), look.size.check));
   // The filter row is the grid's in the filter form `fields`; in `sentence` the filters are pills above the list.
   const filterRow = $derived(look.form.filters === "fields");
+  // In the list form `sections`, group rows are section titles; a date group reads as a long date.
+  const sections = $derived(look.form.list === "sections");
+  const longDate = $derived(new Intl.DateTimeFormat(`${i18n.lang}-CH`, { weekday: "long", day: "numeric", month: "long" }));
   // Rows show between the header rows and the total row.
   const bodyH = $derived(Math.max(0, height - (filterRow ? 2 : 1) * look.size.head - look.size.group));
   const first = $derived(source.indexAt(scrollTop));
@@ -84,6 +87,24 @@
   const leadWidth = $derived(columns.slice(0, lead).reduce((s, c) => s + w(c), look.size.check));
 
   const idOf = (r: Row) => r.id as number | undefined;
+
+  // The selection form `lead`: a mark leads each row, the initials of its first column referencing a user, else of its
+  // first column; its colour is one of the chart colours, chosen from the initials.
+  const markCol = $derived(columns.find((c) => c.ref === "user") ?? columns[0]);
+  function initials(r: Row) {
+    const w = String(display(markCol, r[markCol.name]) ?? "").split(/[\s/–-]+/).filter(Boolean);
+    return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : (w[0] ?? "").slice(0, 2)).toUpperCase();
+  }
+  const hue = (s: string) => 1 + ([...s].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7) >>> 0) % 6;
+
+  function groupLabel(g: string, v: unknown) {
+    const c = columns.find((x) => x.name === g) ?? { name: g, type: "text", format: "", nullable: true };
+    if (sections && c.type === "date" && typeof v === "string") {
+      const s = longDate.format(new Date(`${v}T12:00`));
+      return s[0].toUpperCase() + s.slice(1);
+    }
+    return display(c, v) || "—";
+  }
   const allSelected = $derived(selection.size > 0 && selection.size >= (source.totals?.count as number));
 
   function rowsBetween(a: number, b: number) {
@@ -273,7 +294,7 @@
           >
             <div class="cell lead" style:width="{leadWidth}px">
               <Icon name={e.open ? "group-open" : "group-closed"} />
-              <span>{source.q.group.map((g) => display(columns.find((c) => c.name === g) ?? { name: g, type: "text", format: "", nullable: true }, e.row[g]) || "—").join(" · ")}</span>
+              <span>{source.q.group.map((g) => groupLabel(g, e.row[g])).join(" · ")}</span>
               <Badge>{fmtNumber(e.count)}</Badge>
             </div>
             {@render aggCells(e.row)}
@@ -297,7 +318,11 @@
             onclick={(ev) => clickRow(i, ev)}
             ondblclick={() => onopen?.(e.row)}
           >
-            <div class="cell check" style:padding-left="calc({e.depth} * var(--s-5))">
+            <div class="cell check" style:--depth={e.depth}>
+              {#if look.form.selection === "lead"}
+                {@const m = initials(e.row)}
+                <span class="mark" style:--hue="var(--chart-{hue(m)})" aria-hidden="true">{m}</span>
+              {/if}
               <button class="checkbox" tabindex="-1" aria-label={t("ui.select")} data-state={sel ? "checked" : "unchecked"} onclick={(ev) => { ev.stopPropagation(); select(i, "toggle"); }}>
                 {#if sel}<Icon name="checked" />{/if}
               </button>
@@ -331,6 +356,7 @@
     flex: 1;
     min-width: 0;
     min-height: 0;
+    padding: var(--inset-content);
     font-size: var(--fs-grid);
     background: var(--surface);
     outline: none;
@@ -351,7 +377,7 @@
     top: 0;
     z-index: 2;
     min-width: 100%;
-    background: var(--header);
+    background: var(--grid-head);
   }
   .hrow,
   .frow,
@@ -362,6 +388,7 @@
   .hrow {
     height: var(--h-grid-header);
     border-bottom: var(--bw) solid var(--border);
+    font-size: var(--fs-grid-head);
   }
   .frow {
     height: var(--h-grid-header);
@@ -382,8 +409,12 @@
     justify-content: flex-end;
   }
   .cell.check {
+    position: relative;
     width: var(--w-check);
     padding: 0 0 0 calc((var(--w-check) - var(--checkbox-sm)) / 2);
+  }
+  .row .cell.check {
+    padding-left: calc(var(--depth) * var(--s-5));
   }
   .checkbox {
     width: var(--checkbox-sm);
@@ -411,7 +442,8 @@
     padding: var(--cell-pad);
     border: 0;
     background: transparent;
-    font-weight: var(--fw-semibold);
+    color: var(--grid-head-text);
+    font-weight: var(--fw-grid-head);
     text-align: left;
     cursor: pointer;
   }
@@ -440,7 +472,7 @@
     top: var(--s-2);
     bottom: var(--s-2);
     width: 5px;
-    border-right: var(--bw) solid var(--border);
+    border-right: var(--col-rule);
     cursor: col-resize;
   }
   .grip:hover {
@@ -500,7 +532,17 @@
     background: var(--hover);
   }
   .row.selected {
+    border-radius: var(--r-row);
     background: var(--selection);
+  }
+  /* Contiguous selected rows read as one block. */
+  .row.selected:has(+ .row.selected) {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .row.selected + .row.selected {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
   }
   .row.flagged {
     box-shadow: inset var(--w-flag) 0 0 var(--negative);
@@ -549,9 +591,60 @@
     display: flex;
     height: var(--h-group);
     min-width: 100%;
-    border-top: var(--bw) solid var(--border-strong);
+    border-top: var(--total-rule);
     background: var(--surface);
     font-weight: var(--fw-semibold);
+  }
+  .total .num {
+    font-size: var(--fs-total);
+  }
+
+  /* selection: lead: the row's mark, replaced by a round check box on hover, on the keyboard row and when selected. */
+  .mark {
+    position: absolute;
+    left: calc((var(--w-check) - var(--checkbox-sm)) / 2);
+    display: grid;
+    place-items: center;
+    width: var(--checkbox-sm);
+    height: var(--checkbox-sm);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--hue) 16%, var(--surface));
+    color: color-mix(in srgb, var(--hue) 45%, var(--text));
+    font-size: var(--fs-sup);
+    font-weight: var(--fw-title);
+    letter-spacing: 0;
+  }
+  :global([data-form-selection="lead"]) .row .cell.check {
+    padding-left: calc((var(--w-check) - var(--checkbox-sm)) / 2);
+  }
+  :global([data-form-selection="lead"]) .checkbox {
+    border-radius: 50%;
+  }
+  :global([data-form-selection="lead"]) .row:hover .mark,
+  :global([data-form-selection="lead"]) .row.selected .mark,
+  :global([data-form-selection="lead"]) .grid:focus-visible .row.active .mark {
+    visibility: hidden;
+  }
+
+  /* list: sections: a group row is a section title, its count and chevron shown on hover. */
+  :global([data-form-list="sections"]) .row.group {
+    align-items: flex-end;
+    padding-bottom: var(--s-3);
+    border-bottom-color: transparent;
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: var(--fs-caption);
+  }
+  :global([data-form-list="sections"]) .row.group .lead :global(svg) {
+    order: 1;
+  }
+  :global([data-form-list="sections"]) .row.group :global(.badge),
+  :global([data-form-list="sections"]) .row.group :global(svg) {
+    visibility: hidden;
+  }
+  :global([data-form-list="sections"]) .row.group:hover :global(.badge),
+  :global([data-form-list="sections"]) .row.group:hover :global(svg) {
+    visibility: visible;
   }
   .empty-state {
     padding: var(--s-8);

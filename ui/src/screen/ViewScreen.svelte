@@ -50,6 +50,11 @@
     group: columnsOf(screen.wrap?.group),
     agg: (screen.wrap?.agg ?? []).filter((a) => a.fn === "count" || has(a.col)),
   });
+  // The list form `sections` opens a list whose state and screen say nothing of the group grouped by its first date
+  // column, groups open (SPEC §20 Looks).
+  const sections = look.form.list === "sections";
+  const firstDate = () => v.columns.find((c) => c.type === "date")?.name;
+  const defaultGroup = () => (screen.wrap?.group ? wrap.group : sections && firstDate() ? [firstDate()!] : []);
   // Full state from a partial one (URL or saved view; ignored for a child screen) over the screen's defaults and wrap.
   const merge = (given: ScreenState) => {
     const s = link ? {} : given;
@@ -57,7 +62,7 @@
       params: { ...defaults(screen.defaults, session.me), ...s.params, ...linked.params },
       filter: s.wrap?.filter ?? wrap.filter,
       sort: s.wrap?.sort ?? wrap.sort,
-      group: s.wrap?.group ? columnsOf(s.wrap.group) : wrap.group,
+      group: s.wrap?.group ? columnsOf(s.wrap.group) : defaultGroup(),
       widths: s.widths ?? {},
     };
   };
@@ -82,7 +87,7 @@
       filter: [...linked.filter, ...$state.snapshot(filter)],
       agg: wrap.agg,
       count: v.columns[0].name,
-    }),
+    }, sections),
   );
   const rows = $derived([...selection.values()].map((r) => source.byId(r.id) ?? r));
   const ids = $derived(rows.map((r) => r.id as number));
