@@ -63,6 +63,11 @@ import Flag16 from "~icons/fluent/flag-16-regular";
 import CheckmarkCircle16 from "~icons/fluent/checkmark-circle-16-regular";
 import Receipt16 from "~icons/fluent/receipt-16-regular";
 
+import Clock20 from "~icons/fluent/clock-20-regular";
+import Settings20 from "~icons/fluent/settings-20-regular";
+import Clock16 from "~icons/fluent/clock-16-regular";
+import TextAlignLeft16 from "~icons/fluent/text-align-left-16-regular";
+
 export const fluent: IconSet = {
   screen: TextBulletListSquare20,
   "calendar-edit": CalendarEdit20,
@@ -94,6 +99,10 @@ export const fluent: IconSet = {
   user: Person16,
   "sign-out": SignOut20,
   search: Search16,
+  text: TextAlignLeft16,
+  time: Clock16,
+  settings: Settings20,
+  app: Clock20,
   checked: Checkmark12,
   indeterminate: Subtract12,
   dropdown: ChevronDown16,

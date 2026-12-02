@@ -8,7 +8,7 @@
   import { t } from "../labels/i18n.svelte";
 
   // The right end of a screen's top bar (SPEC §20 Shell): what the look's `search` form shows to open the palette
-  // (nothing, a field, or an icon with its shortcut), the screen's own controls, the user menu.
+  // (nothing, a field, or an icon with its shortcut), the screen's own controls, the user menu (unless the nav has it).
   let { children }: { children?: Snippet } = $props();
 
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -24,7 +24,8 @@
   <kbd class="kbd">{shortcut}</kbd>
 {/if}
 {@render children?.()}
-<UserMenu />
+<!-- nav: flat: the user is at the foot of the nav. -->
+{#if look.form.nav !== "flat"}<UserMenu />{/if}
 
 <style>
   /* search: field: a field in the top bar; it opens the palette. */

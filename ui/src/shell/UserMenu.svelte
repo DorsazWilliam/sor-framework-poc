@@ -2,11 +2,15 @@
   import type { Lang } from "../api/contract";
   import Menu, { type MenuItem } from "../ds/Menu.svelte";
   import Button from "../ds/Button.svelte";
+  import IconButton from "../ds/IconButton.svelte";
   import { changeLang, session, setLook, setTheme } from "../app/session.svelte";
   import { look } from "../ds/look.svelte";
   import { lookNames } from "../ds/looks";
   import { clear } from "../app/cache.svelte";
   import { i18n, t } from "../labels/i18n.svelte";
+
+  // The menu opens from the user's name (top bar) or from a settings button (foot of the nav, by the name).
+  let { compact = false }: { compact?: boolean } = $props();
 
   const langs: Lang[] = ["fr", "de", "en"];
 
@@ -28,10 +32,14 @@
   ]);
 </script>
 
-<Menu {items}>
+<Menu {items} align={compact ? "start" : "end"}>
   {#snippet trigger(props)}
-    <Button variant="subtle" icon="user" data-testid="user-menu" {...props}>
-      {session.me.name}{session.me.for ? ` → ${session.me.for.name}` : ""}
-    </Button>
+    {#if compact}
+      <IconButton icon="settings" label={t("ui.settings")} data-testid="user-menu" {...props} />
+    {:else}
+      <Button variant="subtle" icon="user" data-testid="user-menu" {...props}>
+        {session.me.name}{session.me.for ? ` → ${session.me.for.name}` : ""}
+      </Button>
+    {/if}
   {/snippet}
 </Menu>

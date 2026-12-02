@@ -104,5 +104,8 @@
   "ui.unknown_user_hint": "Le fournisseur d'identité vous reconnaît, mais aucun utilisateur de l'application ne correspond à votre identité. Déconnectez-vous et connectez-vous avec un autre nom d'utilisateur.",
   "ui.unmet": "Conditions non remplies : {list}",
   "ui.upload": "Téléverser",
-  "ui.yes": "Oui"
+  "ui.yes": "Oui",
+  "ui.app_name": "Temps & activités",
+  "ui.unit.min": "heures",
+  "ui.settings": "Réglages"
 }

@@ -104,5 +104,8 @@
   "ui.unknown_user_hint": "Der Identitätsanbieter kennt Sie, aber kein Benutzer der Anwendung entspricht Ihrer Identität. Melden Sie sich ab und mit einem anderen Benutzernamen an.",
   "ui.unmet": "Nicht erfüllte Bedingungen: {list}",
   "ui.upload": "Hochladen",
-  "ui.yes": "Ja"
+  "ui.yes": "Ja",
+  "ui.app_name": "Zeit & Tätigkeiten",
+  "ui.unit.min": "Stunden",
+  "ui.settings": "Einstellungen"
 }

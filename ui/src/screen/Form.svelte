@@ -1,12 +1,13 @@
 <script lang="ts">
-  import type { Row, Table } from "../api/contract";
+  import type { Row, Table, TableCol } from "../api/contract";
   import Button from "../ds/Button.svelte";
   import Field from "../ds/Field.svelte";
   import Tooltip from "../ds/Tooltip.svelte";
   import FieldEditor from "./FieldEditor.svelte";
   import Icon from "../ds/Icon.svelte";
   import { evaluate, execute } from "./commands";
-  import { colLabel, command } from "../app/session.svelte";
+  import { colLabel, command, screenIcon, session } from "../app/session.svelte";
+  import type { IconName } from "../ds/icons/names";
   import Callouts from "../ds/Callouts.svelte";
   import { notify, region } from "../ds/feedback.svelte";
   import { t } from "../labels/i18n.svelte";
@@ -30,6 +31,20 @@
   } = $props();
 
   const cols = $derived(tbl.columns.filter((c) => c.name !== "id" && (!c.guarded || c.ref === "file")));
+  // A column's kind as an icon: a reference shows the icon of its table's screen; a date, a time, an amount, a flag
+  // their own. A free text is a note.
+  const free = (c: TableCol) => c.type === "text" && !c.ref && !c.enum;
+  function iconOf(c: TableCol): IconName | undefined {
+    const s = c.ref && session.meta.screens.find((x) => x.table === c.ref);
+    if (s) return screenIcon(s);
+    if (c.ref === "file") return "attachment";
+    if (c.type === "date") return "calendar";
+    if (c.format === "tod" || c.format === "min") return "time";
+    if (c.format === "money") return "money";
+    if (c.type === "bool") return "validated";
+    if (c.enum) return "tag";
+    if (free(c)) return "text";
+  }
   const base = $derived(row ?? initial);
   let values = $state<Row>({});
   let errors = $state<Record<string, string>>({});
@@ -78,7 +93,7 @@
   {/if}
   <div class="fields">
     {#each cols as c (c.name)}
-      <Field label={colLabel(c.name, tbl.name)} id="f-{c.name}" error={errors[c.name]}>
+      <Field label={colLabel(c.name, tbl.name)} id="f-{c.name}" error={errors[c.name]} icon={iconOf(c)} free={free(c)}>
         <FieldEditor
           col={c}
           id="f-{c.name}"
@@ -133,5 +148,14 @@
     gap: var(--s-4);
     padding: var(--s-5) var(--panel-pad);
     border-top: var(--bw) solid var(--border);
+  }
+  /* labels: properties: the footer under the sheet, without a rule; discarding first, saving at the end. */
+  :global([data-form-labels="properties"]) footer {
+    padding-bottom: var(--panel-pad);
+    border-top: 0;
+  }
+  :global([data-form-labels="properties"]) footer > :global(:first-child) {
+    order: 1;
+    margin-left: auto;
   }
 </style>

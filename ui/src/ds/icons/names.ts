@@ -10,7 +10,7 @@ export type ScreenIconName =
 export type IconName =
   | ScreenIconName
   // shell
-  | "nav-toggle" | "nav-open" | "nav-closed" | "live" | "user" | "sign-out" | "search"
+  | "app" | "nav-toggle" | "nav-open" | "nav-closed" | "live" | "user" | "sign-out" | "search" | "settings"
   // controls
   | "checked" | "indeterminate" | "dropdown" | "calendar" | "previous" | "next" | "close" | "more" | "selected"
   | "error" | "warning" | "success" | "info"
@@ -18,6 +18,8 @@ export type IconName =
   | "sort-up" | "sort-down" | "group-open" | "group-closed" | "attachment"
   // commands, by kind, and screen actions
   | "create" | "update" | "delete" | "run" | "custom" | "duplicate" | "details" | "upload" | "bookmark" | "clear-filters"
+  // a property's kind (detail): a time, a free text
+  | "time" | "text"
   // states
   | "saved" | "locked" | "day-locked" | "holiday" | "to-validate" | "validated" | "invoiced";
 

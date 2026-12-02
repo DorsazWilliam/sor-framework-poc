@@ -1,19 +1,35 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import type { IconName } from "./icons/names";
+  import Icon from "./Icon.svelte";
   import IconButton from "./IconButton.svelte";
   import { look } from "./look.svelte";
   import { t } from "../labels/i18n.svelte";
 
   // The detail beside the content, in the look's `detail` form: a drawer (its width dragged by a grip, closed by
   // Escape), or an inspector (a column of the window, of the look's width, that stays until it is closed).
+  // In the `heading` form `title`, its head is the path to what it shows (`crumb`), its `actions` and close, then the
+  // title over its `subtitle`; in `bar`, the title and close.
   let {
     title,
+    subtitle,
+    crumb,
     width = $bindable(420),
     onclose,
+    actions,
     children,
-  }: { title: string; width?: number; onclose: () => void; children: Snippet } = $props();
+  }: {
+    title: string;
+    subtitle?: string;
+    crumb?: { icon: IconName; label: string; item?: string };
+    width?: number;
+    onclose: () => void;
+    actions?: Snippet;
+    children: Snippet;
+  } = $props();
 
   const inspector = $derived(look.form.detail === "inspector");
+  const titled = $derived(look.form.heading === "title");
 
   function resize(e: PointerEvent) {
     const grip = e.currentTarget as HTMLElement;
@@ -33,9 +49,21 @@
   onkeydown={(e) => !inspector && e.key === "Escape" && !e.defaultPrevented && onclose()}
 >
   {#if !inspector}<div class="drawer-grip" role="separator" aria-orientation="vertical" onpointerdown={resize}></div>{/if}
-  <header class="drawer-head">
-    <h2>{title}</h2>
-    <IconButton icon="close" label={t("ui.close")} onclick={onclose} />
-  </header>
+  {#if titled}
+    <header class="drawer-head titled">
+      <div class="crumb">
+        {#if crumb}<Icon name={crumb.icon} /><span>{crumb.label}</span>{#if crumb.item}<Icon name="next" /><span>{crumb.item}</span>{/if}{/if}
+      </div>
+      {@render actions?.()}
+      <IconButton icon="close" label={t("ui.close")} onclick={onclose} />
+      <h2>{title}</h2>
+      {#if subtitle}<p class="subtitle">{subtitle}</p>{/if}
+    </header>
+  {:else}
+    <header class="drawer-head">
+      <h2>{title}</h2>
+      <IconButton icon="close" label={t("ui.close")} onclick={onclose} />
+    </header>
+  {/if}
   <div class="drawer-body">{@render children()}</div>
 </aside>

@@ -3,6 +3,8 @@
   import Icon from "../ds/Icon.svelte";
   import Toaster from "../ds/Toaster.svelte";
   import Palette from "./Palette.svelte";
+  import NavCount from "./NavCount.svelte";
+  import UserMenu from "./UserMenu.svelte";
   import { screenComponent } from "../screen/components";
   import { screenIcon, screenLabel, session, store, stored } from "../app/session.svelte";
   import { live } from "../app/live.svelte";
@@ -43,11 +45,41 @@
     if (screen) last.set(screen.group, screen.id);
   });
   const tabs = $derived(groups.find((x) => x.g === screen?.group)?.screens ?? []);
+
+  // The nav form `flat`: the app's name on top; groups as plain labels (the first one under the app's name has none),
+  // a closed group as one item that opens it; a list screen with defaults shows its count; the user at the foot,
+  // with the live state on their mark. There is no status bar: a screen says its rows, its bar its selection.
+  const flat = $derived(look.form.nav === "flat");
+  const counted = (s: (typeof allowed)[number]) => !!s.table && !s.component && !s.tiles.length && Object.keys(s.defaults).length > 0;
+  const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  // A screen's hue: one of the look's identity hues, from its id.
+  const hue = (id: string) => 1 + ([...id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7) >>> 0) % 8;
 </script>
 
-<div class="shell" class:collapsed>
+<div class="shell" class:collapsed={collapsed && !flat} class:flat>
   <nav class="rail" aria-label={t("ui.navigation")}>
-    {#if rail}
+    {#if flat}
+      <div class="brand"><span class="app"><Icon name="app" /></span>{t("ui.app_name")}</div>
+      {#each groups as { g, screens }, gi (g)}
+        {#if isOpen(g)}
+          <div class="fgroup">
+            {#if gi > 0}<button class="glabel" onclick={() => toggle(g)}>{t(`g.${g}`)}</button>{/if}
+            {#each screens as s (s.id)}
+              <a class="item" href="#/{s.id}" style:--hue="var(--hue-{hue(s.id)})" aria-current={s.id === route.screen ? "page" : undefined}>
+                <Icon name={screenIcon(s)} /><span>{screenLabel(s)}</span>{#if counted(s)}<NavCount screen={s} />{/if}
+              </a>
+            {/each}
+          </div>
+        {:else}
+          <button class="item closed" aria-expanded="false" onclick={() => toggle(g)}><Icon name={screenIcon(screens[0])} /><span>{t(`g.${g}`)}</span></button>
+        {/if}
+      {/each}
+      <div class="foot">
+        <span class="me" data-state={live.state} title={t(`ui.live.${live.state}`)}>{initials(session.me.name)}</span>
+        <span class="name">{session.me.name}{session.me.for ? ` → ${session.me.for.name}` : ""}</span>
+        <UserMenu compact />
+      </div>
+    {:else if rail}
       {#each groups as { g, screens } (g)}
         <a class="dest" href="#/{last.get(g) ?? screens[0].id}" title={t(`g.${g}`)} aria-current={screen?.group === g ? "page" : undefined}>
           <span class="indicator"><Icon name={screenIcon(screens[0])} /></span><span class="label">{t(`g.${g}`)}</span>
@@ -89,11 +121,13 @@
     {/if}
   </main>
 
-  <footer class="status">
-    <span>{tn("ui.rows", session.status.rows)}</span>
-    {#if session.status.selected}<span>{tn("ui.selected", session.status.selected)}</span>{/if}
-    <span class="live" data-state={live.state}><Icon name="live" />{t(`ui.live.${live.state}`)}</span>
-  </footer>
+  {#if !flat}
+    <footer class="status">
+      <span>{tn("ui.rows", session.status.rows)}</span>
+      {#if session.status.selected}<span>{tn("ui.selected", session.status.selected)}</span>{/if}
+      <span class="live" data-state={live.state}><Icon name="live" />{t(`ui.live.${live.state}`)}</span>
+    </footer>
+  {/if}
 </div>
 <Toaster />
 <Palette />
@@ -106,6 +140,9 @@
   }
   .shell.collapsed {
     grid-template-columns: var(--w-nav-collapsed) minmax(0, 1fr);
+  }
+  .shell.flat {
+    grid-template-rows: minmax(0, 1fr) 0;
   }
   .rail {
     grid-area: rail;
@@ -269,6 +306,106 @@
   }
   main > .tabs .tab[data-state="active"] {
     color: var(--tab-active);
+  }
+  /* nav: flat */
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+    padding: 0 var(--s-4) var(--s-6);
+    font-size: var(--fs-section);
+    font-weight: var(--fw-semibold);
+    white-space: nowrap;
+  }
+  .app {
+    display: grid;
+    place-items: center;
+    width: var(--w-lead);
+    height: var(--w-lead);
+    border-radius: var(--r-button);
+    background: var(--text);
+    color: var(--surface);
+  }
+  .app :global(svg) {
+    width: var(--icon-cell);
+    height: var(--icon-cell);
+  }
+  .fgroup {
+    display: flex;
+    flex-direction: column;
+  }
+  .glabel {
+    padding: var(--s-5) var(--s-4) var(--s-2);
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font-size: var(--fs-caption);
+    font-weight: var(--fw-button);
+    text-align: left;
+    cursor: pointer;
+  }
+  .flat .item {
+    gap: var(--s-5);
+    padding: 0 var(--s-4);
+    font: inherit;
+  }
+  .flat .item :global(svg) {
+    color: var(--hue);
+  }
+  .flat .item[aria-current="page"] :global(svg) {
+    color: var(--hue);
+  }
+  .item.closed {
+    margin-top: var(--s-5);
+    text-align: left;
+  }
+  .item.closed :global(svg) {
+    color: var(--text-muted);
+  }
+  .foot {
+    display: flex;
+    align-items: center;
+    gap: var(--s-5);
+    margin-top: auto;
+    padding: var(--s-6) 0 0 var(--s-4);
+    font-weight: var(--fw-button);
+  }
+  .name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* The user's mark; its dot is the live state. */
+  .me {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: calc(var(--w-lead) + var(--s-1));
+    height: calc(var(--w-lead) + var(--s-1));
+    border-radius: 50%;
+    background: var(--hover);
+    color: var(--text-muted);
+    font-size: var(--fs-lead);
+    font-weight: var(--fw-title);
+  }
+  .me::after {
+    content: "";
+    position: absolute;
+    right: calc(-1 * var(--s-0));
+    bottom: calc(-1 * var(--s-0));
+    width: var(--dot-status);
+    height: var(--dot-status);
+    border: var(--bw) solid var(--chrome-nav);
+    border-radius: 50%;
+    background: var(--warning);
+  }
+  .me[data-state="live"]::after {
+    background: var(--positive);
+  }
+  .me[data-state="offline"]::after {
+    background: var(--negative);
   }
   .status {
     grid-area: status;

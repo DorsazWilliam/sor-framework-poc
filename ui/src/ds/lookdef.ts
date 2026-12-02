@@ -2,9 +2,9 @@
 // once here; a component reads a token as the CSS custom property of that name, and ui/dev/check-ds accepts no other.
 import type { IconSet } from "./icons/names";
 
-// Lengths in px that code also reads to lay out (grid rows and header, group and total rows, chart rows, check column,
-// a donut's ring).
-export const sizeTokens = ["h-row", "h-group", "h-grid-header", "h-chart-row", "w-check", "w-ring"] as const;
+// Lengths in px that code also reads to lay out (grid rows and header, group rows, the total row, chart rows, check
+// column, a donut's ring).
+export const sizeTokens = ["h-row", "h-group", "h-total", "h-grid-header", "h-chart-row", "w-check", "w-ring"] as const;
 
 // Motion durations: prefers-reduced-motion sets them to 0s.
 export const durationTokens = ["dur", "dur-pulse", "dur-ripple"] as const;
@@ -31,6 +31,7 @@ export const valueTokens = [
   "h-field", "h-footer", "w-search", "h-search", "r-search", "search-fill", "h-primary", "r-primary", "r-option", "fs-dialog-title", "text-button",
   "tab-active", "bw-check", "ripple", "check-inset", "check-rest",
   "w-switch", "h-switch", "switch-thumb", "switch-thumb-on", "switch-outline", "switch-track", "switch-thumb-off", "icon-switch",
+  "row-bleed", "fw-cell-agg", "cell-text-free", "cell-text-num", "fs-foot", "day-rule", "day-active", "day-off", "line-active", "line-rule", "h-line", "text-derived",
 ] as const;
 
 // Colours and shadows, one value per theme.
@@ -40,6 +41,8 @@ export const themeTokens = [
   "text-on-fill", "inverse", "text-inverse", "control",
   "selection", "hover", "pressed", "positive", "warning", "negative", "negative-subtle", "scrim", "shadow-overlay", "shadow-drawer",
   "chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "chart-6", "heat-0", "heat-1", "heat-2", "heat-3", "heat-4",
+  // identity hues: a person's mark, a screen's icon in the nav
+  "hue-1", "hue-2", "hue-3", "hue-4", "hue-5", "hue-6", "hue-7", "hue-8",
 ] as const;
 
 export type Theme = "light" | "dark";
@@ -47,7 +50,8 @@ export type SizeToken = (typeof sizeTokens)[number];
 
 // One named form per part (SPEC §20 Looks, table of forms). A part's union lists the forms its component implements.
 export type Forms = {
-  nav: "sidebar" | "rail";
+  nav: "sidebar" | "rail" | "flat";
+  heading: "bar" | "title";
   primary: "bar" | "header" | "fab";
   actions: "bar" | "contextual" | "floating";
   search: "none" | "field" | "icon";

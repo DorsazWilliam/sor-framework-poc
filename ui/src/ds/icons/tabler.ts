@@ -56,6 +56,11 @@ import Star from "~icons/tabler/star";
 import Flag from "~icons/tabler/flag";
 import Receipt from "~icons/tabler/receipt";
 
+import Clock from "~icons/tabler/clock";
+import Settings from "~icons/tabler/settings";
+import ClockHour3 from "~icons/tabler/clock-hour-3";
+import AlignLeft from "~icons/tabler/align-left";
+
 export const tabler: IconSet = {
   screen: LayoutList,
   "calendar-edit": Edit,
@@ -87,6 +92,10 @@ export const tabler: IconSet = {
   user: User,
   "sign-out": Logout,
   search: Search,
+  text: AlignLeft,
+  time: ClockHour3,
+  settings: Settings,
+  app: Clock,
   checked: Check,
   indeterminate: Minus,
   dropdown: Selector,

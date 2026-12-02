@@ -58,6 +58,11 @@ import Star from "~icons/lucide/star";
 import Flag from "~icons/lucide/flag";
 import Receipt from "~icons/lucide/receipt";
 
+import Clock from "~icons/lucide/clock";
+import Settings from "~icons/lucide/settings";
+import Clock3 from "~icons/lucide/clock-3";
+import AlignLeft from "~icons/lucide/align-left";
+
 export const lucide: IconSet = {
   screen: LayoutList,
   "calendar-edit": PencilLine,
@@ -89,6 +94,10 @@ export const lucide: IconSet = {
   user: UserRound,
   "sign-out": LogOut,
   search: Search,
+  text: AlignLeft,
+  time: Clock3,
+  settings: Settings,
+  app: Clock,
   checked: Check,
   indeterminate: Minus,
   dropdown: ChevronsUpDown,

@@ -61,6 +61,10 @@ import BeachAccessOutline from "~icons/material-symbols/beach-access-outline";
 import FlagOutline from "~icons/material-symbols/flag-outline";
 import ReceiptOutline from "~icons/material-symbols/receipt-outline";
 
+import ScheduleOutline from "~icons/material-symbols/schedule-outline";
+import SettingsOutline from "~icons/material-symbols/settings-outline";
+import Notes from "~icons/material-symbols/notes";
+
 export const material: IconSet = {
   screen: WebAssetOutline,
   "calendar-edit": EditCalendarOutline,
@@ -92,6 +96,10 @@ export const material: IconSet = {
   user: AccountCircleOutline,
   "sign-out": Logout,
   search: Search,
+  text: Notes,
+  time: ScheduleOutline,
+  settings: SettingsOutline,
+  app: ScheduleOutline,
   checked: Check,
   indeterminate: Remove,
   dropdown: ArrowDropDown,

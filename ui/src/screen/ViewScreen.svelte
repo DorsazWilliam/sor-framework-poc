@@ -23,13 +23,13 @@
   import { region } from "../ds/feedback.svelte";
   import { look } from "../ds/look.svelte";
   import { evaluate, execute } from "./commands";
-  import { colLabel, command, screenLabel, screenView, session, store, stored, table } from "../app/session.svelte";
-  import { isNumeric } from "../app/display";
+  import { colLabel, command, screenIcon, screenLabel, screenView, session, store, stored, table } from "../app/session.svelte";
+  import { display, isNumeric } from "../app/display";
   import { lookup } from "../app/lookups.svelte";
   import { reads, watch } from "../app/cache.svelte";
   import { defaults, linkWrap } from "../app/params";
   import { keep, route, type ScreenState } from "../app/router.svelte";
-  import { t, tn } from "../labels/i18n.svelte";
+  import { has as hasLabel, i18n, t, tn } from "../labels/i18n.svelte";
 
   // Renders any Screen of the meta: params, grid on its first permitted view, commands, detail drawer.
   // A child screen (in a drawer tab) keeps no URL state; its `link` values fill params or filter the view.
@@ -146,6 +146,18 @@
     if (source.ready || !shown) shown = source;
   });
 
+  // What the list shows, in a line: its rows and the total of its first summed column, in its unit (else after its
+  // label).
+  const subtitle = $derived.by(() => {
+    const tot = shown?.totals;
+    if (!tot) return undefined;
+    const a = wrap.agg.find((x) => x.fn !== "count");
+    const c = a && v.columns.find((x) => x.name === a.col);
+    const value = a && c && display({ ...c, ref: undefined, enum: undefined }, tot[`${a.fn}_${a.col}`]);
+    const sum = c && value ? (hasLabel(`ui.unit.${c.format}`) ? `${value} ${t(`ui.unit.${c.format}`)}` : `${colLabel(c.name, tbl?.name)} ${value}`) : "";
+    return [tn("ui.rows", (tot.count as number) ?? 0), sum].filter(Boolean).join(" · ");
+  });
+
   $effect(() => {
     void source;
     selection = new Map();
@@ -222,6 +234,26 @@
     if (inspector) showInspector(true);
   }
 
+  // The row the detail shows, as the list has it: the path to it (the screen, then its first date), a line of when it
+  // is (that date in full, its first time span), and its deletion.
+  const opened = $derived(detail?.id != null ? (rows.find((r) => r.id === detail!.id) ?? shown?.byId(detail.id) ?? null) : null);
+  const dateCol = $derived(v.columns.find((c) => c.type === "date"));
+  const spanCol = $derived(v.columns.find((c) => c.format === "tod" && c.type === "int4range"));
+  const longDate = $derived(new Intl.DateTimeFormat(`${i18n.lang}-CH`, { weekday: "long", day: "numeric", month: "long" }));
+  const when = $derived.by(() => {
+    const d = opened && dateCol && opened[dateCol.name];
+    if (typeof d !== "string") return undefined;
+    const day = longDate.format(new Date(`${d}T12:00`));
+    const span = spanCol && opened![spanCol.name] != null ? display(spanCol, opened![spanCol.name]) : "";
+    return [day[0].toUpperCase() + day.slice(1), span].filter(Boolean).join(" · ");
+  });
+  const crumb = $derived({
+    icon: screenIcon(screen),
+    label: screenLabel(screen),
+    item: opened && dateCol && opened[dateCol.name] ? display(dateCol, opened[dateCol.name]) : undefined,
+  });
+  const remove = $derived(cmds.find((c) => c.kind === "delete" && c.table === tbl?.name));
+
   // The bar names the screen's table: its CRUD commands show the verb only (full name in the title).
   const crud = new Set(["create", "update", "delete"]);
   function label(c: Command) {
@@ -263,7 +295,7 @@
       </CommandBar>
     </div>
   {:else}
-    <CommandBar title={screenLabel(screen)}>
+    <CommandBar title={screenLabel(screen)} {subtitle}>
       {@render commandButtons()}
       {#snippet end()}
         {#if inspector && tbl}
@@ -349,9 +381,19 @@
     {#if tbl && !nested && (inspector ? inspecting : detail)}
       <Drawer
         title={!detail ? t("ui.inspector") : detail.id == null ? t("ui.new_row", { table: t(`t.${tbl.name}`) }) : (lookup(tbl.name, detail.id) ?? "")}
+        subtitle={when}
+        {crumb}
         bind:width={drawerWidth}
         onclose={() => (inspector ? showInspector(false) : (detail = null))}
       >
+        {#snippet actions()}
+          {#if remove && opened}
+            {@const one = opened}
+            {@const s = evaluate(remove, [one], parent)}
+            <IconButton icon="delete" label={t(`cmd.${remove.name}`)} disabled={!s.enabled} data-command={remove.name}
+              onclick={() => ((selection = new Map([[one.id as number, one]])), invoke(remove))} />
+          {/if}
+        {/snippet}
         {#if detail}
           <Detail {screen} {tbl} id={detail.id} {initial} onsaved={(id) => (detail = { id })} />
         {:else}
@@ -381,6 +423,23 @@
     flex: 1;
     min-width: 0;
     min-height: 0;
+  }
+  /* heading: title: the detail is a column of the screen, beside its header too. */
+  :global([data-form-heading="title"]) .screen:not(.nested) {
+    display: grid;
+    grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr) auto;
+  }
+  :global([data-form-heading="title"]) .screen:not(.nested) > :global(*) {
+    grid-column: 1;
+  }
+  :global([data-form-heading="title"]) .screen:not(.nested) .content {
+    display: contents;
+  }
+  :global([data-form-heading="title"]) .screen:not(.nested) .list {
+    grid-area: 4 / 1;
+  }
+  :global([data-form-heading="title"]) .screen:not(.nested) .content > :global(.drawer) {
+    grid-area: 1 / 2 / -1;
   }
   .subbar {
     display: flex;
@@ -413,7 +472,7 @@
   .floating {
     position: absolute;
     left: 50%;
-    bottom: calc(var(--h-group) + var(--s-7));
+    bottom: calc(var(--h-total) + var(--s-7));
     z-index: 3;
     display: flex;
     align-items: center;
@@ -463,11 +522,11 @@
   .fab {
     position: absolute;
     right: var(--s-7);
-    bottom: calc(var(--h-group) + var(--s-7));
+    bottom: calc(var(--h-total) + var(--s-7));
     z-index: 3;
   }
   :global([data-form-list="pages"]) .fab {
-    bottom: calc(var(--h-group) + var(--h-footer) + var(--s-7));
+    bottom: calc(var(--h-total) + var(--h-footer) + var(--s-7));
   }
   .fab-btn {
     display: flex;

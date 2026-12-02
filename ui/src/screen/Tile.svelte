@@ -108,7 +108,7 @@
   const title = $derived(has(tile.title) ? t(tile.title) : tile.title);
 </script>
 
-<article class="tile" style:--span={tile.span ?? 1} data-tile={tile.title} data-state={failed ? "error" : !data ? "loading" : data.rows.length ? "shown" : "empty"}>
+<article class="tile" class:figure={tile.form === "number"} style:--span={tile.span ?? 1} data-tile={tile.title} data-state={failed ? "error" : !data ? "loading" : data.rows.length ? "shown" : "empty"}>
   <header>
     {#if target}<button class="title link" onclick={() => open()}>{title}</button>{:else}<h3 class="title">{title}</h3>{/if}
   </header>
@@ -156,6 +156,19 @@
     border-radius: 0;
     background: transparent;
     box-shadow: calc(-1 * var(--bw)) 0 0 var(--border);
+  }
+  /* tiles: sections: a number reads under a quiet label, the first of a row against the list's edge. */
+  :global([data-form-tiles="sections"]) .figure {
+    gap: var(--s-2);
+    padding: var(--s-6) var(--s-7);
+  }
+  :global([data-form-tiles="sections"]) .figure:first-child {
+    padding-left: 0;
+  }
+  :global([data-form-tiles="sections"]) .figure .title {
+    color: var(--text-muted);
+    font-size: var(--fs-caption);
+    font-weight: var(--fw-button);
   }
   .title {
     margin: 0;

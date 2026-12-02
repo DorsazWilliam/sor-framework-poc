@@ -248,7 +248,8 @@ export class Source {
     return load(
       [
         [view, { params, filter, agg }],
-        ...(group.length ? [[view, { params, filter, group, agg, sort: group.map((col) => ({ col, dir: "asc" as const })), limit: BULK }] as Read] : []),
+        // Groups follow the list's sort on their column (a list sorted by date, newest first, shows its newest day first).
+        ...(group.length ? [[view, { params, filter, group, agg, sort: group.map((col) => ({ col, dir: sort.find((x) => x.col === col)?.dir ?? ("asc" as const) })), limit: BULK }] as Read] : []),
       ],
       ([totals, groups = []]) => {
         if (gen !== this.#gen) return;

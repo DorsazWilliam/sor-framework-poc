@@ -116,8 +116,8 @@
   .line {
     display: grid;
     grid-template-columns: subgrid;
-    height: var(--h-control);
-    border-bottom: var(--bw) solid var(--border);
+    height: var(--h-line);
+    border-bottom: var(--line-rule);
     outline: none;
   }
   .line:hover {
@@ -125,7 +125,7 @@
   }
   .line:focus-within,
   .line:focus-visible {
-    background: var(--selection);
+    background: var(--line-active);
   }
   .line.refused {
     box-shadow: inset var(--w-flag) 0 0 var(--negative);
@@ -146,7 +146,7 @@
     display: block;
     padding: var(--cell-pad);
     overflow: hidden;
-    line-height: calc(var(--h-control) - var(--bw));
+    line-height: calc(var(--h-line) - var(--bw));
     white-space: nowrap;
     text-overflow: ellipsis;
   }
@@ -155,7 +155,7 @@
     text-align: right;
   }
   .end {
-    color: var(--text-muted);
+    color: var(--text-derived);
   }
   .c > :global(.input),
   .c > :global(* > .input) {

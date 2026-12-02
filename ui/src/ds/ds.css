@@ -658,6 +658,55 @@ textarea.input {
   margin-left: auto;
 }
 
+/* heading: title: the title over a line that says what the screen shows; the screen's tools, its commands (as
+   icons, named by their tooltip) and the end follow at the right, on the title's line. A tool brought up from its
+   own bar leaves that bar's chrome behind. */
+[data-form-heading="title"] .commandbar {
+  align-items: flex-start;
+  gap: var(--s-3);
+}
+[data-form-heading="title"] .commandbar .heading {
+  flex: 1;
+  min-width: 0;
+}
+[data-form-heading="title"] .commandbar h1 {
+  margin: 0;
+  overflow: hidden;
+  line-height: var(--lh-figure);
+  text-overflow: ellipsis;
+}
+.commandbar .subtitle {
+  margin: var(--s-3) 0 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.commandbar .tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+[data-form-heading="title"] .commandbar .tools > * {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+[data-form-heading="title"] .commandbar .commands {
+  flex: 0 1 auto;
+}
+[data-form-heading="title"] .commandbar .commands .btn {
+  min-width: 0;
+  width: var(--h-primary);
+  height: var(--h-primary);
+  padding: 0;
+}
+[data-form-heading="title"] .commandbar .commands .btn .label {
+  display: none;
+}
+
 /* Toast */
 .toaster {
   position: fixed;
@@ -725,6 +774,39 @@ textarea.input {
   letter-spacing: var(--tracking-title);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* heading: title: the path to the row and its actions on top, then the title over its subtitle. */
+.drawer-head.titled {
+  flex-wrap: wrap;
+  height: auto;
+  padding: var(--panel-pad) var(--panel-pad) 0;
+  border-bottom: 0;
+}
+.drawer-head.titled .crumb {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--s-3);
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+}
+.drawer-head.titled .crumb svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+.drawer-head.titled h2 {
+  flex-basis: 100%;
+  margin-top: var(--s-6);
+  line-height: var(--lh-figure);
+}
+.drawer-head.titled .subtitle {
+  flex-basis: 100%;
+  margin: var(--s-3) 0 0;
+  color: var(--text-muted);
+}
+.drawer-head.titled + .drawer-body .tabs {
+  margin-top: var(--s-6);
 }
 .drawer-body {
   display: flex;
@@ -916,6 +998,37 @@ textarea.input {
 /* A property's value reads as text, numbers included. */
 [data-form-labels="properties"] .field .input.num {
   text-align: left;
+}
+[data-form-labels="properties"] .field > label {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+}
+[data-form-labels="properties"] .field > label svg {
+  color: var(--text-disabled);
+}
+[data-form-labels="properties"] .field > label span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A note: its label above, in small type; the field across the panel, framed at rest. */
+[data-form-labels="properties"] .field.free {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: var(--s-5);
+}
+[data-form-labels="properties"] .field.free > label {
+  margin-bottom: var(--s-3);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-button);
+}
+[data-form-labels="properties"] .field.free .input {
+  width: 100%;
+  margin-left: 0;
+  border-color: var(--border);
+  background: var(--control);
+}
+[data-form-labels="properties"] .field.free .field-error {
+  grid-column: 1;
 }
 
 /* labels: right: each label right-aligned against its field, in a narrower label column. */

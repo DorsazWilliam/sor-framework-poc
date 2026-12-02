@@ -12,11 +12,11 @@
   import { store, stored } from "../app/session.svelte";
   import { fmtNumber } from "../ds/format";
   import { look } from "../ds/look.svelte";
-  import { i18n, t } from "../labels/i18n.svelte";
+  import { i18n, t, tn } from "../labels/i18n.svelte";
 
   let {
     source,
-    columns,
+    columns: given,
     label,
     widths = $bindable({}),
     sort = $bindable([]),
@@ -49,12 +49,14 @@
   let active = $state(-1);
   let anchor = -1;
 
+  // In the list form `sections`, group rows are section titles; a date group reads as a long date. The columns grouped
+  // by are the section's title, not columns.
+  const sections = $derived(look.form.list === "sections");
+  const columns = $derived(sections ? given.filter((c) => !source.q.group.includes(c.name)) : given);
   const w = (c: Col) => widths[c.name] ?? defaultWidth(c);
   const total = $derived(columns.reduce((s, c) => s + w(c), look.size.check));
   // The filter row is the grid's in the filter form `fields`; in `sentence` the filters are pills above the list.
   const filterRow = $derived(look.form.filters === "fields");
-  // In the list form `sections`, group rows are section titles; a date group reads as a long date.
-  const sections = $derived(look.form.list === "sections");
   const longDate = $derived(new Intl.DateTimeFormat(`${i18n.lang}-CH`, { weekday: "long", day: "numeric", month: "long" }));
   // The list form `pages` shows one page of lines (a group row is a line), the page following the active row; `scroll`
   // and `sections` show them all. The page size is a preference of the workstation. Entries [start, end) are shown,
@@ -69,7 +71,7 @@
   const y0 = $derived(source.top(start));
   const height0 = $derived(paged ? (end > start ? source.top(end - 1) + source.heightOf(end - 1) - y0 : 0) : source.height);
   // Rows show between the header rows and the total row.
-  const bodyH = $derived(Math.max(0, height - (filterRow ? 2 : 1) * look.size.head - look.size.group));
+  const bodyH = $derived(Math.max(0, height - (filterRow ? 2 : 1) * look.size.head - look.size.total));
   const first = $derived(Math.max(start, source.indexAt(y0 + scrollTop)));
   const last = $derived(Math.min(end - 1, source.indexAt(y0 + scrollTop + bodyH)));
   const visible = $derived.by(() => {
@@ -125,10 +127,12 @@
     const w = String(display(markCol, r[markCol.name]) ?? "").split(/[\s/–-]+/).filter(Boolean);
     return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : (w[0] ?? "").slice(0, 2)).toUpperCase();
   }
-  const hue = (s: string) => 1 + ([...s].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7) >>> 0) % 6;
+  const hue = (s: string) => 1 + ([...s].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7) >>> 0) % 8;
+  // A cell's kind, which a look may weigh: a column with a total, a free text, another number.
+  const kind = (c: Col) => (aggKey(c) ? "agg" : isNumeric(c) ? "figure" : c.type === "text" && !c.ref && !c.enum ? "free" : undefined);
 
   function groupLabel(g: string, v: unknown) {
-    const c = columns.find((x) => x.name === g) ?? { name: g, type: "text", format: "", nullable: true };
+    const c = given.find((x) => x.name === g) ?? { name: g, type: "text", format: "", nullable: true };
     if (sections && c.type === "date" && typeof v === "string") {
       const s = longDate.format(new Date(`${v}T12:00`));
       return s[0].toUpperCase() + s.slice(1);
@@ -278,7 +282,7 @@
     <div class="grid-head" style:width="{total}px">
       <div class="hrow" role="row">
         <div class="cell check" role="columnheader">
-          {#if checks}<button class="checkbox" tabindex="-1" aria-label={t("ui.select_all")} data-state={allSelected ? "checked" : selection.size ? "indeterminate" : "unchecked"} onclick={selectAll}>
+          {#if checks && look.form.selection !== "lead"}<button class="checkbox" tabindex="-1" aria-label={t("ui.select_all")} data-state={allSelected ? "checked" : selection.size ? "indeterminate" : "unchecked"} onclick={selectAll}>
             {#if allSelected}<Icon name="checked" />{:else if selection.size}<Icon name="indeterminate" />{/if}
           </button>{/if}
         </div>
@@ -355,7 +359,7 @@
             <div class="cell check" style:--depth={e.depth}>
               {#if look.form.selection === "lead"}
                 {@const m = initials(e.row)}
-                <span class="mark" style:--hue="var(--chart-{hue(m)})" aria-hidden="true">{m}</span>
+                <span class="mark" style:--hue="var(--hue-{hue(m)})" aria-hidden="true">{m}</span>
               {/if}
               {#if checks}
                 <button class="checkbox" tabindex="-1" aria-label={t("ui.select")} data-state={sel ? "checked" : "unchecked"} onclick={(ev) => { ev.stopPropagation(); select(i, "toggle"); }}>
@@ -365,7 +369,7 @@
             </div>
             {#each columns as c, ci (c.name)}
               {@const v = e.row[c.name]}
-              <div class="cell" class:num={isNumeric(c)} class:neg={typeof v === "number" && v < 0 && isNumeric(c)} style:width="{w(c)}px">
+              <div class="cell" class:num={isNumeric(c)} class:neg={typeof v === "number" && v < 0 && isNumeric(c)} data-kind={kind(c)} style:width="{w(c)}px">
                 {#if cell}{@render cell(e.row, c)}{:else if ci === 0 && flag}
                   <Tooltip text={flag.join(", ")}><span class="flag">{@render value(c, v)}</span></Tooltip>
                 {:else}{@render value(c, v)}{/if}
@@ -380,7 +384,9 @@
     </div>
 
     <div class="total" role="row" style:width="{total}px">
-      <div class="cell lead" style:width="{leadWidth}px">{t("ui.total")}<Badge>{fmtNumber((source.totals?.count as number) ?? 0)}</Badge></div>
+      <div class="cell lead" style:width="{leadWidth}px">
+        {#if sections}{t("ui.total")} · {tn("ui.rows", (source.totals?.count as number) ?? 0)}{:else}{t("ui.total")}<Badge>{fmtNumber((source.totals?.count as number) ?? 0)}</Badge>{/if}
+      </div>
       {#if source.totals}{@render aggCells(source.totals)}{/if}
     </div>
   </div>
@@ -411,10 +417,14 @@
     outline: var(--bw) solid var(--accent);
     outline-offset: calc(-1 * var(--bw));
   }
+  /* A selected row may reach past the list's edges by the look's bleed: the scroll box takes it in its padding. */
   .viewport {
     position: relative;
     flex: 1;
+    margin: 0 calc(-1 * var(--row-bleed));
+    padding: 0 var(--row-bleed);
     overflow: auto;
+    scroll-padding-inline: var(--row-bleed);
     font-variant-numeric: tabular-nums;
   }
   .grid-head {
@@ -581,6 +591,15 @@
     border-radius: var(--r-row);
     background: var(--selection);
   }
+  /* A selected row's fill reaches past the list's edges by the look's bleed, into the scroll box's padding. */
+  .row.selected::after {
+    content: "";
+    position: absolute;
+    inset: 0 calc(-1 * var(--row-bleed));
+    z-index: -1;
+    border-radius: inherit;
+    background: inherit;
+  }
   /* Contiguous selected rows read as one block. */
   .row.selected:has(+ .row.selected) {
     border-bottom-left-radius: 0;
@@ -623,6 +642,24 @@
   .flag {
     color: var(--negative);
   }
+  /* feedback: inline: the message is in the list's callout; the row keeps a dot of the accent. */
+  :global([data-form-feedback="inline"]) .row.flagged {
+    box-shadow: none;
+    background: var(--selection);
+  }
+  :global([data-form-feedback="inline"]) .flag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-3);
+    color: inherit;
+  }
+  :global([data-form-feedback="inline"]) .flag::after {
+    content: "";
+    width: var(--dot);
+    height: var(--dot);
+    border-radius: 50%;
+    background: var(--accent);
+  }
   .skeleton {
     display: block;
     width: 40%;
@@ -635,14 +672,26 @@
     bottom: 0;
     z-index: 1;
     display: flex;
-    height: var(--h-group);
+    height: var(--h-total);
     min-width: 100%;
     border-top: var(--total-rule);
     background: var(--surface);
     font-weight: var(--fw-semibold);
   }
+  /* A total may be wider than its column: it reaches left over the empty cells before it. */
   .total .num {
+    overflow: visible;
     font-size: var(--fs-total);
+  }
+  /* A look weighs a row's cells by kind. */
+  .row:not(.group) [data-kind="agg"] {
+    font-weight: var(--fw-cell-agg);
+  }
+  .row:not(.group) [data-kind="free"] {
+    color: var(--cell-text-free);
+  }
+  .row:not(.group) [data-kind="figure"]:not(.neg) {
+    color: var(--cell-text-num);
   }
 
   /* selection: lead: the row's mark, replaced by a round check box on hover, on the keyboard row and when selected. */
@@ -654,11 +703,20 @@
     width: var(--w-lead);
     height: var(--w-lead);
     border-radius: 50%;
-    background: color-mix(in srgb, var(--hue) 16%, var(--surface));
-    color: color-mix(in srgb, var(--hue) 45%, var(--text));
+    background: color-mix(in srgb, var(--hue) 14%, var(--surface));
+    color: color-mix(in srgb, var(--hue) 75%, var(--text));
     font-size: var(--fs-lead);
     font-weight: var(--fw-title);
     letter-spacing: 0;
+  }
+  /* The header has no box to select all (Ctrl/Cmd+A does): the first column's label starts over the marks. */
+  :global([data-form-selection="lead"]) .hrow .check + .hcell {
+    overflow: visible;
+  }
+  :global([data-form-selection="lead"]) .hrow .check + .hcell .hbtn {
+    width: calc(100% + var(--w-check));
+    margin-left: calc(-1 * var(--w-check));
+    padding-left: 0;
   }
   :global([data-form-selection="lead"]) .row .cell.check {
     padding-left: calc((var(--w-check) - var(--checkbox-sm)) / 2);
@@ -699,6 +757,18 @@
     background: var(--surface);
     color: var(--text-muted);
     font-size: var(--fs-caption);
+  }
+  /* The total row's label is a quiet line: the total, then the rows it counts. */
+  :global([data-form-list="sections"]) .total .lead {
+    color: var(--text-muted);
+    font-weight: normal;
+  }
+  :global([data-form-list="sections"]) .total {
+    align-items: center;
+  }
+  :global([data-form-list="sections"]) .total .num {
+    position: relative;
+    z-index: 2;
   }
   /* The section titles and the total row start at the list's left edge. */
   :global([data-form-list="sections"]) .row.group .lead,

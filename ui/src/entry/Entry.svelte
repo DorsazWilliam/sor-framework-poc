@@ -186,13 +186,14 @@
     d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
     return 1 + Math.floor((+d - +new Date(d.getFullYear(), 0, 1)) / 864e5 / 7);
   }
+  const week = $derived(`${t("ui.entry.week_n", { n: isoWeek(store.monday) })} · ${dm(store.week[0])} – ${fmtDate(store.week[6])}`);
   const linked = (c: Screen) => Object.fromEntries(Object.entries(c.link ?? {}).map(([p, col]) => [p, current!.row![col]]));
 </script>
 
 <svelte:window onkeydown={windowKeys} />
 
 <section class="entry" data-screen={screen.id} data-ready={store.ready || undefined} data-fresh={(store.ready && !reads.pending) || undefined}>
-  <CommandBar title={screenLabel(screen)}>
+  <CommandBar title={screenLabel(screen)} subtitle={week}>
     <Button variant="subtle" icon="duplicate" title="{t('ui.entry.duplicate')} (Ctrl+D)" disabled={!current || !evaluate(command("activity.create")!, []).enabled} onclick={() => current && duplicate(current)}>
       {t("ui.entry.duplicate")}
     </Button>
@@ -202,27 +203,28 @@
     <Button variant="subtle" icon="details" title="{t('ui.entry.details')} (F4)" aria-pressed={drawer} onclick={() => (drawer = !drawer)}>
       {t("ui.entry.details")}
     </Button>
+    {#snippet tools(titled)}
+      <div class="bar">
+        <IconButton icon="previous" label={t("ui.entry.prev_week")} onclick={() => go(addDays(store.day, -7))} />
+        <IconButton icon="next" label={t("ui.entry.next_week")} onclick={() => go(addDays(store.day, 7))} />
+        <Button onclick={() => go(today)}>{t("ui.entry.today")}</Button>
+        {#if !titled}<span class="week">{t("ui.entry.week_n", { n: isoWeek(store.monday) })}<span class="muted">&ensp;{dm(store.week[0])} – {fmtDate(store.week[6])}</span></span>{/if}
+        {#if users.length > 1}
+          <label class="user">
+            <span class="muted">{colLabel("user_id", root)}</span>
+            <Select id="entry-user" items={users} bind:value={() => String(store.user), (v) => (store.user = +v)} />
+          </label>
+        {/if}
+        <div class="spacer"></div>
+        <div class="seg" role="group">
+          {#each ["day", "week"] as const as m (m)}
+            <button type="button" aria-pressed={store.mode === m} onclick={() => (store.mode = m)}>{t(`ui.entry.${m}`)}</button>
+          {/each}
+        </div>
+      </div>
+    {/snippet}
     {#snippet end()}<BarEnd />{/snippet}
   </CommandBar>
-
-  <div class="bar">
-    <IconButton icon="previous" label={t("ui.entry.prev_week")} onclick={() => go(addDays(store.day, -7))} />
-    <IconButton icon="next" label={t("ui.entry.next_week")} onclick={() => go(addDays(store.day, 7))} />
-    <Button onclick={() => go(today)}>{t("ui.entry.today")}</Button>
-    <span class="week">{t("ui.entry.week_n", { n: isoWeek(store.monday) })}<span class="muted">&ensp;{dm(store.week[0])} – {fmtDate(store.week[6])}</span></span>
-    {#if users.length > 1}
-      <label class="user">
-        <span class="muted">{colLabel("user_id", root)}</span>
-        <Select id="entry-user" items={users} bind:value={() => String(store.user), (v) => (store.user = +v)} />
-      </label>
-    {/if}
-    <div class="spacer"></div>
-    <div class="seg" role="group">
-      {#each ["day", "week"] as const as m (m)}
-        <button type="button" aria-pressed={store.mode === m} onclick={() => (store.mode = m)}>{t(`ui.entry.${m}`)}</button>
-      {/each}
-    </div>
-  </div>
 
   <div class="strip">
     {#each store.week as d (d)}
@@ -391,7 +393,7 @@
     gap: var(--s-0);
     padding: var(--s-3) var(--s-5) var(--s-4);
     border: 0;
-    border-right: var(--bw) solid var(--hairline);
+    border-right: var(--day-rule);
     background: transparent;
     text-align: left;
     cursor: pointer;
@@ -404,7 +406,7 @@
     background: var(--hover);
   }
   .day[aria-pressed="true"] {
-    background: var(--selection);
+    background: var(--day-active);
   }
   .day[aria-pressed="true"]::after {
     content: "";
@@ -416,10 +418,10 @@
     background: var(--mark);
   }
   .day.off {
-    background: var(--surface-subtle);
+    background: var(--day-off);
   }
   .day.off[aria-pressed="true"] {
-    background: var(--selection);
+    background: var(--day-active);
   }
   .dname {
     display: flex;
@@ -563,6 +565,7 @@
   }
   .totals b {
     color: var(--text);
+    font-size: var(--fs-foot);
     font-weight: var(--fw-semibold);
   }
   .totals b.neg {

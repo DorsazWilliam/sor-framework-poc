@@ -104,5 +104,8 @@
   "ui.unknown_user_hint": "The identity provider knows you, but no user of the application matches your identity. Sign out and sign in with another username.",
   "ui.unmet": "Unmet conditions: {list}",
   "ui.upload": "Upload",
-  "ui.yes": "Yes"
+  "ui.yes": "Yes",
+  "ui.app_name": "Time & activities",
+  "ui.unit.min": "hours",
+  "ui.settings": "Settings"
 }

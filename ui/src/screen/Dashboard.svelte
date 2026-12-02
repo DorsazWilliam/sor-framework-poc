@@ -10,6 +10,7 @@
   import { defaults } from "../app/params";
   import { keep, route, type ScreenState } from "../app/router.svelte";
   import { screenLabel, session, view } from "../app/session.svelte";
+  import { display } from "../app/display";
 
   // A screen with tiles (SPEC §20 Dashboard): its params bar feeds every tile whose view has a param of the same
   // name; its state (params, tiles) is in the URL and is what a saved view keeps.
@@ -27,6 +28,17 @@
     [...new Map(permitted.flatMap((x) => view(x.view)!.params.filter((p) => !x.params?.[p.name]).map((p): [string, Col] => [p.name, p]))).values()],
   );
   const ready = $derived(permitted.every((x) => shown.has(x)));
+  // What the tiles show, in a line: the params' values, a date following a date read as a span.
+  const subtitle = $derived(
+    cols
+      .reduce<string[]>((acc, c, i) => {
+        const x = display(c, params[c.name]);
+        if (x && c.type === "date" && cols[i - 1]?.type === "date" && acc.length) acc[acc.length - 1] += ` – ${x}`;
+        else if (x) acc.push(x);
+        return acc;
+      }, [])
+      .join(" · "),
+  );
   // Consecutive number tiles make one run, which shares a row; every other tile is a run of its own.
   const runs = $derived(
     permitted.reduce<[TileT, number][][]>((acc, x, i) => {
@@ -50,13 +62,15 @@
 </script>
 
 <section class="dashboard" data-screen={screen.id} data-ready={ready || undefined} data-fresh={(ready && !reads.pending) || undefined}>
-  <CommandBar title={screenLabel(screen)}>
+  <CommandBar title={screenLabel(screen)} {subtitle}>
+    {#snippet tools()}
+      <Params {cols} bind:params id={screen.id}>
+        <div class="spacer"></div>
+        <SavedViews screen={screen.id} {current} {apply} />
+      </Params>
+    {/snippet}
     {#snippet end()}<BarEnd />{/snippet}
   </CommandBar>
-  <Params {cols} bind:params id={screen.id}>
-    <div class="spacer"></div>
-    <SavedViews screen={screen.id} {current} {apply} />
-  </Params>
   <div class="tiles">
     {#snippet one([tile]: [TileT, number])}<Tile {tile} {params} onshown={() => shown.add(tile)} />{/snippet}
     {#each runs as run (key(run[0]))}
