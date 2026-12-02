@@ -2,7 +2,7 @@
   import { arc, pie, type PieArcDatum } from "d3-shape";
   import type { Row } from "../api/contract";
   import Frame from "./Frame.svelte";
-  import { color, num, type Axis, type Pick, type Series } from "./chart";
+  import { num, type Axis, type Pick, type Series } from "./chart";
   import { t } from "../labels/i18n.svelte";
   import { look } from "../ds/look.svelte";
 
@@ -20,10 +20,15 @@
   const pct = (v: number) => `${Math.round((100 * v) / (total || 1))} %`;
   const arcs = $derived(pie<Part>().value((p) => Math.max(0, p.v)).sort(null)(parts));
   const r = $derived(height / 2 - 2);
+  // A part's colour, in the look's order of parts.
+  const color = (i: number) => `var(--part-${(i % 6) + 1})`;
+  // The legend form `list`: the parts listed under the ring with their shares; the ring's centre names the unit.
+  const list = $derived(look.form.legend === "list");
+  const unit = $derived(list && value.unit === 60 ? t("ui.unit.min") : "");
   const shape = $derived(arc<PieArcDatum<Part>>().innerRadius(r - look.size.ring).outerRadius(r).padAngle(0.01));
 </script>
 
-<Frame {title} {height} legend={parts.map((p, i) => ({ label: `${p.label} ${pct(p.v)}`, color: color(i) }))}>
+<Frame {title} {height} legend={list ? [] : parts.map((p, i) => ({ label: `${p.label} ${pct(p.v)}`, color: color(i) }))}>
   {#snippet children(w, mark)}
     <g transform="translate({w / 2},{height / 2})">
       {#each arcs as a, i (i)}
@@ -35,11 +40,45 @@
         />
       {/each}
       <text class="total" text-anchor="middle" dominant-baseline="middle">{value.fmt(total)}</text>
+      {#if unit}<text class="unit" text-anchor="middle" y={look.size.chartRow}>{unit}</text>{/if}
     </g>
   {/snippet}
 </Frame>
+{#if list}
+  <ul class="parts">
+    {#each parts as p, i (i)}
+      <li><span class="dot" style:background={color(i)}></span>{p.label}<b>{pct(p.v)}</b></li>
+    {/each}
+  </ul>
+{/if}
 
 <style>
+  .unit {
+    fill: var(--text-muted);
+    font-size: var(--fs-caption);
+  }
+  .parts {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .parts li {
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+    padding: var(--s-3) 0;
+    border-bottom: var(--bw) solid var(--border);
+  }
+  .parts b {
+    margin-left: auto;
+    font-weight: var(--fw-semibold);
+    font-variant-numeric: tabular-nums;
+  }
+  .dot {
+    width: var(--swatch);
+    height: var(--swatch);
+    border-radius: 50%;
+  }
   .total {
     fill: var(--text);
     font-size: var(--fs-section);

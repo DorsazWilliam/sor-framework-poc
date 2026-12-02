@@ -63,6 +63,8 @@ import Settings from "~icons/lucide/settings";
 import Clock3 from "~icons/lucide/clock-3";
 import AlignLeft from "~icons/lucide/align-left";
 
+import Columns3 from "~icons/lucide/columns-3";
+
 export const lucide: IconSet = {
   screen: LayoutList,
   "calendar-edit": PencilLine,
@@ -94,6 +96,7 @@ export const lucide: IconSet = {
   user: UserRound,
   "sign-out": LogOut,
   search: Search,
+  columns: Columns3,
   text: AlignLeft,
   time: Clock3,
   settings: Settings,

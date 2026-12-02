@@ -48,7 +48,7 @@ var Module = kernel.Module{Name: "accounting", Schema: schema, Register: func(r 
 				Wrap: &kernel.Wrap{Filter: []kernel.Filter{{Col: "is_draft", Op: "eq", Value: true}}, Agg: append([]kernel.Agg{count}, kernel.Sum("total_amount")...)}},
 			{Title: "tile.failed_exports", View: "connection_delivery", Form: "number", Span: 1, Link: "accounting",
 				Wrap: &kernel.Wrap{Filter: []kernel.Filter{{Col: "state", Op: "eq", Value: "failed"}}, Agg: []kernel.Agg{count}}},
-			{Title: "tile.hours_by_week", View: "timesheet_day", Form: "bar", Span: 2,
+			{Title: "tile.hours_by_week", View: "timesheet_day", Form: "bar", Target: true, Span: 2,
 				Wrap: &kernel.Wrap{Group: byPeriod("date", "week"), Agg: kernel.Sum("done_min", "due_min"), Sort: []kernel.Sort{{Col: "date_week", Dir: "asc"}}}},
 			{Title: "tile.hours_by_kind", View: "activity_grid", Form: "donut", Span: 2,
 				Wrap: &kernel.Wrap{Group: []kernel.GroupBy{{Col: "kind"}}, Agg: kernel.Sum("duration_min")}},

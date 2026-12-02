@@ -27,6 +27,7 @@ type TableDecl struct {
 	Write      string
 	Guarded    []string
 	Label      string
+	Subject    string // the column that says what a row is about; "" = its label
 	AppendOnly bool
 	NoCRUD     bool
 	Group      string // nav group of its generic screen; "" = none
@@ -104,6 +105,7 @@ type Tile struct {
 	Form       string            `json:"form" enum:"number,bar,line,donut,progress,heatmap,table"`
 	Stacked    bool              `json:"stacked,omitempty"`
 	Horizontal bool              `json:"horizontal,omitempty"`
+	Target     bool              `json:"target,omitempty" doc:"Its last series is a target (hours due, a budget)"`
 	Span       int               `json:"span,omitempty" enum:"1,2,3,4" doc:"Width, over 4 columns"`
 	Link       string            `json:"link,omitempty" doc:"Screen opened on click"`
 }
@@ -260,6 +262,10 @@ func Guarded(columns ...string) TableOpt {
 func Label(column string) TableOpt { return func(t *TableDecl) { t.Label = column } }
 func AppendOnly() TableOpt         { return func(t *TableDecl) { t.AppendOnly = true } }
 func NoCRUD() TableOpt             { return func(t *TableDecl) { t.NoCRUD = true } }
+
+// Subject names the column that says what a row is about (a reading order puts it after the person, in bold); by
+// default the label.
+func Subject(column string) TableOpt { return func(t *TableDecl) { t.Subject = column } }
 
 // Group gives the table a generic screen in a nav group (SPEC §6 `Screen(group)`; renamed because Screen is the type of §19).
 func Group(group string) TableOpt { return func(t *TableDecl) { t.Group = group } }

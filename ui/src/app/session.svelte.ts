@@ -1,4 +1,4 @@
-import type { Command, Lang, Me, Meta, Screen, Table, View } from "../api/contract";
+import type { Command, Filter, Lang, Me, Meta, Screen, Table, View } from "../api/contract";
 import { api } from "../api/client";
 import { begin, clear, remember, restore, type Boot } from "./cache.svelte";
 import { has, i18n, setLabels, setLang, t } from "../labels/i18n.svelte";
@@ -11,6 +11,8 @@ export const session = $state({
   me: null as unknown as Me,
   meta: null as unknown as Meta,
   status: { rows: 0, selected: 0 },
+  // What the screen shown shows: its params (its period) and its filter; the nav counts follow them.
+  shown: { screen: "", params: {} as Record<string, unknown>, filter: [] as Filter[] },
 });
 
 const index = { tables: new Map<string, Table>(), views: new Map<string, View>(), commands: new Map<string, Command>() };

@@ -60,6 +60,7 @@
 
   $effect(() => {
     session.status = { rows: 0, selected: 0 };
+    session.shown = { screen: screen.id, params: $state.snapshot(params), filter: [] };
     keep({ params: $state.snapshot(params), ...(tiles === screen.tiles ? {} : { tiles }) });
   });
 </script>
@@ -112,15 +113,21 @@
     grid-auto-columns: minmax(0, 1fr);
     gap: inherit;
   }
+  :global([data-form-tiles="sections"]) .row {
+    gap: 0;
+  }
   .tiles .row > :global(.tile) {
     grid-column: auto;
   }
-  /* tiles: sections: no cards; the tiles sit edge to edge, separated by hairlines (a tile's left rule falls outside
-     the scroll box for the first tile of a row and is clipped). */
+  /* tiles: sections: no cards; numbers share a row edge to edge, separated by hairlines; charts are set apart by
+     space. */
   :global([data-form-tiles="sections"]) .tiles {
-    gap: 0;
+    gap: 0 calc(2 * var(--s-7));
+    position: relative;
+    left: calc(-1 * var(--s-2));
     margin: var(--inset-content);
-    padding: 0;
+    /* the scroll box reaches a little past the edge, so a chart's axis labels set against it are not cut */
+    padding: 0 0 0 var(--s-2);
     background: transparent;
   }
   @media (max-width: 1100px) {

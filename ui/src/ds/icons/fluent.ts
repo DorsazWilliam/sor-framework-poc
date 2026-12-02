@@ -68,6 +68,8 @@ import Settings20 from "~icons/fluent/settings-20-regular";
 import Clock16 from "~icons/fluent/clock-16-regular";
 import TextAlignLeft16 from "~icons/fluent/text-align-left-16-regular";
 
+import ColumnTriple20 from "~icons/fluent/column-triple-20-regular";
+
 export const fluent: IconSet = {
   screen: TextBulletListSquare20,
   "calendar-edit": CalendarEdit20,
@@ -99,6 +101,7 @@ export const fluent: IconSet = {
   user: Person16,
   "sign-out": SignOut20,
   search: Search16,
+  columns: ColumnTriple20,
   text: TextAlignLeft16,
   time: Clock16,
   settings: Settings20,

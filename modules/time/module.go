@@ -21,7 +21,7 @@ var (
 // Module is the time module.
 var Module = kernel.Module{Name: "time", Schema: schema, Register: func(r *kernel.Registry) {
 	r.Table("activity", kernel.Under("company"), kernel.Anchor("user_id", "user"), kernel.Read("activity"), kernel.Write("activity"),
-		kernel.Guarded("validated_by", "validated_at", "invoice_id", "frozen_rate", "frozen_billed_min", "frozen_amount"), kernel.Label("description"))
+		kernel.Guarded("validated_by", "validated_at", "invoice_id", "frozen_rate", "frozen_billed_min", "frozen_amount"), kernel.Label("description"), kernel.Subject("task_id"))
 	r.Table("expense_type", kernel.Read(kernel.Any), kernel.Write("master_data"), kernel.Group("master_data"), kernel.Icon("money"))
 	r.Table("expense", kernel.ChildOf("activity", "activity_id"), kernel.Read("expense"), kernel.Write("expense"),
 		kernel.Guarded("receipt_file_id", "ocr_amount", "frozen_user_amount", "frozen_billed_amount"), kernel.Label("expense_type_id"))

@@ -312,6 +312,28 @@ textarea.input {
   background: transparent;
 }
 
+/* refs: chips: a person's mark before the value; the row's subject as a tag at rest. */
+.combo .person {
+  margin-right: var(--s-3);
+}
+.chip-read {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.chip,
+.combo.tag:not(:focus-within) input {
+  flex: none;
+  height: auto;
+  padding: var(--s-0) var(--s-4);
+  border-radius: var(--r-badge);
+  background: color-mix(in srgb, var(--hue-3) 14%, var(--surface));
+  color: color-mix(in srgb, var(--hue-3) 60%, var(--text));
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-button);
+  field-sizing: content;
+}
+
 /* Popovers */
 .popover {
   z-index: var(--z-overlay);

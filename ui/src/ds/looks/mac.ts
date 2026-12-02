@@ -199,6 +199,13 @@ export const mac: LookDef = {
     "float-text": "inherit",
     "float-rule": "var(--bw) solid var(--border)",
     "fs-float": "var(--fs-body)",
+    "fw-cell-subject": "inherit",
+    "part-1": "var(--chart-1)",
+    "part-2": "var(--chart-2)",
+    "part-3": "var(--chart-3)",
+    "part-4": "var(--chart-4)",
+    "part-5": "var(--chart-5)",
+    "part-6": "var(--chart-6)",
   },
 
   light: {
@@ -333,6 +340,10 @@ export const mac: LookDef = {
     feedback: "alert",
     tabs: "segmented",
     tiles: "cards",
+    columns: "declared",
+    legend: "inline",
+    target: "bar",
+    refs: "text",
   },
 
   icons: tabler,

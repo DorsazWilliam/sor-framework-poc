@@ -37,6 +37,7 @@ type Table struct {
 	Read        string              `json:"read"`
 	Write       string              `json:"write"`
 	Label       string              `json:"label"`
+	Subject     string              `json:"subject" doc:"Column that says what a row is about"`
 	CRUD        bool                `json:"crud"`
 	Columns     []TableCol          `json:"columns"`
 	Conditions  []string            `json:"conditions"`

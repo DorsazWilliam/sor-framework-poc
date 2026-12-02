@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Combobox } from "bits-ui";
+  import type { Snippet } from "svelte";
   import Icon from "./Icon.svelte";
   import type { Item } from "./types";
   import { t } from "../labels/i18n.svelte";
@@ -12,6 +13,8 @@
     placeholder = "",
     id,
     onValueChange,
+    lead,
+    tag = false,
   }: {
     value?: string | null;
     label?: string;
@@ -20,6 +23,9 @@
     placeholder?: string;
     id?: string;
     onValueChange?: (v: string | null) => void;
+    // drawn before the value (a person's mark); the value drawn as a tag at rest
+    lead?: Snippet;
+    tag?: boolean;
   } = $props();
 
   let query = $state("");
@@ -59,7 +65,8 @@
   onValueChange={(v) => set(v || null)}
   onOpenChange={(o) => o || (query = "")}
 >
-  <div class="input combo">
+  <div class="input combo" class:tag>
+    {@render lead?.()}
     <Combobox.Input
       {id}
       {placeholder}

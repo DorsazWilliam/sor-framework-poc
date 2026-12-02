@@ -7,7 +7,7 @@
   import TimeInput from "../ds/TimeInput.svelte";
   import Icon from "../ds/Icon.svelte";
   import { lookup } from "../app/lookups.svelte";
-  import { command } from "../app/session.svelte";
+  import { command, table } from "../app/session.svelte";
   import { evaluate } from "../screen/commands";
   import { fmtDuration, fmtMoney, fmtTime } from "../ds/format";
   import { t } from "../labels/i18n.svelte";
@@ -25,6 +25,8 @@
   const d = $derived(line.draft);
   const end = $derived(d.duration_min == null ? "" : fmtTime(Math.min(1440, (d.start_tod ?? start) + d.duration_min)));
   const sometimes = $derived(billing(d.task_id) === "sometimes");
+  // The column that says what a line is about (in a look's weight), and the free text (in its colour).
+  const subject = (col: string) => table("activity")?.subject === col;
   const folder = $derived(d.folder_id == null ? "" : (lookup("folder", d.folder_id) ?? ""));
   const states = $derived(
     (
@@ -74,7 +76,7 @@
           onValueChange={(v) => (line.draft.folder_id = v == null ? null : +v)}
         />
       </div>
-      <div class="c" data-col="task_id" title={taskLabel(d.task_id)}>
+      <div class="c" class:subject={subject("task_id")} data-col="task_id" title={taskLabel(d.task_id)}>
         <Combobox
           items={active ? allowedTasks(d.folder_id) : []}
           value={d.task_id == null ? null : String(d.task_id)}
@@ -90,7 +92,7 @@
       {:else}
         <div class="c num end">{num(r.billed_min, fmtDuration)}</div>
       {/if}
-      <div class="c" data-col="description" title={d.description}>
+      <div class="c free" data-col="description" title={d.description}>
         <Input bind:value={() => d.description ?? "", (v) => (line.draft.description = v || null)} aria-label={t("c.description")} />
       </div>
     {:else}
@@ -98,9 +100,9 @@
       <div class="c num text">{num(d.duration_min, fmtDuration)}</div>
       <div class="c num end">{end}</div>
       <div class="c text" title={folder}>{folder}</div>
-      <div class="c text" title={taskLabel(d.task_id)}>{taskLabel(d.task_id)}</div>
+      <div class="c text" class:subject={subject("task_id")} title={taskLabel(d.task_id)}>{taskLabel(d.task_id)}</div>
       <div class="c num end">{num(r.billed_min, fmtDuration)}</div>
-      <div class="c text" title={d.description}>{d.description ?? ""}</div>
+      <div class="c text free" title={d.description}>{d.description ?? ""}</div>
     {/if}
   {/key}
   <div class="c states">
@@ -140,6 +142,12 @@
   }
   .c.num {
     justify-content: flex-end;
+  }
+  .subject {
+    font-weight: var(--fw-cell-subject);
+  }
+  .free {
+    color: var(--cell-text-free);
   }
   .text,
   .end {

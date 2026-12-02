@@ -562,6 +562,10 @@
           "root": {
             "type": "string"
           },
+          "subject": {
+            "description": "Column that says what a row is about",
+            "type": "string"
+          },
           "under": {
             "type": "string"
           },
@@ -575,6 +579,7 @@
           "read",
           "write",
           "label",
+          "subject",
           "crud",
           "columns",
           "conditions",
@@ -671,6 +676,10 @@
             "type": "integer"
           },
           "stacked": {
+            "type": "boolean"
+          },
+          "target": {
+            "description": "Its last series is a target (hours due, a budget)",
             "type": "boolean"
           },
           "title": {

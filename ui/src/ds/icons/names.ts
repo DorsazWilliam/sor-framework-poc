@@ -17,7 +17,7 @@ export type IconName =
   // grid
   | "sort-up" | "sort-down" | "group-open" | "group-closed" | "attachment"
   // commands, by kind, and screen actions
-  | "create" | "update" | "delete" | "run" | "custom" | "duplicate" | "details" | "upload" | "bookmark" | "clear-filters"
+  | "create" | "update" | "delete" | "run" | "custom" | "duplicate" | "details" | "upload" | "bookmark" | "clear-filters" | "columns"
   // a property's kind (detail): a time, a free text
   | "time" | "text"
   // states

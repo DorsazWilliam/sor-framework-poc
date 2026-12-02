@@ -4,6 +4,7 @@
   import Frame from "./Frame.svelte";
   import Axis from "./Axis.svelte";
   import { clip, color, num, textWidth, valueScale, type Axis as AxisT, type Pick, type Series } from "./chart";
+  import { look } from "../ds/look.svelte";
 
   // Bars by axis value: one per series side by side, or stacked; vertical, or horizontal (categories on the left).
   let {
@@ -13,10 +14,16 @@
     title,
     horizontal = false,
     stacked = false,
+    target = false,
     onpick,
     height = 200,
-  }: { rows: Row[]; x: AxisT; series: Series[]; title: string; horizontal?: boolean; stacked?: boolean; onpick?: Pick; height?: number } =
-    $props();
+  }: {
+    rows: Row[]; x: AxisT; series: Series[]; title: string; horizontal?: boolean; stacked?: boolean; target?: boolean; onpick?: Pick; height?: number;
+  } = $props();
+
+  // The target form `step`: a last series that is a target (hours due) is a step line over the bars, not a bar.
+  const step = $derived(target && !horizontal && !stacked && series.length > 1 && look.form.target === "step");
+  const barCount = $derived(step ? series.length - 1 : series.length);
 
   // Value span of each bar: side by side from 0, stacked from the sum of the series before it (by sign).
   const spans = $derived(
@@ -47,12 +54,12 @@
       .paddingInner(0.25)
       .paddingOuter(0.1);
     const inner = scaleBand<number>()
-      .domain(stacked ? [0] : series.map((_, j) => j))
+      .domain(stacked ? [0] : series.slice(0, barCount).map((_, j) => j))
       .range([0, band.bandwidth()])
       .paddingInner(0.08);
     const v = value.s.copy().range(horizontal ? [left, w - right] : [height - bottom, top]);
     const bars = rows.flatMap((r, i) =>
-      series.map((s, j) => {
+      series.slice(0, barCount).map((s, j) => {
         const [lo, hi, raw] = spans[i][j];
         const o = band(i)! + inner(stacked ? 0 : j)!;
         const a = v(horizontal ? lo : hi);
@@ -70,11 +77,17 @@
       i % k ? [] : [{ pos: band(i)! + band.bandwidth() / 2, label: horizontal ? clip(l, left - 10) : l }],
     );
     const ticks = value.ticks.map((t) => ({ pos: v(t.v), label: t.label }));
-    return { left, top, bottom, right, bars, cats, ticks, zero: v(0) };
+    // The step line: level across each value's whole band, then up or down to the next.
+    const half = (band.step() - band.bandwidth()) / 2;
+    const ts = step ? series[barCount] : undefined;
+    const line = ts
+      ? rows.map((r, i) => `${i ? "V" : `M${band(i)! - half},`}${v(num(r, ts.key))}H${band(i)! + band.bandwidth() + half}`).join("")
+      : "";
+    return { left, top, bottom, right, bars, cats, ticks, zero: v(0), line };
   }
 </script>
 
-<Frame {title} {height} legend={series.length > 1 ? series.map((s, j) => ({ label: s.label, color: color(j) })) : []}>
+<Frame {title} {height} legend={series.length > 1 ? series.map((s, j) => ({ label: s.label, color: color(j), line: step && j === barCount })) : []}>
   {#snippet children(w, mark)}
     {@const g = layout(w)}
     {#if horizontal}
@@ -87,6 +100,7 @@
     {#each g.bars as b, i (i)}
       <rect x={b.x} y={b.y} width={Math.max(b.w, 0)} height={Math.max(b.h, 0)} fill={b.fill} rx="1" {@attach mark(b.text, b.tx, b.ty, onpick && (() => onpick(b.row)))} />
     {/each}
+    {#if g.line}<path class="step" d={g.line} stroke={color(barCount)} />{/if}
     {#if horizontal}
       <line class="zero" x1={g.zero} x2={g.zero} y1={g.top} y2={height - g.bottom} />
     {:else}
@@ -98,5 +112,9 @@
 <style>
   .zero {
     stroke: var(--border-strong);
+  }
+  .step {
+    fill: none;
+    stroke-width: var(--icon-stroke);
   }
 </style>

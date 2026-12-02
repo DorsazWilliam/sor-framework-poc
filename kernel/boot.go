@@ -1,6 +1,7 @@
 package kernel
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -207,7 +208,8 @@ func (b *booter) bootTables() {
 		if t.Label == "" && t.column("name") != nil {
 			t.Label = "name"
 		}
-		cols := append([]string{t.Label, d.ChildFK}, d.Guarded...)
+		t.Subject = cmp.Or(d.Subject, t.Label)
+		cols := append([]string{t.Label, d.Subject, d.ChildFK}, d.Guarded...)
 		if d.Anchor != nil {
 			cols = append(cols, d.Anchor.Column)
 		}

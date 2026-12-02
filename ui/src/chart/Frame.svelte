@@ -8,7 +8,7 @@
     height,
     legend = [],
     children,
-  }: { title: string; height: number; legend?: { label: string; color: string }[]; children: Snippet<[number, Mark]> } = $props();
+  }: { title: string; height: number; legend?: { label: string; color: string; line?: boolean }[]; children: Snippet<[number, Mark]> } = $props();
 
   let width = $state(0);
   let tip = $state<Tip | null>(null);
@@ -18,7 +18,7 @@
 <div class="chart">
   {#if legend.length}
     <ul class="legend">
-      {#each legend as l (l.label)}<li><span class="swatch" style:background={l.color}></span>{l.label}</li>{/each}
+      {#each legend as l (l.label)}<li><span class="swatch" class:line={l.line} style:background={l.color}></span>{l.label}</li>{/each}
     </ul>
   {/if}
   <div class="plot" bind:clientWidth={width}>
@@ -60,6 +60,10 @@
     width: var(--swatch);
     height: var(--swatch);
     border-radius: var(--r-bar);
+  }
+  /* A series drawn as a line is named by a dash. */
+  .swatch.line {
+    height: var(--bw);
   }
   .plot {
     position: relative;

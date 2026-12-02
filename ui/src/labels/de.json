@@ -107,5 +107,7 @@
   "ui.yes": "Ja",
   "ui.app_name": "Zeit & Tätigkeiten",
   "ui.unit.min": "Stunden",
-  "ui.settings": "Einstellungen"
+  "ui.settings": "Einstellungen",
+  "ui.columns": "Spalten",
+  "ui.time_span": "Zeit"
 }

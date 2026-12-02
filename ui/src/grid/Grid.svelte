@@ -12,6 +12,7 @@
   import { store, stored } from "../app/session.svelte";
   import { fmtNumber } from "../ds/format";
   import { look } from "../ds/look.svelte";
+  import { hue, initials } from "../ds/mark";
   import { i18n, t, tn } from "../labels/i18n.svelte";
 
   let {
@@ -26,6 +27,8 @@
     flags,
     onopen,
     cell,
+    fill,
+    subject,
   }: {
     source: Source;
     columns: Col[];
@@ -38,6 +41,9 @@
     flags?: Map<number, string[]>;
     onopen?: (row: Row) => void;
     cell?: Snippet<[Row, Col]>;
+    // the column that takes the list's free width; the column that says what a row is about
+    fill?: string;
+    subject?: string;
   } = $props();
 
   const OVERSCAN = 8;
@@ -114,6 +120,7 @@
     const i = columns.findIndex((c) => aggKey(c));
     return i < 0 ? columns.length : i;
   });
+  const leadFill = $derived(columns.slice(0, lead).some((c) => c.name === fill));
   const leadWidth = $derived(columns.slice(0, lead).reduce((s, c) => s + w(c), look.size.check));
 
   const idOf = (r: Row) => r.id as number | undefined;
@@ -123,13 +130,11 @@
   // The selection form `lead`: a mark leads each row, the initials of its first column referencing a user, else of its
   // first column; its colour is one of the chart colours, chosen from the initials.
   const markCol = $derived(columns.find((c) => c.ref === "user") ?? columns[0]);
-  function initials(r: Row) {
-    const w = String(display(markCol, r[markCol.name]) ?? "").split(/[\s/–-]+/).filter(Boolean);
-    return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : (w[0] ?? "").slice(0, 2)).toUpperCase();
-  }
-  const hue = (s: string) => 1 + ([...s].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7) >>> 0) % 8;
+  const markOf = (r: Row) => initials(String(display(markCol, r[markCol.name]) ?? ""));
   // A cell's kind, which a look may weigh: a column with a total, a free text, another number.
-  const kind = (c: Col) => (aggKey(c) ? "agg" : isNumeric(c) ? "figure" : c.type === "text" && !c.ref && !c.enum ? "free" : undefined);
+  // The main measure: the first summed column.
+  const main = $derived(source.q.agg.find((a) => a.fn !== "count")?.col);
+  const kind = (c: Col) => (c.name === subject ? "subject" : c.name === main ? "agg" : isNumeric(c) ? "figure" : c.type === "text" && !c.ref && !c.enum ? "free" : undefined);
 
   function groupLabel(g: string, v: unknown) {
     const c = given.find((x) => x.name === g) ?? { name: g, type: "text", format: "", nullable: true };
@@ -256,7 +261,7 @@
   {#each columns.slice(lead) as c (c.name)}
     {@const k = aggKey(c)}
     {@const v = k ? r[k] : undefined}
-    <div class="cell num" class:neg={typeof v === "number" && v < 0} style:width="{w(c)}px">
+    <div class="cell num" class:fill={c.name === fill} class:main={c.name === main} class:neg={typeof v === "number" && v < 0} style:width="{w(c)}px">
       {#if k}{display({ ...c, ref: undefined, enum: undefined }, v)}{/if}
     </div>
   {/each}
@@ -288,7 +293,7 @@
         </div>
         {#each columns as c (c.name)}
           {@const s = sort.findIndex((x) => x.col === c.name)}
-          <div class="cell hcell" role="columnheader" aria-sort={s < 0 ? "none" : sort[s].dir === "asc" ? "ascending" : "descending"} style:width="{w(c)}px">
+          <div class="cell hcell" class:fill={c.name === fill} role="columnheader" aria-sort={s < 0 ? "none" : sort[s].dir === "asc" ? "ascending" : "descending"} style:width="{w(c)}px">
             <button class="hbtn" class:num={isNumeric(c)} title={c.description ?? label(c)} onclick={(e) => sortBy(c, e)}>
               <span>{label(c)}</span>
               {#if s >= 0}
@@ -304,7 +309,7 @@
         <div class="frow" role="row">
           <div class="cell check"></div>
           {#each columns as c (c.name)}
-            <div class="cell fcell" style:width="{w(c)}px">
+            <div class="cell fcell" class:fill={c.name === fill} style:width="{w(c)}px">
               <GridFilter col={c} filter={filter.find((f): f is ColFilter => "col" in f && f.col === c.name)} onchange={(f) => setFilter(c, f)} />
             </div>
           {/each}
@@ -330,7 +335,7 @@
               source.toggle(e.key);
             }}
           >
-            <div class="cell lead" style:width="{leadWidth}px">
+            <div class="cell lead" class:fill={leadFill} style:width="{leadWidth}px">
               <Icon name={e.open ? "group-open" : "group-closed"} />
               <span>{source.q.group.map((g) => groupLabel(g, e.row[g])).join(" · ")}</span>
               <Badge>{fmtNumber(e.count)}</Badge>
@@ -358,8 +363,8 @@
           >
             <div class="cell check" style:--depth={e.depth}>
               {#if look.form.selection === "lead"}
-                {@const m = initials(e.row)}
-                <span class="mark" style:--hue="var(--hue-{hue(m)})" aria-hidden="true">{m}</span>
+                {@const m = markOf(e.row)}
+                <span class="mark" style:--hue={hue(m)} aria-hidden="true">{m}</span>
               {/if}
               {#if checks}
                 <button class="checkbox" tabindex="-1" aria-label={t("ui.select")} data-state={sel ? "checked" : "unchecked"} onclick={(ev) => { ev.stopPropagation(); select(i, "toggle"); }}>
@@ -369,7 +374,7 @@
             </div>
             {#each columns as c, ci (c.name)}
               {@const v = e.row[c.name]}
-              <div class="cell" class:num={isNumeric(c)} class:neg={typeof v === "number" && v < 0 && isNumeric(c)} data-kind={kind(c)} style:width="{w(c)}px">
+              <div class="cell" class:fill={c.name === fill} class:num={isNumeric(c)} class:neg={typeof v === "number" && v < 0 && isNumeric(c)} data-kind={kind(c)} style:width="{w(c)}px">
                 {#if cell}{@render cell(e.row, c)}{:else if ci === 0 && flag}
                   <Tooltip text={flag.join(", ")}><span class="flag">{@render value(c, v)}</span></Tooltip>
                 {:else}{@render value(c, v)}{/if}
@@ -384,7 +389,7 @@
     </div>
 
     <div class="total" role="row" style:width="{total}px">
-      <div class="cell lead" style:width="{leadWidth}px">
+      <div class="cell lead" class:fill={leadFill} style:width="{leadWidth}px">
         {#if sections}{t("ui.total")} · {tn("ui.rows", (source.totals?.count as number) ?? 0)}{:else}{t("ui.total")}<Badge>{fmtNumber((source.totals?.count as number) ?? 0)}</Badge>{/if}
       </div>
       {#if source.totals}{@render aggCells(source.totals)}{/if}
@@ -678,14 +683,21 @@
     background: var(--surface);
     font-weight: var(--fw-semibold);
   }
-  /* A total may be wider than its column: it reaches left over the empty cells before it. */
-  .total .num {
+  /* The main total may be wider than its column: it reaches left over the empty cells before it. */
+  .total .num.main {
     overflow: visible;
     font-size: var(--fs-total);
   }
   /* A look weighs a row's cells by kind. */
   .row:not(.group) [data-kind="agg"] {
     font-weight: var(--fw-cell-agg);
+  }
+  .row:not(.group) [data-kind="subject"] {
+    font-weight: var(--fw-cell-subject);
+  }
+  /* The column that takes the list's free width (its leading cell on group and total rows). */
+  .cell.fill {
+    flex-grow: 1;
   }
   .row:not(.group) [data-kind="free"] {
     color: var(--cell-text-free);
@@ -766,7 +778,7 @@
   :global([data-form-list="sections"]) .total {
     align-items: center;
   }
-  :global([data-form-list="sections"]) .total .num {
+  :global([data-form-list="sections"]) .total .num.main {
     position: relative;
     z-index: 2;
   }

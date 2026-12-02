@@ -11,6 +11,7 @@
   import { go, route } from "../app/router.svelte";
   import { setSheetHost } from "../ds/feedback.svelte";
   import { look } from "../ds/look.svelte";
+  import { hue, initials } from "../ds/mark";
   import { t, tn } from "../labels/i18n.svelte";
 
   let collapsed = $state(false);
@@ -51,9 +52,6 @@
   // with the live state on their mark. There is no status bar: a screen says its rows, its bar its selection.
   const flat = $derived(look.form.nav === "flat");
   const counted = (s: (typeof allowed)[number]) => !!s.table && !s.component && !s.tiles.length && Object.keys(s.defaults).length > 0;
-  const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
-  // A screen's hue: one of the look's identity hues, from its id.
-  const hue = (id: string) => 1 + ([...id].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7) >>> 0) % 8;
 </script>
 
 <div class="shell" class:collapsed={collapsed && !flat} class:flat>
@@ -65,7 +63,7 @@
           <div class="fgroup">
             {#if gi > 0}<button class="glabel" onclick={() => toggle(g)}>{t(`g.${g}`)}</button>{/if}
             {#each screens as s (s.id)}
-              <a class="item" href="#/{s.id}" style:--hue="var(--hue-{hue(s.id)})" aria-current={s.id === route.screen ? "page" : undefined}>
+              <a class="item" href="#/{s.id}" style:--hue={hue(s.id)} aria-current={s.id === route.screen ? "page" : undefined}>
                 <Icon name={screenIcon(s)} /><span>{screenLabel(s)}</span>{#if counted(s)}<NavCount screen={s} />{/if}
               </a>
             {/each}

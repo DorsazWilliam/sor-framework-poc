@@ -61,6 +61,8 @@ import Settings from "~icons/tabler/settings";
 import ClockHour3 from "~icons/tabler/clock-hour-3";
 import AlignLeft from "~icons/tabler/align-left";
 
+import Columns3 from "~icons/tabler/columns-3";
+
 export const tabler: IconSet = {
   screen: LayoutList,
   "calendar-edit": Edit,
@@ -92,6 +94,7 @@ export const tabler: IconSet = {
   user: User,
   "sign-out": Logout,
   search: Search,
+  columns: Columns3,
   text: AlignLeft,
   time: ClockHour3,
   settings: Settings,

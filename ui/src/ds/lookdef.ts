@@ -32,7 +32,9 @@ export const valueTokens = [
   "tab-active", "bw-check", "ripple", "check-inset", "check-rest",
   "w-switch", "h-switch", "switch-thumb", "switch-thumb-on", "switch-outline", "switch-track", "switch-thumb-off", "icon-switch",
   "row-bleed", "fw-cell-agg", "cell-text-free", "cell-text-num", "fs-foot", "day-rule", "day-active", "day-off", "line-active", "line-rule", "h-line", "text-derived",
-  "float-fill", "float-text", "float-rule", "fs-float",
+  "float-fill", "float-text", "float-rule", "fs-float", "fw-cell-subject",
+  // the colours of a whole's parts (a donut), in order
+  "part-1", "part-2", "part-3", "part-4", "part-5", "part-6",
 ] as const;
 
 // Colours and shadows, one value per theme.
@@ -69,6 +71,10 @@ export type Forms = {
   feedback: "toast" | "alert" | "snackbar" | "inline";
   tabs: "underline" | "segmented";
   tiles: "cards" | "sections";
+  columns: "declared" | "reading";
+  legend: "inline" | "list";
+  target: "bar" | "step";
+  refs: "text" | "chips";
 };
 
 export type LookDef = {

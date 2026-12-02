@@ -36,7 +36,7 @@ export const craft: LookDef = {
     "h-total": 56,
     "h-chart-row": 24,
     // a donut's ring: thin
-    "w-ring": 12,
+    "w-ring": 9,
     // the lead column: the mark against the list's edge
     "w-check": 24,
     "h-control": "34px",
@@ -201,6 +201,13 @@ export const craft: LookDef = {
     "float-text": "var(--text-inverse)",
     "float-rule": "var(--bw) solid var(--inverse)",
     "fs-float": "var(--fs-caption)",
+    "fw-cell-subject": "var(--fw-button)",
+    "part-1": "var(--chart-3)",
+    "part-2": "var(--chart-1)",
+    "part-3": "var(--chart-2)",
+    "part-4": "var(--chart-4)",
+    "part-5": "var(--chart-5)",
+    "part-6": "var(--chart-6)",
   },
 
   light: {
@@ -334,6 +341,10 @@ export const craft: LookDef = {
     feedback: "inline",
     tabs: "underline",
     tiles: "sections",
+    columns: "reading",
+    legend: "list",
+    target: "step",
+    refs: "chips",
   },
 
   icons: lucide,

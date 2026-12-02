@@ -12,6 +12,8 @@
   import { display, isNumeric, parseRange } from "../app/display";
   import { lookup, search } from "../app/lookups.svelte";
   import { session } from "../app/session.svelte";
+  import Mark from "../ds/Mark.svelte";
+  import { look } from "../ds/look.svelte";
   import { t } from "../labels/i18n.svelte";
 
   let {
@@ -20,13 +22,21 @@
     id,
     readonly = false,
     file,
+    subject = false,
   }: {
     col: Col;
     value?: unknown;
     id: string;
     readonly?: boolean;
     file?: { view: string; params: Record<string, unknown>; id: number; column: string };
+    // the column says what its row is about
+    subject?: boolean;
   } = $props();
+
+  // The refs form `chips`: a reference to a person leads with their mark; the row's subject reads as a tag.
+  const chips = $derived(look.form.refs === "chips" && !!col.ref && col.ref !== "file");
+  const person = $derived(chips && col.ref === "user");
+  const tag = $derived(chips && subject);
 
   const enumItems = $derived([
     ...(col.nullable ? [{ value: "", label: "" }] : []),
@@ -51,6 +61,10 @@
 
 {#if col.ref === "file"}
   <FileField bind:value={value as number | null} source={file} {readonly} {id} />
+{:else if readonly && (person || tag) && value != null}
+  <span class="input chip-read" {id}>
+    {#if person}<Mark name={display(col, value)} />{/if}<span class:chip={tag}>{display(col, value)}</span>
+  </span>
 {:else if readonly}
   <input class="input" class:num={isNumeric(col)} {id} readonly value={display(col, value)} />
 {:else if col.ref}
@@ -59,7 +73,10 @@
     bind:value={() => (value == null ? null : String(value)), (v) => (value = v == null ? null : +v)}
     label={value == null ? "" : lookup(col.ref, value as number)}
     search={(q) => search(col.ref!, q)}
-  />
+    {tag}
+  >
+    {#snippet lead()}{#if person && value != null}<Mark name={lookup(col.ref!, value as number) ?? ""} />{/if}{/snippet}
+  </Combobox>
 {:else if col.enum}
   <Select {id} items={enumItems} bind:value={() => (value as string) ?? "", (v) => (value = v || null)} />
 {:else if col.type === "bool"}

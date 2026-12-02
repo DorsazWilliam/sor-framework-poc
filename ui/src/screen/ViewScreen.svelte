@@ -18,6 +18,8 @@
   import IconButton from "../ds/IconButton.svelte";
   import Callouts from "../ds/Callouts.svelte";
   import FilterPills from "../grid/FilterPills.svelte";
+  import Menu, { type MenuItem } from "../ds/Menu.svelte";
+  import { reading } from "../grid/reading";
   import BarEnd from "../shell/BarEnd.svelte";
   import { palette } from "../shell/Palette.svelte";
   import { region } from "../ds/feedback.svelte";
@@ -66,6 +68,7 @@
       sort: s.wrap?.sort ?? wrap.sort,
       group: s.wrap?.group ? columnsOf(s.wrap.group) : defaultGroup(),
       widths: s.widths ?? {},
+      columns: s.columns,
     };
   };
   const init = merge(route.state);
@@ -75,6 +78,7 @@
   let sort = $state<Sort[]>(init.sort);
   let group = $state<string[]>(init.group);
   let widths = $state<Record<string, number>>(init.widths);
+  let chosen = $state<string[] | undefined>(init.columns);
   let selection = $state.raw(new Map<number, Row>());
   let flags = $state.raw(new Map<number, string[]>());
   let ready = $state(false);
@@ -128,17 +132,37 @@
   // are the columns of a child screen's link, the parent's (SPEC §19).
   const hidden = $derived(new Set(["id", ...v.roots.flatMap((r) => table(r)?.conditions ?? []), ...Object.keys(screen.link ?? {})]));
   const columns = $derived(v.columns.filter((c) => !hidden.has(c.name)));
+  // The columns the list shows (SPEC §20 Looks, `columns`): the user's choice, else the view's declared order, or the
+  // reading order with the columns no one types in hidden (they stay one click away).
+  const main = $derived(wrap.agg.find((a) => a.fn !== "count")?.col);
+  const arranged = $derived(look.form.columns === "reading" ? reading(columns, tbl, main) : { columns, hidden: [], fill: undefined });
+  const all = $derived([...arranged.columns, ...arranged.hidden]);
+  const listed = $derived(chosen ? all.filter((c) => chosen!.includes(c.name)) : arranged.columns);
+  const columnItems = $derived<MenuItem[]>(
+    all.map((c) => ({
+      label: colLabel(c.name, tbl?.name),
+      checked: listed.includes(c),
+      onselect: () => (chosen = all.filter((x) => (x === c) !== listed.includes(x)).map((x) => x.name)),
+    })),
+  );
   const shownParams =$derived(v.params.filter((p) => !(link && p.name in link)));
   const groupItems = $derived([
     { value: "", label: t("ui.no_grouping") },
     ...columns.filter((c) => !isNumeric(c) && c.type !== "bool").map((c) => ({ value: c.name, label: colLabel(c.name, tbl?.name) })),
   ]);
-  const initial = $derived(
-    tbl ? Object.fromEntries(tbl.columns.flatMap((c) => {
+  // A duplicate starts the creation with the values of the row it copies (the ones a person types in).
+  let copy = $state<Row>({});
+  const initial = $derived({
+    ...(tbl ? Object.fromEntries(tbl.columns.flatMap((c) => {
       const v = link?.[c.name] ?? params[c.name];
       return v === undefined ? [] : [[c.name, v]];
-    })) : {},
-  );
+    })) : {}),
+    ...copy,
+  });
+  function duplicate(r: Row) {
+    copy = Object.fromEntries((tbl?.columns ?? []).filter((c) => c.name !== "id" && !c.guarded && r[c.name] !== undefined).map((c) => [c.name, r[c.name]]));
+    detail = { id: null };
+  }
 
   // The grid keeps showing the previous result until the new query has its first answer.
   let shown = $state.raw<Source>();
@@ -173,7 +197,8 @@
   $effect(() => {
     if (nested) return;
     session.status = { rows: (shown?.totals?.count as number) ?? 0, selected: selection.size };
-    keep($state.snapshot({ params, wrap: { filter, sort, group }, widths }));
+    session.shown = $state.snapshot({ screen: screen.id, params, filter });
+    keep($state.snapshot({ params, wrap: { filter, sort, group }, widths, columns: chosen }));
   });
 
   // The palette lists the commands of the screen shown (a child screen's commands stay in its tab).
@@ -196,9 +221,9 @@
     } else if (detail?.id != null && rows.length === 1 && rows[0].id !== detail.id) detail = { id: rows[0].id as number };
   });
 
-  const current = (): ScreenState => $state.snapshot({ params, wrap: { filter, sort, group }, widths });
+  const current = (): ScreenState => $state.snapshot({ params, wrap: { filter, sort, group }, widths, columns: chosen });
   function apply(s: ScreenState) {
-    ({ params, filter, sort, group, widths } = merge(s));
+    ({ params, filter, sort, group, widths, columns: chosen } = merge(s));
   }
 
   function flag(r: { id: number; conditions: string[] }[]) {
@@ -208,6 +233,7 @@
   function invoke(c: Command) {
     flags = new Map();
     if (c.kind === "create" || c.kind === "update") {
+      copy = {};
       detail = { id: c.kind === "create" ? null : ids[0] };
       if (inspector) showInspector(true);
     }
@@ -253,6 +279,7 @@
     item: opened && dateCol && opened[dateCol.name] ? display(dateCol, opened[dateCol.name]) : undefined,
   });
   const remove = $derived(cmds.find((c) => c.kind === "delete" && c.table === tbl?.name));
+  const create = $derived(cmds.find((c) => c.kind === "create" && c.table === tbl?.name));
 
   // The bar names the screen's table: its CRUD commands show the verb only (full name in the title).
   const crud = new Set(["create", "update", "delete"]);
@@ -332,6 +359,11 @@
       {#if filter.length}
         <Button variant="subtle" icon="clear-filters" onclick={() => (filter = [])}>{t("ui.clear_filters")}</Button>
       {/if}
+      {#if !nested && (chosen || arranged.hidden.length)}
+        <Menu items={columnItems} align="end">
+          {#snippet trigger(props)}<IconButton icon="columns" label={t("ui.columns")} {...props} />{/snippet}
+        </Menu>
+      {/if}
       {#if !nested}<SavedViews screen={screen.id} {current} {apply} />{/if}
     </Params>
   {/if}
@@ -367,7 +399,9 @@
       {/if}
       <Grid
         source={shown ?? source}
-        {columns}
+        columns={listed}
+        fill={arranged.fill}
+        subject={tbl?.subject}
         label={(c) => colLabel(c.name, tbl?.name)}
         bind:widths
         bind:sort
@@ -387,6 +421,10 @@
         onclose={() => (inspector ? showInspector(false) : (detail = null))}
       >
         {#snippet actions()}
+          {#if create && opened}
+            {@const one = opened}
+            <IconButton icon="duplicate" label={t("ui.entry.duplicate")} disabled={!evaluate(create, [], parent).enabled} onclick={() => duplicate(one)} />
+          {/if}
           {#if remove && opened}
             {@const one = opened}
             {@const s = evaluate(remove, [one], parent)}

@@ -12,6 +12,7 @@
   import Callouts from "../ds/Callouts.svelte";
   import { notify, region } from "../ds/feedback.svelte";
   import { t } from "../labels/i18n.svelte";
+  import { fmtTime } from "../ds/format";
   import { ApiError } from "../api/client";
 
   // Create (row = null) or edit form generated from the table's columns; update sends changed fields only.
@@ -37,6 +38,18 @@
   // A column's kind as an icon: a reference shows the icon of its table's screen; a date, a time, an amount, a flag
   // their own. A free text is a note.
   const free = (c: TableCol) => c.type === "text" && !c.ref && !c.enum;
+  // The labels form `properties`: a time of day followed by a duration reads as one span (start → end · duration).
+  const fields = $derived.by(() => {
+    const out: { c: TableCol; span?: TableCol }[] = [];
+    for (let i = 0; i < cols.length; i++) {
+      const c = cols[i];
+      const d = cols[i + 1];
+      const pair = look.form.labels === "properties" && c.format === "tod" && c.type !== "int4range" && d?.format === "min" && !d.type.startsWith("_");
+      out.push(pair ? { c, span: d } : { c });
+      if (pair) i++;
+    }
+    return out;
+  });
   function iconOf(c: TableCol): IconName | undefined {
     const s = c.ref && session.meta.screens.find((x) => x.table === c.ref);
     if (s) return screenIcon(s);
@@ -95,16 +108,31 @@
     <div class="note"><Icon name="locked" />{t("ui.read_only", { reasons: status.reasons.join(", ") })}</div>
   {/if}
   <div class="fields">
-    {#each cols as c (c.name)}
-      <Field label={colLabel(c.name, tbl.name)} id="f-{c.name}" error={errors[c.name]} icon={iconOf(c)} free={free(c)}>
-        <FieldEditor
-          col={c}
-          id="f-{c.name}"
-          bind:value={values[c.name]}
-          readonly={c.guarded || !status.enabled}
-          file={file && row ? { ...file, id: row.id as number, column: c.name } : undefined}
-        />
-      </Field>
+    {#snippet editor(c: TableCol)}
+      <FieldEditor
+        col={c}
+        id="f-{c.name}"
+        bind:value={values[c.name]}
+        readonly={c.guarded || !status.enabled}
+        subject={c.name === tbl.subject}
+        file={file && row ? { ...file, id: row.id as number, column: c.name } : undefined}
+      />
+    {/snippet}
+    {#each fields as f (f.c.name)}
+      {#if f.span}
+        {@const d = f.span}
+        <Field label={t("ui.time_span")} id="f-{f.c.name}" error={errors[f.c.name] ?? errors[d.name]} icon="time">
+          <div class="span">
+            {@render editor(f.c)}
+            {#if values[f.c.name] != null && values[d.name] != null}<span class="muted">→ {fmtTime(Number(values[f.c.name]) + Number(values[d.name]))} ·</span>{/if}
+            {@render editor(d)}
+          </div>
+        </Field>
+      {:else}
+        <Field label={colLabel(f.c.name, tbl.name)} id="f-{f.c.name}" error={errors[f.c.name]} icon={iconOf(f.c)} free={free(f.c)}>
+          {@render editor(f.c)}
+        </Field>
+      {/if}
     {/each}
     <Callouts region={here} />
   </div>
@@ -152,6 +180,21 @@
   }
   .fields :global(.feedback) {
     margin-top: var(--s-5);
+  }
+  .span {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    white-space: nowrap;
+  }
+  :global([data-form-labels="properties"]) .span > :global(.input) {
+    width: auto;
+    margin-left: 0;
+    padding: 0 var(--s-2);
+    field-sizing: content;
+  }
+  :global([data-form-labels="properties"]) .span > :global(.input:first-child) {
+    margin-left: calc(-1 * var(--s-2));
   }
   footer {
     display: flex;

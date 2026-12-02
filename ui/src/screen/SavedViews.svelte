@@ -1,4 +1,6 @@
 <script lang="ts">
+  import IconButton from "../ds/IconButton.svelte";
+  import { look } from "../ds/look.svelte";
   import type { Row } from "../api/contract";
   import type { ScreenState } from "../app/router.svelte";
   import Menu, { type MenuItem } from "../ds/Menu.svelte";
@@ -75,10 +77,15 @@
 
 <Menu {items}>
   {#snippet trigger(props)}
-    <Button variant="subtle" icon="bookmark" {...props}>
-      {(active?.name as string) ?? t("ui.saved_views")}
-      <Icon name="dropdown" />
-    </Button>
+    <!-- filters: sentence: the views are a quiet icon at the end of the sentence, named by its tooltip. -->
+    {#if look.form.filters === "sentence"}
+      <IconButton icon="bookmark" label={(active?.name as string) ?? t("ui.saved_views")} {...props} />
+    {:else}
+      <Button variant="subtle" icon="bookmark" {...props}>
+        {(active?.name as string) ?? t("ui.saved_views")}
+        <Icon name="dropdown" />
+      </Button>
+    {/if}
   {/snippet}
 </Menu>
 

@@ -124,7 +124,7 @@
   {:else if tile.form === "table" || !axis}
     <Table rows={data.rows} columns={table.map(([c]) => c)} label={(c) => table.find(([x]) => x === c)![1]} {title} onpick={pick} />
   {:else if tile.form === "bar"}
-    <Bar rows={data.rows} x={axis} series={data.series} {title} horizontal={tile.horizontal} stacked={tile.stacked} onpick={pick} />
+    <Bar rows={data.rows} x={axis} series={data.series} {title} horizontal={tile.horizontal} stacked={tile.stacked} target={tile.target} onpick={pick} />
   {:else if tile.form === "line"}
     <Line rows={data.rows} x={axis} series={data.series} {title} onpick={pick} />
   {:else if tile.form === "donut"}
@@ -157,6 +157,13 @@
     background: transparent;
     box-shadow: calc(-1 * var(--bw)) 0 0 var(--border);
   }
+  /* tiles: sections: a chart is a section of the page, against its edges, set apart by space; numbers share a row
+     framed by rules, each but the first after a rule. */
+  :global([data-form-tiles="sections"]) .tile:not(.figure) {
+    padding: var(--s-6) 0 var(--s-7);
+    border-bottom: 0;
+    box-shadow: none;
+  }
   /* tiles: sections: a number reads under a quiet label, the first of a row against the list's edge. */
   :global([data-form-tiles="sections"]) .figure {
     gap: var(--s-2);
@@ -165,6 +172,7 @@
   }
   :global([data-form-tiles="sections"]) .figure:first-child {
     padding-left: 0;
+    box-shadow: none;
   }
   :global([data-form-tiles="sections"]) .figure .title {
     color: var(--text-muted);

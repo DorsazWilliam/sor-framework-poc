@@ -3027,6 +3027,8 @@ export interface components {
             name: string;
             read: string;
             root: string;
+            /** @description Column that says what a row is about */
+            subject: string;
             under?: string;
             write: string;
         };
@@ -3058,6 +3060,8 @@ export interface components {
              */
             span?: 1 | 2 | 3 | 4;
             stacked?: boolean;
+            /** @description Its last series is a target (hours due, a budget) */
+            target?: boolean;
             /** @description Label key, else the text */
             title: string;
             view: string;

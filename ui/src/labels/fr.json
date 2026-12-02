@@ -107,5 +107,7 @@
   "ui.yes": "Oui",
   "ui.app_name": "Temps & activités",
   "ui.unit.min": "heures",
-  "ui.settings": "Réglages"
+  "ui.settings": "Réglages",
+  "ui.columns": "Colonnes",
+  "ui.time_span": "Horaire"
 }

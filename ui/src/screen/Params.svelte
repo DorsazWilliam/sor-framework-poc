@@ -40,7 +40,8 @@
     flex-wrap: wrap;
     gap: var(--s-2) var(--s-6);
   }
-  :global(:root[data-form-filters="sentence"] label.param) {
+  :global(:root[data-form-filters="sentence"] label.param),
+  :global(:root[data-form-filters="sentence"] label.param.wide) {
     width: auto;
     gap: var(--s-2);
   }

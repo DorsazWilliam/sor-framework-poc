@@ -1,6 +1,13 @@
 import type { Tile, Wrap } from "../api/contract";
 
-export type ScreenState = { params?: Record<string, unknown>; wrap?: Wrap; widths?: Record<string, number>; tiles?: Tile[] };
+// `columns`: the list's columns the user chose, in order (else the look's columns form decides).
+export type ScreenState = {
+  params?: Record<string, unknown>;
+  wrap?: Wrap;
+  widths?: Record<string, number>;
+  columns?: string[];
+  tiles?: Tile[];
+};
 
 // visit counts the navigations (hash changes): a screen is mounted again with the state of the new URL.
 export const route = $state({ screen: "", state: {} as ScreenState, visit: 0 });

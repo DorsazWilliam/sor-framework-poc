@@ -43,6 +43,7 @@
   $effect(() => watch(view("folder_task_allowed")?.roots ?? [], forgetAllowed));
   $effect(() => {
     session.status = { rows: store.lines.filter((l) => l.id != null && store.dates.includes(l.date)).length, selected: 0 };
+    session.shown = { screen: screen.id, params: { date_from: store.week[0], date_to: store.week[6] }, filter: [] };
   });
 
   // Effective start of each line: its own, else the end of the line above, else 08:00.
