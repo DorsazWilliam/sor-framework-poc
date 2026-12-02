@@ -1,3 +1,4 @@
 /* Embedded fonts (SPEC §20 Looks): variable, woff2, from their npm packages. An @font-face file is fetched only when
    text is drawn in its family, so the browser loads only the font of the look shown. */
 @import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/roboto/wght.css";
