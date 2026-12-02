@@ -743,6 +743,37 @@ textarea.input {
   transition: width var(--dur) var(--ease);
 }
 
+/* Switch (boolean: switch): a track and a thumb that slides to the end when on. */
+.switch {
+  position: relative;
+  flex: none;
+  width: calc(var(--checkbox) * 5 / 3);
+  height: var(--checkbox);
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--checkbox) / 2);
+  background: var(--border-strong);
+  cursor: pointer;
+  transition: background var(--dur) var(--ease);
+}
+.switch[data-state="checked"] {
+  background: var(--accent-fill);
+}
+.switch-thumb {
+  position: absolute;
+  left: calc(var(--s-1));
+  top: calc(var(--s-1));
+  width: calc(var(--checkbox) - 2 * var(--s-1));
+  height: calc(var(--checkbox) - 2 * var(--s-1));
+  border-radius: 50%;
+  background: var(--surface);
+  transition: transform var(--dur) var(--ease);
+}
+.switch[data-state="checked"] .switch-thumb {
+  background: var(--text-on-fill);
+  transform: translateX(calc(var(--checkbox) * 2 / 3));
+}
+
 /* Inline feedback (feedback: inline): a callout in the region the command came from. */
 .callout {
   display: grid;
@@ -782,4 +813,59 @@ textarea.input {
 .callout .icon-btn {
   width: var(--h-compact);
   height: var(--h-compact);
+}
+
+/* field: bare: no frame at rest, a hairline frame on hover, the accent frame and ring on focus. */
+[data-form-field="bare"] .input {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+[data-form-field="bare"] .input:hover {
+  border-color: var(--border);
+}
+[data-form-field="bare"] .input:focus,
+[data-form-field="bare"] .input:focus-within {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: var(--input-focus-shadow);
+}
+[data-form-field="bare"] .input[aria-invalid="true"] {
+  border-color: var(--negative);
+}
+[data-form-field="bare"] .input:disabled,
+[data-form-field="bare"] .input[readonly] {
+  border-color: transparent;
+  background: transparent;
+}
+/* A bare field's buttons (calendar, list) show on hover and focus only. */
+[data-form-field="bare"] .input .field-btn,
+[data-form-field="bare"] .input.select svg {
+  visibility: hidden;
+}
+[data-form-field="bare"] .input:hover .field-btn,
+[data-form-field="bare"] .input:focus-within .field-btn,
+[data-form-field="bare"] .input.select:hover svg,
+[data-form-field="bare"] .input.select:focus svg {
+  visibility: visible;
+}
+
+/* labels: properties: a list of properties, label then value on one line; the value edits in place. */
+[data-form-labels="properties"] .field {
+  grid-template-columns: 138px minmax(0, 1fr);
+  align-items: center;
+  min-height: var(--h-control);
+  margin-bottom: var(--s-1);
+}
+[data-form-labels="properties"] .field > label {
+  padding-top: 0;
+}
+[data-form-labels="properties"] .field .input {
+  margin-left: calc(-1 * var(--s-4));
+  width: calc(100% + var(--s-4));
+}
+/* A property's value reads as text, numbers included. */
+[data-form-labels="properties"] .field .input.num {
+  text-align: left;
 }
