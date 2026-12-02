@@ -14,7 +14,7 @@ The slice is built and runs (see `README.md`). The work in progress is the UI's 
 | Look `craft` | done, on `main`, `dense` pixel-identical | `ui/src/ds/looks/craft.ts`, D45 |
 | Look `mac` | done, on `main` | `ui/src/ds/looks/mac.ts`, D46 |
 | Look `material` | done, on `main` | `ui/src/ds/looks/material.ts`, D47 |
-| Review of the four looks in the app | not started | |
+| Review of the four looks in the app | done, fixes on `main` | D48; two items wait for the PM |
 | Docs as built | done | SPEC §20, D45–D47, README |
 | History rewrite | not started | see below |
 
@@ -67,7 +67,10 @@ On `main` (`99d457a..237aef5`), screenshots `ui/dev/screenshots/*-material-*.png
 - The time entry screen and the charts read no form: they get the look through design-system components and tokens.
 - Check: type check, `npm run build` (runs `check-ds`), screenshots of list, detail, refused command, dashboard, time entry, dialog and menu in light and dark, compared with the mockups; `dense` pixel-identical before and after; text on filled backgrounds at 4.5:1 or better.
 
-### 4. Review
+### 4. Review: done (D48)
+
+Two items change `dense` and wait for the PM: the empty fourth cell next to the number tiles of the dashboard, the trailing colon of `ui.rejected`. Then the history rewrite.
+
 
 Look at the four looks in the running app against the mockups; list what differs.
 

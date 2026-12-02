@@ -320,6 +320,14 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Construit : `material` sur `main` (99d457a..237aef5), `dense` identique au pixel, `craft` et `mac` changés seulement par les défauts corrigés (cartes du dashboard `mac` sombre au-dessus du fond, flèche de la barre de semaine `craft`, titre du détail jamais « #id »)
 - Trouvé, non corrigé : `dense` : la case d'une row est 6 px à gauche de celle de l'en-tête (laissé, `dense` ne change pas) ; champ de recherche `material` de 320 px (720 dans la maquette) ; saisie : cellule « Fin » décalée de 1 px
 
+### D48. Revue des looks dans l'app
+
+- Constat : revue de `mac`, `material`, `craft` contre les maquettes et la table des formes : aucune forme fausse ; valeurs fausses : icône du dialog de suppression `mac`, titre, barre contextuelle, boutons de dialog et rail `material`, marque de tête et bouton de création `craft`
+- Décision : corrigées par des valeurs de tokens (`fs-title`, `h-contextual`, `bw-dialog-action`, `fw-nav-current`, `w-lead`, `fs-lead`, `h-primary`, `r-primary`, `w-ring`), un dialog destructif dit par la command ; segments à la largeur de leur label ; épaisseur du donut lue par le code depuis le look
+- Construit : `b293cf6..beee00c`, `dense` identique au pixel
+- Trouvé, non corrigé, à décider par le PM parce que `dense` changerait : le dashboard pose trois tuiles nombre dans une grille de quatre colonnes, une case reste vide dans tout look ; le label `ui.rejected` finit par « : » et donne « remplies : · Contient… » dans la snackbar
+- Trouvé, non corrigé : `craft`, la ligne Total est à 10 px du bord de la liste
+
 ### D39. Registres du kernel
 
 - `event`, `run`, `file` sont écrits par le kernel hors pipeline ; toute autre row change par une command. La règle sur les sous-requêtes corrélées (D24) vaut pour une projection agrégée en masse, pas pour un root lu par pages
