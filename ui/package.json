@@ -12,6 +12,7 @@
   "devDependencies": {
     "@iconify-json/fluent": "^1.2.62",
     "@iconify-json/lucide": "^1.2.163",
+    "@iconify-json/tabler": "^1.2.49",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "@tsconfig/svelte": "^5.0.9",
     "@types/d3-scale": "^4.0.9",

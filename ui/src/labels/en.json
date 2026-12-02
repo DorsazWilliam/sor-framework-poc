@@ -49,6 +49,7 @@
   "ui.logout": "Sign out",
   "ui.look": "Look",
   "ui.look.dense": "Dense",
+  "ui.look.mac": "Mac",
   "ui.clear_selection": "Clear selection",
   "ui.look.craft": "Craft",
   "ui.search_hint": "Search…",
