@@ -341,6 +341,8 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Décision : partie `columns` (`declared`, `reading`), l'ordre de lecture étant déduit du registry, sans rien déclarer par écran ; les graphiques ont des formes (légende en ligne ou en liste, cible en barre ou en ligne en escalier, ordre des couleurs en tokens)
 - 1er ordre : `dense` garde ses colonnes et ses graphiques ; `craft` suit sa maquette
 - Écarté : une liste de colonnes par écran et par look (une donnée par cas)
+- Construit : `4d1db98`. Le label d'une activity est sa description, du texte libre : le registry gagne `Table.subject` (ce dont parle une row, par défaut le label ; `activity` : la task) et `Tile.Target`. Cacher aussi les colonnes dérivées est ce qui fait tenir la liste. En `properties`, une heure suivie d'une durée est une seule propriété « Horaire » ; dupliquer depuis le détail est générique (formulaire de création prérempli)
+- Trouvé, non corrigé : `gen/openapi.json` régénéré depuis la stack perd ~120 descriptions de colonnes, les deux champs sont ajoutés à la main ; `craft`, dashboard : barres 3/4 et donut 1/4, semaine courante en encre, graduations, légende à côté du titre, progress en encre, pas construits ; drawer ouvert, la liste défile en largeur
 
 ### D39. Registres du kernel
 
