@@ -9,8 +9,9 @@
 <div class="toaster" role="status" aria-live="polite">
   {#each messages.filter((m) => !inRegion(m)) as x (x.id)}
     {#if look.form.feedback === "snackbar"}
-      {@const line = [x.title, ...(x.lines ?? [])].join(" · ")}
-      <!-- feedback: snackbar: one line, the message and its conditions run on. -->
+      {@const line = [x.title.replace(/\s*:$/, ""), ...(x.lines ?? [])].join(" · ")}
+      <!-- feedback: snackbar: one line, the message and its conditions run on; the separator takes the place of the
+           colon with which a title introduces its list. -->
       <div class="snackbar" data-kind={x.kind}>
         <Icon name={x.kind} />
         <p title={line}>{line}</p>
