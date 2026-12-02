@@ -246,7 +246,8 @@
   {#if nested}
     <div class="subbar">{@render commandButtons()}</div>
   {:else if contextual}
-    <!-- actions: contextual: while rows are selected, their commands take the place of the screen's header. -->
+    <!-- actions: contextual: while rows are selected, their count and commands take the place of the header's title and
+         commands; the search and the user menu stay. -->
     <div class="contextual">
       <CommandBar title={tn("ui.selected", selection.size)}>
         {#snippet lead()}<IconButton icon="close" label={t("ui.clear_selection")} onclick={() => (selection = new Map())} />{/snippet}
@@ -258,6 +259,7 @@
             </Button>
           </Tooltip>
         {/each}
+        {#snippet end()}<BarEnd />{/snippet}
       </CommandBar>
     </div>
   {:else}
