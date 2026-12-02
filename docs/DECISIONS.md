@@ -299,6 +299,8 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - 1er ordre : aucun champ ajouté au registry, aucun cas particulier par écran
 - 2e ordre : la lettre d'une command change avec la langue ; elle se lit toujours sur le bouton
 - Écarté : un raccourci déclaré par command dans le registry (une donnée de plus pour un seul look) ; les chiffres 1–9 (ne se lisent pas dans le label)
+- Construit : `craft` sur `main` (75152b8..4e3c9fd), `dense` identique au pixel. Précisé en construisant : `N` exclu des lettres du floating quand l'écran a une création ; un dialog est une région, refusé il reste ouvert ; total en 15 px (20 px de la maquette ne tient pas dans une colonne de durée) ; texte atténué `#6b6b6b` pour tenir 4.5:1 sur un badge
+- Trouvé, non corrigé : popover plafonné à 360 px, « Se déconnecter » demande un défilement dans le menu utilisateur `searchable` ; saisie : barre de semaine décalée de 12 px par rapport au titre ; drawer : onglets décalés d'environ 20 px par rapport au titre
 
 ### D39. Registres du kernel
 

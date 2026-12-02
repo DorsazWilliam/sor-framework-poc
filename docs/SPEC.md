@@ -583,7 +583,7 @@ Un look = des valeurs et une forme. L'app en a quatre ; le look et le thème (cl
 | `dense` (défaut) | sérieux, dense, plat ; décrit ci-dessus | 24 px | pile système | Fluent System Icons |
 | `mac` | conventions d'une app de bureau macOS, portées au web | 24 px | pile système | Tabler |
 | `material` | Material Design 3 : schéma tonal tiré d'une couleur | 52 px | Roboto | Material Symbols |
-| `craft` | sobre, aéré, typographique ; gris neutres et un seul accent | 40 px | Inter | Lucide |
+| `craft` | sobre, aéré, typographique ; gris neutres et un seul accent (`#c93b26`), texte atténué `#6b6b6b` ; filets plutôt que cartes et ombres ; mouvement court, ease-out ; total en 15 px | 40 px | Inter | Lucide |
 
 Déclaration : un fichier par look, `ui/src/ds/looks/<look>.ts`, un objet typé (`LookDef`) :
 
@@ -639,8 +639,8 @@ Formes :
 - `sections` : défilement virtuel ; une liste dont l'état ne dit rien du group s'ouvre groupée par sa première colonne de date, groupes ouverts, rows de groupe dessinées en titres de section. Le wrap par défaut de l'écran et un choix de l'utilisateur, « aucun » compris, l'emportent
 - `lead` : la marque porte les initiales du premier `ref` vers `user` de la row, à défaut de sa valeur d'affichage
 - `header` : le raccourci de la création est la touche `N` tapée hors d'un champ (Ctrl+N appartient au navigateur) ; le bouton montre `N`
-- `floating` : la barre apparaît dès qu'une row est sélectionnée. Le raccourci d'une command est la première lettre de son label (langue courante) qu'aucune command précédente de la barre n'a prise, dans l'ordre du registry ; tapée hors d'un champ, elle lance la command ; le bouton montre sa lettre. `Échap` vide la sélection
-- `inline` : un message nomme la région d'où sa command est partie (liste, détail) ; l'encart s'affiche dans cette région. Un message dont la région n'est pas à l'écran (saisie, dialog de run, formulaire remonté après un create) va au toaster. La règle vaut pour toute forme de `feedback` : la forme dit comment une région montre ses messages, le toaster reçoit les autres
+- `floating` : la barre apparaît dès qu'une row est sélectionnée. Le raccourci d'une command est la première lettre de son label (langue courante) qu'aucune command précédente de la barre n'a prise, dans l'ordre du registry, `N` exclu quand l'écran a une création ; tapée hors d'un champ, elle lance la command ; le bouton montre sa lettre. `Échap` vide la sélection
+- `inline` : un message nomme la région d'où sa command est partie (liste, détail, dialog) ; l'encart s'affiche dans cette région, un dialog refusé reste ouvert. Un message dont la région n'est pas à l'écran (saisie, dialog fermé, formulaire remonté après un create) va au toaster. La règle vaut pour toute forme de `feedback` : la forme dit comment une région montre ses messages, le toaster reçoit les autres
 - `searchable` : vaut pour toute liste de choix ouverte par un bouton (Menu, Select) ; le champ de recherche prend le focus à l'ouverture, flèches et Entrée sur les résultats. La Combobox cherche déjà dans tout look
 - `bare` : sans cadre au repos, filet au survol, cadre d'accent au focus. Les maquettes dessinent des champs cadrés au repos dans la feuille de composants : la SPEC l'emporte
 - `filters` est dessiné à trois endroits (barre de params, ligne de filtre du grid, pastilles) : chacun écrit sa forme une fois, dans son composant

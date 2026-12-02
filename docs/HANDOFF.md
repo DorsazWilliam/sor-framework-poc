@@ -11,14 +11,14 @@ The slice is built and runs (see `README.md`). The work in progress is the UI's 
 | Spec: a look = values + form | done | `docs/SPEC.md` §20 Looks, `docs/DECISIONS.md` D44 |
 | Foundation: typed look object, `dense` as its only look, earlier `glass` look removed, icon sets by name, palette Ctrl+K, `check-ds` in the build | done, on `main` | `ui/src/ds/lookdef.ts`, `ui/src/ds/looks/`, `ui/src/ds/look.svelte.ts`, `ui/src/ds/icons/`, `ui/dev/check-ds.ts` |
 | Time entry header no longer clipped | done, on `main` | `ui/src/entry/` |
-| Look `craft` | unfinished | branch `wip/craft` (see below) |
+| Look `craft` | done, on `main`, `dense` pixel-identical | `ui/src/ds/looks/craft.ts`, D45 |
 | Look `mac` | not started | |
 | Look `material` | not started | |
 | Review of the four looks in the app | not started | |
-| Docs as built | not started | SPEC (values of each look), D44 ("Construit"), README (status, third-party assets) |
+| Docs as built | `craft` done (SPEC §20, D45) | README still to do |
 | History rewrite | not started | see below |
 
-`main` builds and runs with `dense` only. The PM asked for nothing else on `main` to change in rendering: `dense` was compared pixel by pixel after the foundation and is identical, apart from the time entry header fix.
+`main` builds and runs with `dense` and `craft`. The PM asked for nothing else on `main` to change in rendering: `dense` was compared pixel by pixel after the foundation and is identical, apart from the time entry header fix.
 
 ## The target
 
@@ -46,36 +46,11 @@ The mockups invent a few fields the app does not have (a "Facturable" switch, so
 
 Run them one after the other: they touch the same components.
 
-### 1. Finish `craft`
+### 1. `craft`: done
 
-Continue from branch `wip/craft` (one commit, `ec01e42`, on top of `main` at `ba83051`): bring it up to date with `main`, finish, then land it on `main` in coherent commits. Forms of `craft` (SPEC table): `primary: header`, `actions: floating`, `search: icon`, `filters: sentence`, `list: sections`, `selection: lead`, `labels: properties`, `field: bare`, `boolean: switch`, `menu: searchable`, `feedback: inline`, `tiles: sections`. Character: sober, airy, typographic; neutral greys and one accent; hairlines instead of cards and shadows; short ease-out motion.
+On `main` (`75152b8..4e3c9fd`), screenshots in `ui/dev/screenshots/*-craft-*.png`. How a component takes a form: `look.svelte.ts` sets `data-form-<part>` on `<html>`; CSS selects on it where only styling differs, the component branches on `look.form.<part>` where markup differs; `check-ds` refuses both outside `ds/`, `shell/`, `grid/`, `screen/`. Feedback: `ds/feedback.svelte.ts`, a message names its region (list, detail, dialog), `ds/Callouts.svelte` shows it there, else the toaster. The Select opens the Menu. How `dense` was proven identical: Playwright, 1440×900, reduced motion, baseline from `main`, canvas comparison of 16 scenes; do the same for each next look.
 
-State of the branch: every form above is written, the type check and the build (with `check-ds`) pass, and **nothing has been looked at in a browser**.
-
-Written on the branch:
-
-- `ui/src/ds/looks/craft.ts` (all tokens, light and dark, forms, icon set `lucide`), listed in `looks/index.ts`; about 30 new tokens in `lookdef.ts` with `dense` values meant to reproduce today's rendering
-- Inter (`@fontsource-variable/inter`, `ds/fonts.css`), Lucide (`@iconify-json/lucide`, `ds/icons/lucide.ts`), labels fr / de / en
-- How a component takes a form: `look.svelte.ts` sets `data-form-<part>` on `<html>` for every part. Where only styling differs, CSS selects on that attribute; where markup differs, the component branches on `look.form.<part>`. `check-ds` refuses both outside `ds/`, `shell/`, `grid/`, `screen/`
-- `ds/feedback.svelte.ts` replaces `toast.svelte.ts`: a message names the region it came from; `ds/Callouts.svelte` shows a region's messages in place; a message without a region on screen goes to the toaster
-- `grid/FilterPills.svelte` (one pill per column filter), `shell/BarEnd.svelte` (right end of a screen's top bar: search affordance, the screen's primary button, user menu)
-
-Left to do:
-
-- Look at `craft` in the app, light and dark, against the mockups; fix what differs
-- Prove `dense` is pixel-identical: take baseline screenshots from `main` first, then compare with the branch. Places that could have moved `dense`: the `icon` class on every svg, the `--depth` variable replacing the inline padding of the check cell, the empty feedback region in the generic screen, the `:has()` rules that merge selected rows, the rewritten padding of nested params
-- Contrast measured in the app (the accent was already deepened to `#c93b26` and muted text to `#737373` to hold 4.5:1), screenshots in `ui/dev/screenshots/` named `<screen>-<look>-<theme>.png`, smoke test, `THIRD_PARTY.md`
-- Likely trouble: bare fields against the scoped styles of the time entry lines and of the grid filter cells; the hairlines between dashboard tiles; the menu's search field taking focus on open
-
-Design points the branch raised, to settle in the SPEC before finishing:
-
-- `primary: header` shortcut: a browser keeps Ctrl+N for itself; the branch uses a plain `N` typed outside a field
-- `actions: floating`: the SPEC does not say how a command gets its shortcut; the branch takes the first free letter of its label
-- `feedback: inline`: a message with no region on screen (time entry, run dialog, a form that remounts after a create) falls back to the toaster; the SPEC should state that rule
-- `filters` spans three components (params, grid, pills), so "written once in the component of its part" does not hold for it as worded
-- `menu: searchable`: does it cover selects? The branch applies it to both
-- The mockup's component sheet draws framed fields at rest while the SPEC gives `craft` the form `bare`; the branch follows the SPEC
-- The mockups show things no form covers yet: week navigation in the header of time entry, a subtitle under the screen title ("927 activités · total"), a breadcrumb in the detail, the user menu at the bottom of the sidebar, tinted icons per screen in the sidebar. Each needs a decision: a form, a feature for every look, or left out
+Not verified: the smoke test in `craft` (its selectors assume `dense`), `craft` in de and en, 1280 px. On the first machine port 8333 was taken by another project; S3 was moved by an uncommitted override.
 
 ### 2. `mac`
 
@@ -117,6 +92,9 @@ App at http://localhost:8080; the mock login page takes a username: `admin` sees
 UI checks, from `ui/`: `npm run build` (type check, `check-ds`, bundle).
 
 ## Known defects, found and left
+
+- Popover capped at 360 px: in the `searchable` user menu, "Se déconnecter" needs a scroll.
+- `craft`: time entry week bar 12 px right of the title; drawer tabs about 20 px off the title; a bare field in a popover (filter editor) is barely visible at rest.
 
 - Grid: keyboard navigation is lost after a mouse click on a row once that row leaves the virtual window.
 - Demo seed: it ends on the day it is loaded; the activities screen opens on today and can be empty; two smoke steps on activities ("sort", "saved views") fail for that reason. Two invoicing steps of the smoke test failed once and passed on the next run.
