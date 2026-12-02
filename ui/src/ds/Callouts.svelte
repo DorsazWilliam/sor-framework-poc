@@ -15,6 +15,7 @@
   $effect(() => show(region));
   const mine = $derived(messages.filter((m) => m.region === region && inRegion(m)));
   const host = sheetHost();
+  let sheet = $state<HTMLElement | null>(null);
 </script>
 
 {#if look.form.feedback === "alert"}
@@ -23,15 +24,21 @@
     <AlertDialog.Root open onOpenChange={(o) => !o && dismiss(x.id)}>
       <AlertDialog.Portal to={host()}>
         <AlertDialog.Overlay class="sheet-scrim" />
-        <AlertDialog.Content class="sheet" data-kind={x.kind}>
+        <AlertDialog.Content
+          class="sheet"
+          data-kind={x.kind}
+          bind:ref={sheet}
+          onOpenAutoFocus={(e) => (e.preventDefault(), sheet?.querySelector<HTMLElement>(".btn")?.focus())}
+        >
           <Icon name={x.kind} />
           <div>
             <AlertDialog.Title class="sheet-title">{x.title}</AlertDialog.Title>
             {#if x.lines?.length}<AlertDialog.Description>{#each x.lines as l, i (i)}<p>{l}</p>{/each}</AlertDialog.Description>{/if}
             <div class="sheet-footer">
-              <AlertDialog.Action>
-                {#snippet child({ props })}<Button variant="primary" {...props} onclick={() => dismiss(x.id)}>{t("ui.ok")}</Button>{/snippet}
-              </AlertDialog.Action>
+              <!-- OK closes the sheet; it has the focus, so Enter acknowledges. -->
+              <AlertDialog.Cancel>
+                {#snippet child({ props })}<Button variant="primary" {...props}>{t("ui.ok")}</Button>{/snippet}
+              </AlertDialog.Cancel>
             </div>
           </div>
         </AlertDialog.Content>
