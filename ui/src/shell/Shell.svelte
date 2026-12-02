@@ -6,9 +6,13 @@
   import { screenIcon, screenLabel, session, store, stored } from "../app/session.svelte";
   import { live } from "../app/live.svelte";
   import { go, route } from "../app/router.svelte";
+  import { setSheetHost } from "../ds/feedback.svelte";
   import { t, tn } from "../labels/i18n.svelte";
 
   let collapsed = $state(false);
+  // The content area is the window a sheet hangs from (feedback: alert).
+  let content = $state<HTMLElement>();
+  setSheetHost(() => content);
 
   const allowed = session.meta.screens;
   const groups = session.meta.groups
@@ -50,7 +54,7 @@
     {/each}
   </nav>
 
-  <main>
+  <main bind:this={content}>
     {#if screen}
       {#key `${screen.id}:${route.visit}`}
         {@const C = screenComponent(screen)}
@@ -165,6 +169,8 @@
     background: var(--mark);
   }
   main {
+    --sheet-top: var(--h-commandbar);
+    position: relative;
     grid-area: main;
     display: flex;
     min-width: 0;

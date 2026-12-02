@@ -928,6 +928,55 @@ textarea.input {
   content: none;
 }
 
+/* feedback: alert: a refusal is a sheet hanging from the top of its window (the content area, below the top bar, or
+   the dialog it came from), modal over that window. */
+.sheet-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-overlay);
+}
+.sheet {
+  position: absolute;
+  left: 50%;
+  top: var(--sheet-top, 0px);
+  z-index: var(--z-overlay);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s-5);
+  width: min(400px, calc(100% - 32px));
+  padding: var(--s-6) var(--s-6) var(--s-5);
+  border-radius: 0 0 var(--r-dialog) var(--r-dialog);
+  background: var(--bg-overlay);
+  box-shadow: var(--shadow-overlay);
+  transform: translateX(-50%);
+  outline: none;
+  animation: sheet-in var(--dur) var(--ease);
+}
+@keyframes sheet-in {
+  from {
+    transform: translate(-50%, -100%);
+  }
+}
+.sheet > svg {
+  width: 32px;
+  height: 32px;
+  color: var(--warning);
+}
+.sheet-title {
+  margin: 0 0 var(--s-2);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-title);
+}
+.sheet p {
+  margin: 0;
+  color: var(--text-muted);
+}
+.sheet-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--s-5);
+}
+
 /* detail: inspector: a column of the window, on its secondary background, of the look's width. */
 .drawer.inspector {
   width: var(--w-drawer);
