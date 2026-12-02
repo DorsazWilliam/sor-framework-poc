@@ -327,7 +327,7 @@
     gap: var(--s-2);
     min-height: var(--h-params);
     margin: var(--inset-content);
-    padding: var(--s-1) var(--s-4) var(--s-1) var(--s-5);
+    padding: var(--pad-entry-bar);
     border-bottom: var(--bar-rule);
     background: var(--surface);
   }
