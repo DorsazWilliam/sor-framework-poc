@@ -36,7 +36,7 @@
   });
 </script>
 
-<Dialog bind:open title={t(`cmd.${cmd.name}`)}>
+<Dialog bind:open title={t(`cmd.${cmd.name}`)} icon={cmd.kind}>
   <form id="cmd-form" onsubmit={submit}>
     {#if cmd.ids}<p class="muted">{t("ui.applies_to", { n: ids.length })}</p>{/if}
     {#each cmd.input as c (c.name)}

@@ -928,6 +928,31 @@ textarea.input {
   content: none;
 }
 
+/* dialog: alert: the dialog's icon above its title; title and text centred; the buttons share the width. */
+[data-form-dialog="alert"] .dialog {
+  width: min(400px, calc(100vw - 32px));
+}
+.dialog-icon {
+  display: grid;
+  place-items: center;
+  padding-top: var(--s-7);
+}
+.dialog-icon svg {
+  width: 32px;
+  height: 32px;
+  color: var(--accent);
+}
+[data-form-dialog="alert"] .dialog-title {
+  padding: var(--s-4) var(--s-7) var(--s-2);
+  text-align: center;
+}
+[data-form-dialog="alert"] .dialog-body p {
+  text-align: center;
+}
+[data-form-dialog="alert"] .dialog-footer > * {
+  flex: 1;
+}
+
 /* feedback: alert: a refusal is a sheet hanging from the top of its window (the content area, below the top bar, or
    the dialog it came from), modal over that window. */
 .sheet-scrim {

@@ -39,7 +39,7 @@
   const cancel = () => execute(command("run.cancel")!, { ids: [runId] });
 </script>
 
-<Dialog bind:open title={t(`cmd.${cmd.name}`)}>
+<Dialog bind:open title={t(`cmd.${cmd.name}`)} icon="run">
   {#if runId == null}
     <form id="run-form" onsubmit={start}>
       {#each cmd.input as c (c.name)}

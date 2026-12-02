@@ -75,7 +75,7 @@
 
 <svelte:window onkeydown={shortcut} />
 
-<Dialog bind:open={ui.open} title={t("ui.palette")}>
+<Dialog bind:open={ui.open} title={t("ui.palette")} icon="search">
   <Input
     bind:value={ui.query}
     placeholder={t("ui.palette_hint")}

@@ -83,7 +83,7 @@
 </Menu>
 
 {#if naming}
-  <Dialog bind:open={naming} title={t("ui.save_view_as")}>
+  <Dialog bind:open={naming} title={t("ui.save_view_as")} icon="bookmark">
     <form id="sv-form" onsubmit={create}>
       <Field label={t("ui.name")} id="sv-name"><Input id="sv-name" bind:value={name} required /></Field>
     </form>

@@ -333,7 +333,7 @@
 </section>
 
 {#if detail && tbl && nested}
-  <Dialog open title={t(`t.${tbl.name}`)}>
+  <Dialog open title={t(`t.${tbl.name}`)} icon={detail.id == null ? "create" : "update"}>
     <Detail {screen} {tbl} id={detail.id} {initial} tabs={false} {parent} onsaved={() => (detail = null)} />
   </Dialog>
 {/if}

@@ -56,7 +56,7 @@ export type Forms = {
   boolean: "check" | "switch";
   press: "none";
   menu: "list" | "searchable";
-  dialog: "dialog";
+  dialog: "dialog" | "alert";
   feedback: "toast" | "alert" | "inline";
   tabs: "underline" | "segmented";
   tiles: "cards" | "sections";
