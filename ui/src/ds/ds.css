@@ -782,6 +782,10 @@ textarea.input {
   margin-bottom: var(--s-2);
   background: var(--bg-overlay);
 }
+/* A menu shows all its items, as far as the window's height allows; a list of choices scrolls past 360 px. */
+.popover.menu {
+  max-height: var(--bits-dropdown-menu-content-available-height);
+}
 /* A select's menu is at least as wide as the select. */
 .popover.fit {
   min-width: var(--bits-dropdown-menu-anchor-width);

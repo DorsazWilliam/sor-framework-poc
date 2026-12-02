@@ -53,7 +53,7 @@
   </DropdownMenu.Trigger>
   <DropdownMenu.Portal>
     <DropdownMenu.Content
-      class={fit ? "popover fit" : "popover"}
+      class={fit ? "popover menu fit" : "popover menu"}
       {align}
       sideOffset={4}
       onOpenAutoFocus={(e) => {
