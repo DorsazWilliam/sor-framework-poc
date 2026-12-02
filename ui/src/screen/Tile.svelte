@@ -149,6 +149,14 @@
     background: var(--surface);
     box-shadow: var(--shadow-card);
   }
+  :global([data-form-tiles="sections"]) .tile {
+    padding: var(--s-6) var(--s-7) var(--s-7);
+    border: 0;
+    border-bottom: var(--bw) solid var(--border);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: calc(-1 * var(--bw)) 0 0 var(--border);
+  }
   .title {
     margin: 0;
     padding: 0;

@@ -72,6 +72,14 @@
     overflow: auto;
     background: var(--bg-app);
   }
+  /* tiles: sections: no cards; the tiles sit edge to edge, separated by hairlines (a tile's left rule falls outside
+     the scroll box for the first tile of a row and is clipped). */
+  :global([data-form-tiles="sections"]) .tiles {
+    gap: 0;
+    margin: var(--inset-content);
+    padding: 0;
+    background: transparent;
+  }
   @media (max-width: 1100px) {
     .tiles {
       grid-template-columns: repeat(2, minmax(0, 1fr));
