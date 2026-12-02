@@ -209,6 +209,10 @@
   .c:focus-within :global(.field-btn) {
     visibility: visible;
   }
+  /* The line being edited may show its fields' marks, as the look says. */
+  .line:focus-within:not(:hover) .c:not(:focus-within) :global(.field-btn) {
+    visibility: var(--line-field-mark);
+  }
   .ind {
     justify-content: center;
   }

@@ -13,6 +13,7 @@
   import { notify, region } from "../ds/feedback.svelte";
   import { t } from "../labels/i18n.svelte";
   import { fmtTime } from "../ds/format";
+  import { display } from "../app/display";
   import { ApiError } from "../api/client";
 
   // Create (row = null) or edit form generated from the table's columns; update sends changed fields only.
@@ -63,6 +64,12 @@
     if (c.enum) return "tag";
     if (free(c)) return "text";
   }
+  // labels: right: what no one types in (who and when validated, invoiced) reads as a line under the fields.
+  const footnote = $derived(
+    look.form.labels === "right" && row
+      ? tbl.columns.filter((c) => c.guarded && c.ref !== "file" && row![c.name] != null).map((c) => `${colLabel(c.name, tbl.name)} ${display(c, row![c.name])}`).join(" · ")
+      : "",
+  );
   const base = $derived(row ?? initial);
   let values = $state<Row>({});
   let errors = $state<Record<string, string>>({});
@@ -117,6 +124,7 @@
         bind:value={values[c.name]}
         readonly={c.guarded || !status.enabled}
         subject={c.name === tbl.subject}
+        inForm
         file={file && row ? { ...file, id: row.id as number, column: c.name } : undefined}
       />
     {/snippet}
@@ -144,6 +152,7 @@
         </Field>
       {/if}
     {/each}
+    {#if footnote}<p class="footnote">{footnote}</p>{/if}
     <Callouts region={here} />
   </div>
   <footer>
@@ -227,6 +236,11 @@
   }
   footer .push {
     flex: 1;
+  }
+  .footnote {
+    margin: var(--s-5) 0 0;
+    color: var(--text-muted);
+    font-size: var(--fs-caption);
   }
   /* labels: right: a time's end in small type beside it; the buttons at the end of the footer, the default last. */
   .end {

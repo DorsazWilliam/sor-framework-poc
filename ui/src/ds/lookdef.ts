@@ -44,6 +44,9 @@ export const valueTokens = [
   "w-app-mark",
   "fs-form",
   "pad-toast-icon", "r-toast-icon", "toast-icon-fill", "toast-error", "toast-success", "toast-info",
+  "min-param-field",
+  "line-field-mark",
+  "h-note",
   // the colours of a whole's parts (a donut), in order
   "part-1", "part-2", "part-3", "part-4", "part-5", "part-6",
 ] as const;
@@ -56,6 +59,7 @@ export const themeTokens = [
   "selection", "hover", "pressed", "positive", "warning", "negative", "negative-subtle", "scrim", "shadow-overlay", "shadow-drawer",
   "chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "chart-6", "heat-0", "heat-1", "heat-2", "heat-3", "heat-4",
   "avatar", "selection-fill", "control-ring", "warning-bright",
+  "warning-sign",
   // identity hues: a person's mark, a screen's icon in the nav
   "hue-1", "hue-2", "hue-3", "hue-4", "hue-5", "hue-6", "hue-7", "hue-8",
 ] as const;

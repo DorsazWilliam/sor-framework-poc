@@ -24,6 +24,9 @@
     }),
   );
 
+  // legend: list, side: a row's name reads from the start of the chart.
+  const lead = $derived(look.form.legend !== "inline");
+
   function layout(w: number) {
     const left = Math.min(w * 0.35, Math.max(...items.map((i) => textWidth(i.label)), 20) + 10);
     const right = Math.max(...items.map((i) => textWidth(i.value)), 20) + 10;
@@ -40,7 +43,7 @@
     {@const g = layout(w)}
     {#each items as it, i (i)}
       {@const y = i * look.size.chartRow + pad}
-      <text class="label" x={g.left - 8} y={y + TRACK / 2} text-anchor="end" dominant-baseline="middle">{clip(it.label, g.left - 10)}</text>
+      <text class="label" x={lead ? 0 : g.left - 8} y={y + TRACK / 2} text-anchor={lead ? "start" : "end"} dominant-baseline="middle">{clip(it.label, g.left - 10)}</text>
       <rect class="track" x={g.left} {y} width={g.s(it.g) - g.left} height={TRACK} rx={Math.min(TRACK / 2, 2)} />
       <rect
         class="bar"

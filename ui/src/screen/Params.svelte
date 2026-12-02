@@ -129,6 +129,10 @@
   .params :global(.param.wide) {
     width: var(--w-param-wide);
   }
+  /* Whether a param's field may be narrower than its content to keep within the param's width. */
+  .params :global(.param > .input) {
+    min-width: var(--min-param-field);
+  }
   .params :global(.param > span) {
     color: var(--text-muted);
   }

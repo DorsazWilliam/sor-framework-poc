@@ -682,7 +682,7 @@
     color: var(--flag-text);
   }
   .flag :global(svg) {
-    color: var(--warning);
+    color: var(--warning-sign);
   }
   :global([data-form-selection="fill"]) .row.selected .flag :global(svg) {
     color: var(--warning-on-fill);

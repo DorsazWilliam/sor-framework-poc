@@ -204,7 +204,7 @@ svg {
 }
 textarea.input {
   height: auto;
-  min-height: 56px;
+  min-height: var(--h-note);
   padding: var(--s-2) var(--s-4);
   resize: vertical;
 }
@@ -1212,7 +1212,7 @@ textarea.input {
   color: var(--accent);
 }
 .dialog-icon.destructive svg {
-  color: var(--warning);
+  color: var(--warning-sign);
 }
 [data-form-dialog="alert"] .dialog-title {
   padding: var(--s-4) var(--s-7) var(--s-2);
@@ -1257,7 +1257,7 @@ textarea.input {
 .sheet > svg {
   width: 32px;
   height: 32px;
-  color: var(--warning);
+  color: var(--warning-sign);
 }
 .sheet-title {
   margin: 0 0 var(--s-2);

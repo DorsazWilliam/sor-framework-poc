@@ -23,6 +23,7 @@
     readonly = false,
     file,
     subject = false,
+    inForm = false,
   }: {
     col: Col;
     value?: unknown;
@@ -31,12 +32,17 @@
     file?: { view: string; params: Record<string, unknown>; id: number; column: string };
     // the column says what its row is about
     subject?: boolean;
+    // the field is a form's (not a param's)
+    inForm?: boolean;
   } = $props();
 
   // The refs form `chips`: a reference to a person leads with their mark; the row's subject reads as a tag.
   const chips = $derived(look.form.refs === "chips" && !!col.ref && col.ref !== "file");
   const person = $derived(chips && col.ref === "user");
   const tag = $derived(chips && subject);
+
+  // labels: right: a free text of a form is a text area of a few lines.
+  const note = $derived(look.form.labels === "right" && inForm && col.type === "text" && !col.ref && !col.enum);
 
   const enumItems = $derived([
     ...(col.nullable ? [{ value: "", label: "" }] : []),
@@ -100,6 +106,8 @@
   <TimeInput {id} bind:value={value as number | null} />
 {:else if isNumeric(col)}
   <NumberInput {id} bind:value={value as number | null} money={col.format === "money"} />
+{:else if note}
+  <textarea class="input" {id} rows="2" bind:value={() => (value as string) ?? "", (v) => (value = v === "" && col.nullable ? null : v)}></textarea>
 {:else}
   <Input {id} bind:value={() => (value as string) ?? "", (v) => (value = v === "" && col.nullable ? null : v)} />
 {/if}
