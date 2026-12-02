@@ -14,7 +14,7 @@ The slice is built and runs (see `README.md`). The work in progress is the UI's 
 | Look `craft` | done, on `main`, `dense` pixel-identical | `ui/src/ds/looks/craft.ts`, D45 |
 | Look `mac` | done, on `main` | `ui/src/ds/looks/mac.ts`, D46 |
 | Look `material` | done, on `main` | `ui/src/ds/looks/material.ts`, D47 |
-| Review of the four looks in the app | done, fixes on `main` | D48; two items wait for the PM |
+| Review of the four looks in the app | done, fixes on `main` | D48 |
 | Docs as built | done | SPEC §20, D45–D47, README |
 | History rewrite | not started | see below |
 
@@ -69,7 +69,7 @@ On `main` (`99d457a..237aef5`), screenshots `ui/dev/screenshots/*-material-*.png
 
 ### 4. Review: done (D48)
 
-Two items change `dense` and wait for the PM: the empty fourth cell next to the number tiles of the dashboard, the trailing colon of `ui.rejected`. Then the history rewrite.
+The PM chose, on a before/after, that number tiles share their row (the one change to `dense`). The colon of `ui.rejected` is right in `dense`; the snackbar joins without it.
 
 
 Look at the four looks in the running app against the mockups; list what differs.
@@ -97,6 +97,8 @@ UI checks, from `ui/`: `npm run build` (type check, `check-ds`, bundle).
 ## Known defects, found and left
 
 - `craft`: a bare field in a popover (filter editor) is barely visible at rest.
+- `ui/dev/screenshots/dashboard-user-light.png` is older than the looks (English labels, other user).
+- No committed screenshot shows a refusal with conditions.
 - `dense`: a row's check box sits 6 px left of the header's (left: `dense` does not change).
 - `material`: search field 320 px (720 in the mockup); time entry "Fin" cell 1 px off its row.
 - The smoke test's selectors assume `dense`; it does not run in the other looks.
