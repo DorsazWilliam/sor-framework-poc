@@ -6,7 +6,10 @@
   import Badge from "../ds/Badge.svelte";
   import Tooltip from "../ds/Tooltip.svelte";
   import Icon from "../ds/Icon.svelte";
+  import IconButton from "../ds/IconButton.svelte";
+  import Select from "../ds/Select.svelte";
   import { defaultWidth, display, isNumeric } from "../app/display";
+  import { store, stored } from "../app/session.svelte";
   import { fmtNumber } from "../ds/format";
   import { look } from "../ds/look.svelte";
   import { i18n, t } from "../labels/i18n.svelte";
@@ -39,6 +42,7 @@
 
   const OVERSCAN = 8;
 
+  let gridEl = $state<HTMLDivElement>();
   let viewport = $state<HTMLDivElement>();
   let scrollTop = $state(0);
   let height = $state(0);
@@ -52,13 +56,25 @@
   // In the list form `sections`, group rows are section titles; a date group reads as a long date.
   const sections = $derived(look.form.list === "sections");
   const longDate = $derived(new Intl.DateTimeFormat(`${i18n.lang}-CH`, { weekday: "long", day: "numeric", month: "long" }));
+  // The list form `pages` shows one page of lines (a group row is a line), the page following the active row; `scroll`
+  // and `sections` show them all. The page size is a preference of the workstation. Entries [start, end) are shown,
+  // laid out from y0.
+  const paged = $derived(look.form.list === "pages");
+  const sizes = [25, 50, 100];
+  let size = $state(sizes.find((n) => String(n) === stored("page.size")) ?? sizes[0]);
+  let page = $state(0);
+  const pages = $derived(Math.max(1, Math.ceil(source.length / size)));
+  const start = $derived(paged ? Math.min(page, pages - 1) * size : 0);
+  const end = $derived(paged ? Math.min(source.length, start + size) : source.length);
+  const y0 = $derived(source.top(start));
+  const height0 = $derived(paged ? (end > start ? source.top(end - 1) + source.heightOf(end - 1) - y0 : 0) : source.height);
   // Rows show between the header rows and the total row.
   const bodyH = $derived(Math.max(0, height - (filterRow ? 2 : 1) * look.size.head - look.size.group));
-  const first = $derived(source.indexAt(scrollTop));
-  const last = $derived(source.indexAt(scrollTop + bodyH));
+  const first = $derived(Math.max(start, source.indexAt(y0 + scrollTop)));
+  const last = $derived(Math.min(end - 1, source.indexAt(y0 + scrollTop + bodyH)));
   const visible = $derived.by(() => {
     const out: number[] = [];
-    for (let i = Math.max(0, first - OVERSCAN); i <= Math.min(source.length - 1, last + OVERSCAN); i++) out.push(i);
+    for (let i = Math.max(start, first - OVERSCAN); i <= Math.min(end - 1, last + OVERSCAN); i++) out.push(i);
     return out;
   });
 
@@ -67,9 +83,21 @@
     untrack(() => {
       active = -1;
       anchor = -1;
+      page = 0;
       if (viewport) viewport.scrollTop = 0;
     });
   });
+
+  function turn(p: number) {
+    page = Math.max(0, Math.min(pages - 1, p));
+    if (viewport) viewport.scrollTop = 0;
+  }
+
+  function setSize(n: number) {
+    store("page.size", String(n));
+    page = Math.floor(start / n);
+    size = n;
+  }
   $effect(() => source.ensure(first - 40, last + 80));
   $effect(() => {
     ready = source.ready && (source.length === 0 || !!source.entry(first));
@@ -142,7 +170,8 @@
 
   function reveal(i: number) {
     if (!viewport) return;
-    const y = source.top(i);
+    if (i < start || i >= end) turn(Math.floor(i / size));
+    const y = source.top(i) - y0;
     if (y < scrollTop) viewport.scrollTop = y;
     else if (y + look.size.row > scrollTop + bodyH) viewport.scrollTop = y + look.size.row - bodyH;
   }
@@ -229,10 +258,13 @@
   {/each}
 {/snippet}
 
+<!-- The grid is the one focus target of its body: a row or its check box gives the focus to the grid, which drives the
+     active row; a row that leaves the window or the page takes no focus with it. -->
 <div
   class="grid"
   role="grid"
   tabindex="0"
+  bind:this={gridEl}
   aria-rowcount={source.length}
   aria-multiselectable="true"
   onkeydown={keydown}
@@ -277,7 +309,7 @@
     </div>
 
     <!-- svelte-ignore a11y_mouse_events_have_key_events (a native title only, for truncated cells) -->
-    <div class="body" role="rowgroup" style:height="{source.height}px" style:width="{total}px" onmouseover={titleIfTruncated}>
+    <div class="body" role="rowgroup" style:height="{height0}px" style:width="{total}px" onmouseover={titleIfTruncated} onfocusin={() => gridEl?.focus({ preventScroll: true })}>
       {#each visible as i (i)}
         {@const e = source.entry(i)}
         {#if e?.kind === "group"}
@@ -288,7 +320,7 @@
             role="row"
             tabindex="-1"
             aria-expanded={e.open}
-            style:transform="translateY({source.top(i)}px)"
+            style:transform="translateY({source.top(i) - y0}px)"
             onclick={() => {
               active = i;
               source.toggle(e.key);
@@ -316,7 +348,7 @@
             tabindex="-1"
             aria-selected={sel}
             data-id={id}
-            style:transform="translateY({source.top(i)}px)"
+            style:transform="translateY({source.top(i) - y0}px)"
             onclick={(ev) => clickRow(i, ev)}
             ondblclick={() => onopen?.(e.row)}
           >
@@ -341,7 +373,7 @@
             {/each}
           </div>
         {:else}
-          <div class="row loading" style:transform="translateY({source.top(i)}px)"><div class="cell" style:width="{total}px"><span class="skeleton"></span></div></div>
+          <div class="row loading" style:transform="translateY({source.top(i) - y0}px)"><div class="cell" style:width="{total}px"><span class="skeleton"></span></div></div>
         {/if}
       {/each}
       {#if source.ready && source.length === 0}<div class="empty-state">{t("ui.no_rows")}</div>{/if}
@@ -352,6 +384,15 @@
       {#if source.totals}{@render aggCells(source.totals)}{/if}
     </div>
   </div>
+  {#if paged}
+    <footer class="pager">
+      <span class="muted">{t("ui.rows_per_page")}</span>
+      <Select items={sizes.map((n) => ({ value: String(n), label: String(n) }))} value={String(size)} onValueChange={(v) => setSize(+v)} />
+      <span class="range">{t("ui.page_range", { from: fmtNumber(source.length ? start + 1 : 0), to: fmtNumber(end), n: fmtNumber(source.length) })}</span>
+      <IconButton icon="previous" label={t("ui.previous_page")} disabled={start === 0} onclick={() => turn(page - 1)} />
+      <IconButton icon="next" label={t("ui.next_page")} disabled={end >= source.length} onclick={() => turn(page + 1)} />
+    </footer>
+  {/if}
 </div>
 
 <style>
@@ -418,15 +459,16 @@
     padding: 0 0 0 calc((var(--w-check) - var(--checkbox-sm)) / 2);
   }
   .row .cell.check {
-    padding-left: calc(var(--depth) * var(--s-5));
+    padding-left: calc(var(--check-inset) + var(--depth) * var(--s-5));
   }
   .checkbox {
     width: var(--checkbox-sm);
     height: var(--checkbox-sm);
   }
-  /* Row checkboxes show on hover, on selected rows and on the keyboard row (Space selects). */
+  /* Row checkboxes show at rest as the look says, and on hover, on selected rows and on the keyboard row (Space
+     selects). */
   .row .checkbox {
-    opacity: 0;
+    opacity: var(--check-rest);
   }
   .row:hover .checkbox,
   .row.selected .checkbox,
@@ -668,6 +710,29 @@
   :global([data-form-list="sections"]) .row.group:hover :global(.badge),
   :global([data-form-list="sections"]) .row.group:hover :global(svg) {
     visibility: visible;
+  }
+  /* list: pages: the page footer under the list: page size, range, previous and next. */
+  :global([data-form-list="pages"]) .grid {
+    flex-direction: column;
+  }
+  .pager {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--s-4);
+    height: var(--h-footer);
+    padding: 0 var(--s-6);
+    border-top: var(--bw) solid var(--border);
+    background: var(--surface);
+  }
+  .pager :global(.select) {
+    width: auto;
+    border-color: transparent;
+    background: transparent;
+  }
+  .range {
+    margin: 0 var(--s-6) 0 var(--s-7);
   }
   .empty-state {
     padding: var(--s-8);

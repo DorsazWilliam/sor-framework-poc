@@ -81,6 +81,16 @@
     background: var(--hover);
     color: var(--text);
   }
+  /* filters: chips: a filter is a filter chip: the label size, selected (tonal) while it filters. */
+  :global([data-form-filters="chips"]) :global(.pill) {
+    color: var(--text-muted);
+    font-size: var(--fs-body);
+    font-weight: var(--fw-button);
+  }
+  :global([data-form-filters="chips"]) .pill.on {
+    background: var(--accent-subtle);
+    color: var(--text);
+  }
   :global(.pill) :global(svg),
   .pill-x :global(svg) {
     width: var(--icon-sm);

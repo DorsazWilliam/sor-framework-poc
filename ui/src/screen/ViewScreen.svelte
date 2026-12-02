@@ -103,25 +103,26 @@
       .map(command)
       .filter((c): c is Command => !!c),
   );
-  // Where a command shows (SPEC §20 Looks): the creation of the screen's table is the primary action, in the bar or
-  // (form `header`) in the screen's header with its shortcut N; the commands on the selection are in the bar or (form
-  // `floating`) in a bar over the list while rows are selected, each with the first letter of its label that no command
-  // before it took (N is the primary action's) as shortcut.
+  // Where a command shows (SPEC §20 Looks): the creation of the screen's table is the primary action, in the bar, in the
+  // screen's header (form `header`, the button shows N) or as a floating button over the list (form `fab`), with the
+  // shortcut N outside the bar. The commands on the selection are in the bar, or in a bar of their own while rows are
+  // selected: over the list (form `floating`, each with the first letter of its label that no command before it took as
+  // shortcut, N being the primary action's) or in place of the screen's header (form `contextual`).
   const primary = $derived(
-    !nested && look.form.primary === "header" ? cmds.find((c) => c.kind === "create" && c.table === tbl?.name) : undefined,
+    !nested && look.form.primary !== "bar" ? cmds.find((c) => c.kind === "create" && c.table === tbl?.name) : undefined,
   );
+  const onSelection = $derived(nested || look.form.actions === "bar" ? [] : cmds.filter((c) => c.ids && c !== primary));
   const floating = $derived.by(() => {
-    if (nested || look.form.actions !== "floating") return [];
+    if (look.form.actions !== "floating") return [];
     const used = new Set<string>(primary ? ["n"] : []);
-    return cmds
-      .filter((c) => c.ids && c !== primary)
-      .map((c) => {
-        const key = [...label(c).toLowerCase()].find((ch) => /\p{L}/u.test(ch) && !used.has(ch));
-        if (key) used.add(key);
-        return { c, key };
-      });
+    return onSelection.map((c) => {
+      const key = [...label(c).toLowerCase()].find((ch) => /\p{L}/u.test(ch) && !used.has(ch));
+      if (key) used.add(key);
+      return { c, key };
+    });
   });
-  const barCmds = $derived(cmds.filter((c) => c !== primary && !floating.some((f) => f.c === c)));
+  const contextual = $derived(look.form.actions === "contextual" && onSelection.length > 0 && selection.size > 0);
+  const barCmds = $derived(cmds.filter((c) => c !== primary && !onSelection.includes(c)));
   const here = region();
   // `id` and the conditions of the view's root tables stay in the rows (commands read them) but are not displayed; nor
   // are the columns of a child screen's link, the parent's (SPEC §19).
@@ -207,7 +208,7 @@
   function shortcut(e: KeyboardEvent) {
     const target = e.target as HTMLElement;
     if (e.ctrlKey || e.metaKey || e.altKey || target.closest("input, textarea, [contenteditable], [role=dialog], [role=menu], [role=listbox]")) return;
-    if (e.key === "Escape" && floating.length && selection.size) return (selection = new Map());
+    if (e.key === "Escape" && onSelection.length && selection.size) return (selection = new Map());
     const k = e.key.toLowerCase();
     const c = k === "n" ? primary : selection.size ? floating.find((f) => f.key === k)?.c : undefined;
     if (!c || !evaluate(c, rows, parent).enabled) return;
@@ -244,6 +245,21 @@
 <section class="screen" class:nested data-screen={screen.id} data-ready={ready || undefined} data-fresh={(ready && !reads.pending) || undefined}>
   {#if nested}
     <div class="subbar">{@render commandButtons()}</div>
+  {:else if contextual}
+    <!-- actions: contextual: while rows are selected, their commands take the place of the screen's header. -->
+    <div class="contextual">
+      <CommandBar title={tn("ui.selected", selection.size)}>
+        {#snippet lead()}<IconButton icon="close" label={t("ui.clear_selection")} onclick={() => (selection = new Map())} />{/snippet}
+        {#each onSelection as c (c.name)}
+          {@const s = evaluate(c, rows, parent)}
+          <Tooltip text={s.enabled ? "" : s.reasons.join(" · ")}>
+            <Button variant="subtle" icon={c.kind} disabled={!s.enabled} data-command={c.name} title={s.enabled ? t(`cmd.${c.name}`) : undefined} onclick={() => invoke(c)}>
+              {label(c)}
+            </Button>
+          </Tooltip>
+        {/each}
+      </CommandBar>
+    </div>
   {:else}
     <CommandBar title={screenLabel(screen)}>
       {@render commandButtons()}
@@ -252,7 +268,7 @@
           <IconButton icon="details" label={t("ui.inspector")} aria-pressed={inspecting} onclick={() => showInspector(!inspecting)} />
         {/if}
         <BarEnd>
-          {#if primary}
+          {#if primary && look.form.primary === "header"}
             {@const s = evaluate(primary, rows, parent)}
             <Tooltip text={s.enabled ? "" : s.reasons.join(" · ")}>
               <Button variant="primary" icon="create" disabled={!s.enabled} data-command={primary.name} title={t(`cmd.${primary.name}`)} onclick={() => invoke(primary!)}>
@@ -274,7 +290,7 @@
         </label>
       {/if}
       <div class="spacer"></div>
-      {#if look.form.filters === "sentence"}
+      {#if look.form.filters !== "fields"}
         <FilterPills {columns} label={(c) => colLabel(c.name, tbl?.name)} bind:filter />
       {/if}
       {#if filter.length}
@@ -301,6 +317,16 @@
           <button type="button" class="fbtn" aria-label={t("ui.clear_selection")} title={t("ui.clear_selection")} onclick={() => (selection = new Map())}>
             <Icon name="close" />
           </button>
+        </div>
+      {/if}
+      {#if primary && look.form.primary === "fab"}
+        {@const s = evaluate(primary, rows, parent)}
+        <div class="fab">
+          <Tooltip text={s.enabled ? "" : s.reasons.join(" · ")}>
+            <button type="button" class="fab-btn" disabled={!s.enabled} data-command={primary.name} title={`${t(`cmd.${primary.name}`)} (N)`} onclick={() => invoke(primary!)}>
+              <Icon name="create" />{label(primary)}
+            </button>
+          </Tooltip>
         </div>
       {/if}
       <Grid
@@ -419,6 +445,68 @@
   .fbtn:disabled {
     opacity: 0.4;
     cursor: default;
+  }
+  /* primary: fab: an extended floating button at the bottom right of the list, above its total row (and the page
+     footer in the list form pages). */
+  .fab {
+    position: absolute;
+    right: var(--s-7);
+    bottom: calc(var(--h-group) + var(--s-7));
+    z-index: 3;
+  }
+  :global([data-form-list="pages"]) .fab {
+    bottom: calc(var(--h-group) + var(--h-footer) + var(--s-7));
+  }
+  .fab-btn {
+    display: flex;
+    align-items: center;
+    gap: var(--s-5);
+    height: var(--h-fab);
+    padding: 0 var(--s-7) 0 var(--s-6);
+    border: 0;
+    border-radius: var(--r-fab);
+    background: var(--accent-subtle);
+    box-shadow: var(--shadow-overlay);
+    color: var(--accent);
+    font-weight: var(--fw-button);
+    cursor: pointer;
+  }
+  .fab-btn:hover {
+    background: color-mix(in srgb, var(--accent-subtle), var(--accent) 8%);
+  }
+  .fab-btn:disabled {
+    background: var(--header);
+    box-shadow: none;
+    color: var(--text-disabled);
+    cursor: default;
+  }
+  .fab-btn :global(svg) {
+    width: var(--icon-nav);
+    height: var(--icon-nav);
+  }
+  /* actions: contextual: the header becomes a bar on the tonal fill, the count as its title, the clear button first. */
+  .contextual {
+    flex: none;
+    height: var(--h-commandbar);
+    padding: var(--s-2) var(--s-6) 0;
+    background: var(--chrome-bar);
+  }
+  .contextual :global(.commandbar) {
+    height: 100%;
+    padding: 0 var(--s-4);
+    border: 0;
+    border-radius: calc(var(--h-commandbar) / 2);
+    background: var(--accent-subtle);
+  }
+  .contextual :global(.commandbar h1) {
+    font-size: var(--fs-section);
+    font-weight: var(--fw-semibold);
+  }
+  .contextual :global(.commandbar .commands) {
+    justify-content: flex-end;
+  }
+  .contextual :global(.btn) {
+    color: var(--text);
   }
   /* The most a shortcut fades and still reads at 4.5:1 on the bar. */
   .fbtn kbd {

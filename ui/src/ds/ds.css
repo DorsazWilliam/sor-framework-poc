@@ -96,6 +96,7 @@ svg {
   border-radius: var(--r-button);
   background: var(--control);
   box-shadow: var(--control-shadow);
+  color: var(--text-button);
   font-weight: var(--fw-button);
   white-space: nowrap;
   cursor: pointer;
@@ -252,7 +253,7 @@ textarea.input {
   width: var(--checkbox);
   height: var(--checkbox);
   padding: 0;
-  border: var(--bw) solid var(--border-strong);
+  border: var(--bw-check) solid var(--border-strong);
   border-radius: var(--r-check);
   background: var(--control);
   color: var(--text-on-accent);
@@ -319,7 +320,7 @@ textarea.input {
   gap: var(--s-4);
   min-height: var(--h-option);
   padding: 0 var(--s-4);
-  border-radius: var(--r-button);
+  border-radius: var(--r-option);
   white-space: nowrap;
   cursor: pointer;
   outline: none;
@@ -454,7 +455,7 @@ textarea.input {
 .dialog-title {
   margin: 0;
   padding: var(--s-6) var(--s-7) var(--s-4);
-  font-size: var(--fs-section);
+  font-size: var(--fs-dialog-title);
   font-weight: var(--fw-title);
 }
 .dialog-body {
@@ -515,6 +516,9 @@ textarea.input {
   grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
 }
 
+.field .input {
+  height: var(--h-field);
+}
 .field .input.num {
   max-width: 128px;
 }
@@ -552,7 +556,7 @@ textarea.input {
   color: var(--text);
 }
 .tab[data-state="active"] {
-  color: var(--text);
+  color: var(--tab-active);
   font-weight: var(--fw-semibold);
 }
 .tab[data-state="active"]::after {
@@ -750,35 +754,52 @@ textarea.input {
   transition: width var(--dur) var(--ease);
 }
 
-/* Switch (boolean: switch): a track and a thumb that slides to the end when on. */
+/* Switch (boolean: switch): a track, outlined when off, and a thumb centred at its start; on, the thumb (of its own
+   size, with the look's check mark) is centred at the end of the filled track. */
 .switch {
+  --inner: calc(var(--h-switch) - 2 * var(--switch-outline));
   position: relative;
   flex: none;
-  width: calc(var(--checkbox) * 5 / 3);
-  height: var(--checkbox);
+  width: var(--w-switch);
+  height: var(--h-switch);
   padding: 0;
-  border: 0;
-  border-radius: calc(var(--checkbox) / 2);
-  background: var(--border-strong);
+  border: var(--switch-outline) solid var(--border-strong);
+  border-radius: calc(var(--h-switch) / 2);
+  background: var(--switch-track);
   cursor: pointer;
   transition: background var(--dur) var(--ease);
 }
 .switch[data-state="checked"] {
+  border-color: var(--accent-fill);
   background: var(--accent-fill);
 }
 .switch-thumb {
   position: absolute;
-  left: calc(var(--s-1));
-  top: calc(var(--s-1));
-  width: calc(var(--checkbox) - 2 * var(--s-1));
-  height: calc(var(--checkbox) - 2 * var(--s-1));
+  top: 50%;
+  left: calc((var(--inner) - var(--switch-thumb)) / 2);
+  display: grid;
+  place-items: center;
+  width: var(--switch-thumb);
+  height: var(--switch-thumb);
   border-radius: 50%;
-  background: var(--surface);
-  transition: transform var(--dur) var(--ease);
+  background: var(--switch-thumb-off);
+  transform: translateY(-50%);
+  transition: left var(--dur) var(--ease), width var(--dur) var(--ease), height var(--dur) var(--ease);
 }
 .switch[data-state="checked"] .switch-thumb {
+  left: calc(var(--w-switch) - 2 * var(--switch-outline) - (var(--inner) + var(--switch-thumb-on)) / 2);
+  width: var(--switch-thumb-on);
+  height: var(--switch-thumb-on);
   background: var(--text-on-fill);
-  transform: translateX(calc(var(--checkbox) * 2 / 3));
+}
+.switch-thumb svg {
+  width: var(--icon-switch);
+  height: var(--icon-switch);
+  color: var(--accent);
+  visibility: hidden;
+}
+.switch[data-state="checked"] .switch-thumb svg {
+  visibility: visible;
 }
 
 /* Search field at the top of a menu (menu: searchable). */
@@ -1007,4 +1028,123 @@ textarea.input {
   width: var(--w-drawer);
   min-width: 0;
   background: var(--surface-subtle);
+}
+
+/* press: ripple: a circle of the pressed state layer grows from the pointer over the control, clipped to its shape, and
+   fades once released (ds/press.ts). */
+.ripple {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: opacity var(--dur) var(--ease);
+}
+.ripple > span {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--ripple);
+  transform: scale(0);
+  animation: ripple var(--dur-ripple) var(--ease) forwards;
+}
+.ripple[data-released] {
+  opacity: 0;
+}
+@keyframes ripple {
+  to {
+    transform: scale(1);
+  }
+}
+
+/* labels: stacked: each label above its field; a field without an outline (a switch, a check box, a file) has its
+   label on its line. */
+[data-form-labels="stacked"] .field {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--s-2);
+}
+[data-form-labels="stacked"] .field:not(:has(.input)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+[data-form-labels="stacked"] .field-error {
+  grid-column: 1 / -1;
+}
+
+/* field: floating: an outlined field; in a form its label sits on the outline at the top left (on the ground of the
+   panel the field is on), in the accent while the field has the focus. */
+:root {
+  --field-bg: var(--surface);
+}
+.dialog {
+  --field-bg: var(--bg-overlay);
+}
+[data-form-field="floating"] .input {
+  border-color: var(--border-strong);
+}
+[data-form-field="floating"] .input:hover {
+  border-color: var(--text);
+}
+[data-form-field="floating"] .input:focus,
+[data-form-field="floating"] .input:focus-within {
+  border-color: var(--accent);
+}
+[data-form-field="floating"] .input[aria-invalid="true"] {
+  border-color: var(--negative);
+  box-shadow: inset 0 0 0 var(--bw) var(--negative);
+}
+[data-form-field="floating"] .input:disabled,
+[data-form-field="floating"] .input[readonly] {
+  border-color: var(--border);
+  background: transparent;
+}
+[data-form-field="floating"] .field {
+  position: relative;
+  margin-bottom: var(--s-6);
+}
+[data-form-field="floating"] .field .input {
+  padding-left: var(--s-6);
+}
+[data-form-field="floating"] .field:has(.input) > label {
+  position: absolute;
+  z-index: 1;
+  left: var(--s-3);
+  top: 0;
+  max-width: calc(100% - 2 * var(--s-5));
+  padding: 0 var(--s-2);
+  background: var(--field-bg);
+  font-size: var(--fs-caption);
+  transform: translateY(-50%);
+}
+[data-form-field="floating"] .field:focus-within > label {
+  color: var(--accent);
+}
+[data-form-field="floating"] .field:has([aria-invalid="true"]) > label {
+  color: var(--negative);
+}
+
+/* feedback: snackbar: the toaster is a column of snackbars at the bottom centre of the window, each one line on the
+   inverse surface: icon, message, close. */
+[data-form-feedback="snackbar"] .toaster {
+  left: 50%;
+  right: auto;
+  width: min(640px, calc(100vw - 2 * var(--s-7)));
+  transform: translateX(-50%);
+}
+.snackbar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+  min-height: var(--h-option);
+  padding: var(--s-3) var(--s-4) var(--s-3) var(--s-6);
+  border-radius: var(--r-input);
+  background: var(--inverse);
+  box-shadow: var(--shadow-overlay);
+  color: var(--text-inverse);
+}
+.snackbar > p {
+  flex: 1;
+  margin: 0;
+}
+.snackbar .btn[data-variant="subtle"] svg {
+  color: var(--text-inverse);
 }

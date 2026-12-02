@@ -6,7 +6,7 @@ import type { IconSet } from "./icons/names";
 export const sizeTokens = ["h-row", "h-group", "h-grid-header", "h-chart-row", "w-check"] as const;
 
 // Motion durations: prefers-reduced-motion sets them to 0s.
-export const durationTokens = ["dur", "dur-pulse"] as const;
+export const durationTokens = ["dur", "dur-pulse", "dur-ripple"] as const;
 
 // CSS values the same in light and dark. A display time (t-saved: how long the "saved" mark shows) is not motion: it
 // stays under reduced motion.
@@ -27,6 +27,9 @@ export const valueTokens = [
   "dialog-fill", "dialog-fill-hover", "dialog-fill-pressed", "text-on-dialog-fill",
   "chrome-nav", "chrome-bar", "bg-overlay", "nav-current", "mark", "row-alt", "grid-head", "grid-head-text", "grid-rule", "col-rule", "bar-rule",
   "total-rule", "nav-icon", "fs-nav-group", "option-hover", "option-hover-text", "option-hover-mark", "chrome-params", "chrome-status",
+  "h-field", "h-footer", "w-search", "h-search", "r-search", "search-fill", "h-fab", "r-fab", "r-option", "fs-dialog-title", "text-button",
+  "tab-active", "bw-check", "ripple", "check-inset", "check-rest",
+  "w-switch", "h-switch", "switch-thumb", "switch-thumb-on", "switch-outline", "switch-track", "switch-thumb-off", "icon-switch",
 ] as const;
 
 // Colours and shadows, one value per theme.
@@ -43,21 +46,21 @@ export type SizeToken = (typeof sizeTokens)[number];
 
 // One named form per part (SPEC §20 Looks, table of forms). A part's union lists the forms its component implements.
 export type Forms = {
-  nav: "sidebar";
-  primary: "bar" | "header";
-  actions: "bar" | "floating";
+  nav: "sidebar" | "rail";
+  primary: "bar" | "header" | "fab";
+  actions: "bar" | "contextual" | "floating";
   search: "none" | "field" | "icon";
-  filters: "fields" | "sentence";
-  list: "scroll" | "sections";
+  filters: "fields" | "chips" | "sentence";
+  list: "scroll" | "pages" | "sections";
   selection: "check" | "fill" | "lead";
   detail: "drawer" | "inspector";
-  labels: "left" | "right" | "properties";
-  field: "box" | "bare";
+  labels: "left" | "right" | "stacked" | "properties";
+  field: "box" | "floating" | "bare";
   boolean: "check" | "switch";
-  press: "none";
+  press: "none" | "ripple";
   menu: "list" | "searchable";
   dialog: "dialog" | "alert";
-  feedback: "toast" | "alert" | "inline";
+  feedback: "toast" | "alert" | "snackbar" | "inline";
   tabs: "underline" | "segmented";
   tiles: "cards" | "sections";
 };

@@ -32,12 +32,12 @@
     display: flex;
     align-items: center;
     gap: var(--s-3);
-    width: 200px;
-    height: var(--h-control);
+    width: var(--w-search);
+    height: var(--h-search);
     padding: 0 var(--s-4);
     border: 0;
-    border-radius: var(--r-input);
-    background: var(--hover);
+    border-radius: var(--r-search);
+    background: var(--search-fill);
     color: var(--text-muted);
     cursor: text;
   }

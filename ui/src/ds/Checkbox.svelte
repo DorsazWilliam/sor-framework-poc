@@ -21,7 +21,7 @@
 
 {#if look.form.boolean === "switch"}
   <Switch.Root class="switch" bind:checked {id} aria-label={label} {onCheckedChange}>
-    <Switch.Thumb class="switch-thumb" />
+    <Switch.Thumb class="switch-thumb"><Icon name="checked" /></Switch.Thumb>
   </Switch.Root>
 {:else}
   <Checkbox.Root class="checkbox" bind:checked {indeterminate} {id} aria-label={label} {onCheckedChange}>

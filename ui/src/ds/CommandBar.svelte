@@ -5,7 +5,8 @@
   import { t } from "../labels/i18n.svelte";
 
   // Commands keep their full label; those that do not fit go, in order, into the "more" popover.
-  let { title, children, end }: { title: string; children?: Snippet; end?: Snippet } = $props();
+  // `lead`: what comes before the title (the contextual bar's clear button).
+  let { title, lead, children, end }: { title: string; lead?: Snippet; children?: Snippet; end?: Snippet } = $props();
 
   let shown = $state(Infinity); // number of commands in the bar
   let open = $state(false);
@@ -33,6 +34,7 @@
 </script>
 
 <div class="commandbar" role="toolbar" aria-label={title}>
+  {@render lead?.()}
   <h1>{title}</h1>
   <div class="commands" {@attach measure}>{@render children?.()}</div>
   {#if shown !== Infinity}

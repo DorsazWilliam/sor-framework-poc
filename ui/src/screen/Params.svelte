@@ -85,4 +85,34 @@
   .params :global(.spacer) {
     flex: 1;
   }
+  /* filters: chips: each param a chip, its label then its value edited in place. */
+  :global([data-form-filters="chips"]) .params {
+    flex-wrap: wrap;
+    gap: var(--s-4);
+  }
+  :global([data-form-filters="chips"]) .params :global(.param) {
+    width: auto;
+    height: var(--h-compact);
+    gap: var(--s-2);
+    padding: 0 var(--s-2) 0 var(--s-5);
+    border: var(--bw) solid var(--border);
+    border-radius: var(--r-badge);
+    font-weight: var(--fw-button);
+  }
+  :global([data-form-filters="chips"]) .params :global(.param:focus-within) {
+    border-color: var(--accent);
+  }
+  :global([data-form-filters="chips"]) .params :global(.param .input) {
+    width: auto;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  :global([data-form-filters="chips"]) .params :global(.param input) {
+    field-sizing: content;
+    min-width: 2ch;
+    padding: 0;
+  }
 </style>

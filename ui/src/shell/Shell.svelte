@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { SvelteMap } from "svelte/reactivity";
   import Icon from "../ds/Icon.svelte";
   import Toaster from "../ds/Toaster.svelte";
   import Palette from "./Palette.svelte";
@@ -7,6 +8,7 @@
   import { live } from "../app/live.svelte";
   import { go, route } from "../app/router.svelte";
   import { setSheetHost } from "../ds/feedback.svelte";
+  import { look } from "../ds/look.svelte";
   import { t, tn } from "../labels/i18n.svelte";
 
   let collapsed = $state(false);
@@ -32,10 +34,26 @@
   $effect(() => {
     if (!screen && allowed.length) go(allowed[0].id);
   });
+
+  // The nav form `rail`: the groups as destinations of a rail (icon, label, indicator); the screens of the current
+  // group as tabs above the content. A destination opens the screen last shown in its group, else its first.
+  const rail = $derived(look.form.nav === "rail");
+  const last = new SvelteMap<string, string>();
+  $effect(() => {
+    if (screen) last.set(screen.group, screen.id);
+  });
+  const tabs = $derived(groups.find((x) => x.g === screen?.group)?.screens ?? []);
 </script>
 
 <div class="shell" class:collapsed>
   <nav class="rail" aria-label={t("ui.navigation")}>
+    {#if rail}
+      {#each groups as { g, screens } (g)}
+        <a class="dest" href="#/{last.get(g) ?? screens[0].id}" aria-current={screen?.group === g ? "page" : undefined}>
+          <span class="indicator"><Icon name={screenIcon(screens[0])} /></span>{t(`g.${g}`)}
+        </a>
+      {/each}
+    {:else}
     <button class="toggle" aria-label={t("ui.toggle_nav")} aria-expanded={!collapsed} onclick={() => (collapsed = !collapsed)}>
       <Icon name="nav-toggle" />
     </button>
@@ -52,9 +70,17 @@
         {/if}
       </div>
     {/each}
+    {/if}
   </nav>
 
   <main bind:this={content}>
+    {#if rail}
+      <nav class="tabs" aria-label={screen ? t(`g.${screen.group}`) : undefined}>
+        {#each tabs as s (s.id)}
+          <a class="tab" href="#/{s.id}" data-state={s.id === route.screen ? "active" : undefined} aria-current={s.id === route.screen ? "page" : undefined}>{screenLabel(s)}</a>
+        {/each}
+      </nav>
+    {/if}
     {#if screen}
       {#key `${screen.id}:${route.visit}`}
         {@const C = screenComponent(screen)}
@@ -175,6 +201,65 @@
     display: flex;
     min-width: 0;
     min-height: 0;
+  }
+  /* nav: rail: destinations stacked under each other, centred in the rail; the indicator a pill behind the icon. The
+     content is a card beside the rail, its first row the tabs of the group's screens. */
+  :global([data-form-nav="rail"]) .rail {
+    align-items: center;
+    gap: var(--s-5);
+    border-right: 0;
+  }
+  .dest {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s-2);
+    width: 100%;
+    color: var(--text-muted);
+    font-size: var(--fs-nav-group);
+    font-weight: var(--fw-semibold);
+    text-align: center;
+    text-decoration: none;
+  }
+  .indicator {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 32px;
+    border-radius: var(--r-nav);
+  }
+  .dest:hover .indicator {
+    background: var(--hover);
+  }
+  .dest[aria-current="page"] {
+    color: var(--text);
+  }
+  .dest[aria-current="page"] .indicator {
+    background: var(--nav-current);
+  }
+  :global([data-form-nav="rail"]) main {
+    flex-direction: column;
+    margin: var(--s-4) var(--s-6) 0 0;
+    border-radius: var(--r-panel);
+    background: var(--surface);
+    overflow: hidden;
+  }
+  main > .tabs {
+    flex: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  main > .tabs .tab {
+    display: flex;
+    align-items: center;
+    flex: none;
+    color: var(--text-muted);
+    font-weight: var(--fw-button);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  main > .tabs .tab[data-state="active"] {
+    color: var(--tab-active);
   }
   .status {
     grid-area: status;
