@@ -145,6 +145,7 @@ export const dense: LookDef = {
   light: {
     "bg-app": "#f5f5f5",
     surface: "#ffffff",
+    card: "var(--surface)",
     "surface-subtle": "#fafafa",
     header: "#ededed",
     border: "#d1d1d1",
@@ -192,6 +193,7 @@ export const dense: LookDef = {
   dark: {
     "bg-app": "#141414",
     surface: "#1f1f1f",
+    card: "var(--surface)",
     "surface-subtle": "#292929",
     header: "#2b2b2b",
     border: "#424242",

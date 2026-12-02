@@ -154,6 +154,7 @@ export const mac: LookDef = {
   light: {
     "bg-app": "#fafafa",
     surface: "#ffffff",
+    card: "#ffffff",
     "surface-subtle": "#f5f5f7",
     header: "#f0f0f2",
     border: "#dcdce0",
@@ -201,6 +202,8 @@ export const mac: LookDef = {
   dark: {
     "bg-app": "#2a2a2c",
     surface: "#1e1e1f",
+    // A card is raised: lighter than the window it sits on, as in light.
+    card: "#323235",
     "surface-subtle": "#262628",
     header: "#28282a",
     border: "#3a3a3d",

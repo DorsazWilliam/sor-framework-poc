@@ -151,6 +151,7 @@ export const craft: LookDef = {
   light: {
     "bg-app": "#ffffff",
     surface: "#ffffff",
+    card: "var(--surface)",
     "surface-subtle": "#fafaf9",
     header: "#f3f2f0",
     border: "#ebeae7",
@@ -199,6 +200,7 @@ export const craft: LookDef = {
   dark: {
     "bg-app": "#141414",
     surface: "#141414",
+    card: "var(--surface)",
     "surface-subtle": "#181818",
     header: "#222222",
     border: "#2a2a2a",

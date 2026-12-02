@@ -146,7 +146,7 @@
     padding: var(--panel-pad);
     border: var(--bw) solid var(--border);
     border-radius: var(--r-panel);
-    background: var(--surface);
+    background: var(--card);
     box-shadow: var(--shadow-card);
   }
   :global([data-form-tiles="sections"]) .tile {

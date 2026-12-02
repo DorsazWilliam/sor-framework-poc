@@ -31,7 +31,7 @@ export const valueTokens = [
 
 // Colours and shadows, one value per theme.
 export const themeTokens = [
-  "bg-app", "surface", "surface-subtle", "header", "border", "border-strong", "hairline", "text", "text-muted", "text-disabled",
+  "bg-app", "surface", "surface-subtle", "card", "header", "border", "border-strong", "hairline", "text", "text-muted", "text-disabled",
   "text-on-accent", "accent", "accent-hover", "accent-pressed", "accent-subtle", "accent-fill", "accent-fill-hover", "accent-fill-pressed",
   "text-on-fill", "inverse", "text-inverse", "control",
   "selection", "hover", "pressed", "positive", "warning", "negative", "negative-subtle", "scrim", "shadow-overlay", "shadow-drawer",
