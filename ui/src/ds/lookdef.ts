@@ -47,6 +47,52 @@ export const valueTokens = [
   "min-param-field",
   "line-field-mark",
   "h-note",
+  "line-field-label",
+  "foot-chip-rule",
+  "pad-foot-chip",
+  "lh-foot-chip",
+  "h-foot-chip",
+  "seg-on-ring",
+  "seg-check",
+  "seg-divider",
+  "r-seg",
+  "w-seg",
+  "seg-pad",
+  "fw-week",
+  "fs-week",
+  "mark-ink",
+  "mark-tint",
+  "fs-person",
+  "w-person",
+  "part-name",
+  "fw-donut",
+  "fw-part-share",
+  "fs-part-share",
+  "part-share-inset",
+  "part-share-basis",
+  "pad-tiles",
+  "gap-tiles",
+  "figure-rule",
+  "figure-fill",
+  "field-num-align",
+  "r-tab-mark",
+  "tab-mark-inset",
+  "tracking-button",
+  "shadow-fab",
+  "fs-search",
+  "fw-total",
+  "check-inset-head",
+  "grid-head-sorted",
+  "sort-rank",
+  "fw-me",
+  "fs-me",
+  "w-me",
+  "tracking-label",
+  "r-app-mark",
+  "icon-app-mark",
+  "fs-app",
+  "r-sheet",
+  "h-appbar",
   // the colours of a whole's parts (a donut), in order
   "part-1", "part-2", "part-3", "part-4", "part-5", "part-6",
 ] as const;
@@ -60,6 +106,21 @@ export const themeTokens = [
   "chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "chart-6", "heat-0", "heat-1", "heat-2", "heat-3", "heat-4",
   "avatar", "selection-fill", "control-ring", "warning-bright",
   "warning-sign",
+  "foot-chip-neg-text",
+  "foot-chip-neg",
+  "meter-track",
+  "seg-on-text",
+  "seg-on",
+  "seg-fill",
+  "seg-rule",
+  "mark-ink-base",
+  "tabs-rule",
+  "fab-text",
+  "fab-fill",
+  "me-text",
+  "me-fill",
+  "app-mark-text",
+  "app-mark-fill",
   // identity hues: a person's mark, a screen's icon in the nav
   "hue-1", "hue-2", "hue-3", "hue-4", "hue-5", "hue-6", "hue-7", "hue-8",
 ] as const;
@@ -70,14 +131,14 @@ export type SizeToken = (typeof sizeTokens)[number];
 // One named form per part (SPEC §20 Looks, table of forms). A part's union lists the forms its component implements.
 export type Forms = {
   nav: "sidebar" | "rail" | "flat" | "source";
-  heading: "bar" | "title" | "toolbar";
+  heading: "bar" | "title" | "toolbar" | "tab";
   primary: "bar" | "header" | "fab";
   actions: "bar" | "contextual" | "floating";
   search: "none" | "field" | "icon";
   filters: "fields" | "chips" | "sentence";
   list: "scroll" | "pages" | "sections";
   selection: "check" | "fill" | "lead";
-  detail: "drawer" | "inspector";
+  detail: "drawer" | "inspector" | "sheet";
   labels: "left" | "right" | "stacked" | "properties";
   field: "box" | "floating" | "bare";
   boolean: "check" | "switch";
@@ -86,14 +147,15 @@ export type Forms = {
   dialog: "dialog" | "alert";
   feedback: "toast" | "alert" | "snackbar" | "inline";
   tabs: "underline" | "segmented";
-  tiles: "cards" | "sections" | "icons";
+  tiles: "cards" | "sections" | "icons" | "inline";
   columns: "declared" | "reading" | "typed";
   legend: "inline" | "list" | "side";
   target: "bar" | "step";
   refs: "text" | "chips";
-  period: "fields" | "presets";
+  period: "fields" | "presets" | "range";
   ticks: "value" | "number";
   views: "button" | "icon" | "popup";
+  meter: "track" | "over";
 };
 
 export type LookDef = {

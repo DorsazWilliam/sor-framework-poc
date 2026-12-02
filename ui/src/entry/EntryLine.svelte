@@ -66,10 +66,11 @@
   </div>
   {#key line.rev}
     {#if edit.enabled}
-      <div class="c" data-col="start_tod"><TimeInput bind:value={line.draft.start_tod} placeholder={fmtTime(start)} aria-label={t("c.start_tod")} /></div>
-      <div class="c" data-col="duration_min"><DurationInput bind:value={line.draft.duration_min} aria-label={t("c.duration_min")} /></div>
+      <div class="c" data-col="start_tod"><span class="flabel">{t("c.start_tod")}</span><TimeInput bind:value={line.draft.start_tod} placeholder={fmtTime(start)} aria-label={t("c.start_tod")} /></div>
+      <div class="c" data-col="duration_min"><span class="flabel">{t("c.duration_min")}</span><DurationInput bind:value={line.draft.duration_min} aria-label={t("c.duration_min")} /></div>
       <div class="c num end">{end}</div>
       <div class="c" data-col="folder_id" title={folder}>
+        <span class="flabel">{t("c.folder_id")}</span>
         <Combobox
           items={folderItems()}
           value={d.folder_id == null ? null : String(d.folder_id)}
@@ -79,6 +80,7 @@
         />
       </div>
       <div class="c" class:subject={subject("task_id")} data-col="task_id" title={taskLabel(d.task_id)}>
+        <span class="flabel">{t("c.task_id")}</span>
         <Combobox
           items={active ? allowedTasks(d.folder_id) : []}
           value={d.task_id == null ? null : String(d.task_id)}
@@ -89,12 +91,14 @@
       </div>
       {#if sometimes}
         <div class="c" data-col="billed_min">
+          <span class="flabel">{t("c.billed_min")}</span>
           <DurationInput bind:value={line.draft.billed_min} placeholder={num(d.duration_min, fmtDuration)} aria-label={t("c.billed_min")} />
         </div>
       {:else}
         <div class="c num end">{num(r.billed_min, fmtDuration)}</div>
       {/if}
       <div class="c free" data-col="description" title={d.description}>
+        <span class="flabel">{t("c.description")}</span>
         <Input bind:value={() => d.description ?? "", (v) => (line.draft.description = v || null)} aria-label={t("c.description")} />
       </div>
     {:else}
@@ -141,9 +145,34 @@
     color: var(--text-muted);
   }
   .c {
+    position: relative;
     display: flex;
     align-items: center;
     min-width: 0;
+  }
+  /* The line being edited may name its fields on their frame, as the look says. */
+  .flabel {
+    position: absolute;
+    left: var(--s-3);
+    top: calc((var(--h-line) - var(--h-control)) / 2 + var(--bw));
+    z-index: 1;
+    display: none;
+    max-width: calc(100% - 2 * var(--s-3));
+    padding: 0 var(--s-1);
+    overflow: hidden;
+    background: var(--line-active);
+    color: var(--text-muted);
+    font-size: var(--fs-sup);
+    line-height: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transform: translateY(-50%);
+  }
+  .line:focus-within .flabel {
+    display: var(--line-field-label);
+  }
+  .c:focus-within .flabel {
+    color: var(--accent);
   }
   .c.num {
     justify-content: flex-end;

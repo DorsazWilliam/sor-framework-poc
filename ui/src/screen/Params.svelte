@@ -2,15 +2,20 @@
   import type { Snippet } from "svelte";
   import type { Col } from "../api/contract";
   import FieldEditor from "./FieldEditor.svelte";
+  import { Popover } from "bits-ui";
   import Segmented from "../ds/Segmented.svelte";
+  import Icon from "../ds/Icon.svelte";
+  import Mark from "../ds/Mark.svelte";
+  import { lookup } from "../app/lookups.svelte";
   import { colLabel } from "../app/session.svelte";
   import { look } from "../ds/look.svelte";
-  import { isoDate } from "../ds/format";
+  import { fmtDate, isoDate } from "../ds/format";
   import { t } from "../labels/i18n.svelte";
 
   // A screen's params bar: one field per param, then the screen's own controls (children, styled `.param` for a field).
   // In the `period` form `presets`, a date followed by a date is a period: a segmented control of the periods to date
   // (the day, week, month, quarter, year that hold today, up to today) and a custom one, whose dates show as fields.
+  // In `range`, the period is one control that shows its dates; it opens the periods to date and the two dates.
   let {
     cols,
     params = $bindable(),
@@ -19,7 +24,9 @@
     children,
   }: { cols: Col[]; params: Record<string, unknown>; id: string; nested?: boolean; children?: Snippet } = $props();
 
-  const presets = $derived(look.form.period === "presets");
+  const presets = $derived(look.form.period === "presets" || look.form.period === "range");
+  const range = $derived(look.form.period === "range");
+  let opened = $state(false);
   type Part = { field: Col } | { period: [Col, Col] };
   const parts = $derived(
     cols.reduce<Part[]>((acc, c, i) => {
@@ -50,9 +57,13 @@
   }
 </script>
 
+<!-- filters: chips: a param that is a person is a chip of their mark and name. -->
 {#snippet field(p: Col)}
-  <label class="param" class:wide={!!p.ref}>
-    <span>{colLabel(p.name)}</span>
+  <label class="param" class:wide={!!p.ref} class:who={look.form.filters === "chips" && p.ref === "user"}>
+    {#if look.form.filters === "chips" && p.ref === "user" && params[p.name] != null}
+      <Mark name={lookup("user", params[p.name] as number) ?? ""} />
+    {/if}
+    <span class="plabel">{colLabel(p.name)}</span>
     <FieldEditor col={p} id="p-{id}-{p.name}" bind:value={params[p.name]} />
   </label>
 {/snippet}
@@ -64,8 +75,27 @@
     {:else}
       {@const [a, b] = part.period}
       {@const k = periodOf(a, b)}
-      <Segmented label={t("ui.period")} {items} value={editing ? "custom" : k} onchange={(v) => choose(a, b, v)} />
-      {#if editing || k === "custom"}{@render field(a)}{@render field(b)}{/if}
+      {#if range}
+        <Popover.Root bind:open={opened}>
+          <Popover.Trigger class="param period" aria-label={t("ui.period")}>
+            <Icon name="calendar" /><span class="num">{[params[a.name], params[b.name]].map((d) => (typeof d === "string" ? fmtDate(d) : "…")).join(" – ")}</span><Icon name="dropdown" />
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Content class="popover period-menu" align="start" sideOffset={4}>
+              {#each items.slice(0, -1) as it (it.value)}
+                <button type="button" class="menu-item" onclick={() => (choose(a, b, it.value), (opened = false))}>
+                  <span class="check">{#if it.value === k}<Icon name="selected" />{/if}</span>{it.label}
+                </button>
+              {/each}
+              <div class="menu-sep"></div>
+              <div class="period-fields">{@render field(a)}{@render field(b)}</div>
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>
+      {:else}
+        <Segmented label={t("ui.period")} {items} value={editing ? "custom" : k} onchange={(v) => choose(a, b, v)} />
+        {#if editing || k === "custom"}{@render field(a)}{@render field(b)}{/if}
+      {/if}
     {/if}
   {/each}
   {@render children?.()}
@@ -151,7 +181,93 @@
     padding: 0 var(--s-2) 0 var(--s-5);
     border: var(--bw) solid var(--border);
     border-radius: var(--r-badge);
+    background: transparent;
+    color: var(--text-muted);
     font-weight: var(--fw-button);
+    letter-spacing: var(--tracking-button);
+  }
+  /* A chip's label introduces its value. */
+  :global([data-form-filters="chips"]) .params :global(.param > span:first-child:not(:only-child, .person))::after {
+    content: " :";
+  }
+  /* A param that is a person, wherever a screen shows it (labelled `.param.who`), shows their mark in the filters form
+     `chips` only: there it is a chip of their mark and name. */
+  :global(:root:not([data-form-filters="chips"]) label.param.who > .person) {
+    display: none;
+  }
+  :global(:root[data-form-filters="chips"] label.param.who) {
+    width: auto;
+    height: var(--h-compact);
+    gap: var(--s-2);
+    padding: 0 var(--s-2) 0 var(--s-1);
+    border: var(--bw) solid var(--border);
+    border-radius: var(--r-badge);
+    font-weight: var(--fw-button);
+  }
+  :global(:root[data-form-filters="chips"] label.param.who > .plabel) {
+    display: none;
+  }
+  :global(:root[data-form-filters="chips"] label.param.who .input) {
+    width: auto;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  /* period: range: one chip, the calendar, the period's dates and the list mark; it opens the periods to date over
+     the two dates. */
+  .params :global(.param.period) {
+    gap: var(--s-4);
+    padding: 0 var(--s-4);
+    cursor: pointer;
+  }
+  .params :global(.param.period > svg:first-child) {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+    color: var(--accent);
+  }
+  :global(.period-menu) {
+    width: 300px;
+  }
+  :global(.period-menu .menu-item) {
+    width: 100%;
+    border: 0;
+    background: none;
+    text-align: left;
+  }
+  :global(.period-menu .menu-item:hover) {
+    background: var(--hover);
+  }
+  :global(.period-fields) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+    padding: var(--s-4);
+  }
+  :global(.period-fields .param) {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--s-4);
+    color: var(--text-muted);
+  }
+  /* filters: chips: the bar's buttons (views, clearing the filters) are chips too, their icon in the accent. */
+  :global([data-form-filters="chips"]) .params :global(.btn[data-variant="subtle"]:not(.icon-btn)) {
+    height: var(--h-compact);
+    padding: 0 var(--s-5) 0 var(--s-4);
+    border-color: var(--border);
+    border-radius: var(--r-badge);
+    color: var(--text-muted);
+    font-weight: var(--fw-button);
+  }
+  :global([data-form-filters="chips"]) .params :global(.btn[data-variant="subtle"]:not(.icon-btn) svg:first-child) {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+    color: var(--accent);
+  }
+  :global([data-form-filters="chips"]) .params :global(.btn[data-variant="subtle"]:not(.icon-btn) .label svg) {
+    display: none;
   }
   :global([data-form-filters="chips"]) .params :global(.param:focus-within) {
     border-color: var(--accent);

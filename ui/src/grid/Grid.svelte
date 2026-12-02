@@ -76,8 +76,8 @@
   const end = $derived(paged ? Math.min(source.length, start + size) : source.length);
   const y0 = $derived(source.top(start));
   const height0 = $derived(paged ? (end > start ? source.top(end - 1) + source.heightOf(end - 1) - y0 : 0) : source.height);
-  // Rows show between the header rows and the total row.
-  const bodyH = $derived(Math.max(0, height - (filterRow ? 2 : 1) * look.size.head - look.size.total));
+  // Rows show between the header rows and the total row; in `pages` the totals are in the page footer.
+  const bodyH = $derived(Math.max(0, height - (filterRow ? 2 : 1) * look.size.head - (paged ? 0 : look.size.total)));
   const first = $derived(Math.max(start, source.indexAt(y0 + scrollTop)));
   const last = $derived(Math.min(end - 1, source.indexAt(y0 + scrollTop + bodyH)));
   const visible = $derived.by(() => {
@@ -120,6 +120,8 @@
     const i = columns.findIndex((c) => aggKey(c));
     return i < 0 ? columns.length : i;
   });
+  // The summed columns the list shows, the main one first (the page footer's totals).
+  const sums = $derived(columns.filter((c) => aggKey(c) && aggKey(c) !== "count").sort((a, b) => +(b.name === main) - +(a.name === main)));
   const leadFill = $derived(columns.slice(0, lead).some((c) => c.name === fill));
   const leadWidth = $derived(columns.slice(0, lead).reduce((s, c) => s + w(c), look.size.check));
 
@@ -300,7 +302,7 @@
         {#each columns as c (c.name)}
           {@const s = sort.findIndex((x) => x.col === c.name)}
           <div class="cell hcell" class:fill={c.name === fill} role="columnheader" aria-sort={s < 0 ? "none" : sort[s].dir === "asc" ? "ascending" : "descending"} style:width="{w(c)}px">
-            <button class="hbtn" class:num={isNumeric(c)} title={c.description ?? label(c)} onclick={(e) => sortBy(c, e)}>
+            <button class="hbtn" class:num={isNumeric(c)} class:sorted={s >= 0} title={c.description ?? label(c)} onclick={(e) => sortBy(c, e)}>
               <span>{label(c)}</span>
               {#if s >= 0}
                 <Icon name={sort[s].dir === "asc" ? "sort-up" : "sort-down"} />
@@ -383,8 +385,8 @@
               {@const v = e.row[c.name]}
               <div class="cell" class:fill={c.name === fill} class:num={isNumeric(c)} class:neg={typeof v === "number" && v < 0 && isNumeric(c)} data-kind={kind(c)} style:width="{w(c)}px">
                 {#if cell}{@render cell(e.row, c)}{:else if ci === 0 && flag}
-                  <!-- feedback: alert: a refused row leads with the warning sign the sheet shows. -->
-                  <Tooltip text={flag.join(", ")}><span class="flag">{#if look.form.feedback === "alert"}<Icon name="warning" />{/if}{@render value(c, v)}</span></Tooltip>
+                  <!-- feedback: alert, snackbar: the message shows apart from the list; a refused row leads with its sign. -->
+                  <Tooltip text={flag.join(", ")}><span class="flag">{#if look.form.feedback === "alert" || look.form.feedback === "snackbar"}<Icon name="refused" />{/if}{@render value(c, v)}</span></Tooltip>
                 {:else}{@render value(c, v)}{/if}
               </div>
             {/each}
@@ -396,20 +398,36 @@
       {#if source.ready && source.length === 0}<div class="empty-state">{t("ui.no_rows")}</div>{/if}
     </div>
 
-    <div class="total" role="row" style:width="{total}px">
-      <div class="cell lead" class:fill={leadFill} style:width="{leadWidth}px">
-        {#if sections}{t("ui.total")} · {tn("ui.rows", (source.totals?.count as number) ?? 0)}{:else}{t("ui.total")}<Badge>{fmtNumber((source.totals?.count as number) ?? 0)}</Badge>{/if}
+    {#if !paged}
+      <div class="total" role="row" style:width="{total}px">
+        <div class="cell lead" class:fill={leadFill} style:width="{leadWidth}px">
+          {#if sections}{t("ui.total")} · {tn("ui.rows", (source.totals?.count as number) ?? 0)}{:else}{t("ui.total")}<Badge>{fmtNumber((source.totals?.count as number) ?? 0)}</Badge>{/if}
+        </div>
+        {#if source.totals}{@render aggCells(source.totals)}{/if}
       </div>
-      {#if source.totals}{@render aggCells(source.totals)}{/if}
-    </div>
+    {/if}
   </div>
   {#if paged}
+    <!-- list: pages: the footer holds the totals (the main one first, the others by their label) and the rows, then the
+         page size, the range and the way through the pages. -->
+    {@const tot = source.totals}
     <footer class="pager">
+      <span class="sums">
+        {#each sums as c (c.name)}
+          {@const k = aggKey(c)!}
+          <span class="sum" class:main={c.name === main}>{c.name === main ? t("ui.total") : label(c)}<b class="num">{tot ? display({ ...c, ref: undefined, enum: undefined }, tot[k]) : ""}</b></span>
+        {/each}
+        <span class="muted">{tn("ui.rows", (tot?.count as number) ?? 0)}</span>
+      </span>
       <span class="muted">{t("ui.rows_per_page")}</span>
       <Select items={sizes.map((n) => ({ value: String(n), label: String(n) }))} value={String(size)} onValueChange={(v) => setSize(+v)} />
-      <span class="range">{t("ui.page_range", { from: fmtNumber(source.length ? start + 1 : 0), to: fmtNumber(end), n: fmtNumber(source.length) })}</span>
-      <IconButton icon="previous" label={t("ui.previous_page")} disabled={start === 0} onclick={() => turn(page - 1)} />
-      <IconButton icon="next" label={t("ui.next_page")} disabled={end >= source.length} onclick={() => turn(page + 1)} />
+      <span class="range muted">{t("ui.page_range", { from: fmtNumber(source.length ? start + 1 : 0), to: fmtNumber(end), n: fmtNumber(source.length) })}</span>
+      <span class="turn">
+        <IconButton icon="first" label={t("ui.first_page")} disabled={start === 0} onclick={() => turn(0)} />
+        <IconButton icon="previous" label={t("ui.previous_page")} disabled={start === 0} onclick={() => turn(page - 1)} />
+        <IconButton icon="next" label={t("ui.next_page")} disabled={end >= source.length} onclick={() => turn(page + 1)} />
+        <IconButton icon="last" label={t("ui.last_page")} disabled={end >= source.length} onclick={() => turn(pages - 1)} />
+      </span>
     </footer>
   {/if}
 </div>
@@ -479,7 +497,7 @@
   .cell.check {
     position: relative;
     width: var(--w-check);
-    padding: 0 0 0 calc((var(--w-check) - var(--checkbox-sm)) / 2);
+    padding: 0 0 0 var(--check-inset-head);
   }
   .row .cell.check {
     padding-left: calc(var(--check-inset) + var(--depth) * var(--s-5));
@@ -532,8 +550,12 @@
     color: var(--sort-mark);
   }
   .hbtn sup {
+    display: var(--sort-rank);
     font-size: var(--fs-sup);
     color: var(--sort-mark);
+  }
+  .hbtn.sorted {
+    color: var(--grid-head-sorted);
   }
   .grip {
     position: absolute;
@@ -859,17 +881,51 @@
     justify-content: flex-end;
     gap: var(--s-4);
     height: var(--h-footer);
-    padding: 0 var(--s-6);
+    padding: 0 var(--s-6) 0 var(--s-7);
     border-top: var(--bw) solid var(--border);
     background: var(--surface);
+    font-variant-numeric: tabular-nums;
   }
   .pager :global(.select) {
     width: auto;
+    height: var(--h-compact);
+    padding: 0 0 0 var(--s-2);
     border-color: transparent;
     background: transparent;
+    box-shadow: none;
+  }
+  .sums {
+    display: flex;
+    flex: 1;
+    align-items: baseline;
+    gap: var(--s-7);
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .sum {
+    display: flex;
+    gap: var(--s-4);
+    color: var(--text-muted);
+  }
+  .sum b {
+    color: var(--text);
+    font-weight: var(--fw-semibold);
+  }
+  .sum.main {
+    color: var(--text);
+  }
+  .sum.main b {
+    font-weight: var(--fw-total);
   }
   .range {
-    margin: 0 var(--s-6) 0 var(--s-7);
+    margin: 0 var(--s-6) 0 var(--s-5);
+  }
+  .turn {
+    display: flex;
+  }
+  .turn :global(.btn:disabled svg) {
+    color: var(--border);
   }
   .empty-state {
     padding: var(--s-8);

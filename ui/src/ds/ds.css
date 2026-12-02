@@ -566,6 +566,7 @@ textarea.input {
 }
 .field .input.num {
   max-width: var(--w-field-num);
+  text-align: var(--field-num-align);
 }
 .field .date {
   max-width: var(--w-field-date);
@@ -586,7 +587,7 @@ textarea.input {
   display: flex;
   gap: var(--tabs-gap);
   padding: var(--pad-tabs);
-  border-bottom: var(--bw) solid var(--border);
+  border-bottom: var(--bw) solid var(--tabs-rule);
 }
 .tab {
   position: relative;
@@ -607,11 +608,11 @@ textarea.input {
 .tab[data-state="active"]::after {
   content: "";
   position: absolute;
-  left: var(--tab-inset);
-  right: var(--tab-inset);
+  left: var(--tab-mark-inset);
+  right: var(--tab-mark-inset);
   bottom: calc(-1 * var(--bw));
   height: var(--w-mark);
-  border-radius: calc(var(--w-mark) / 2);
+  border-radius: var(--r-tab-mark);
   background: var(--mark);
 }
 
@@ -782,6 +783,30 @@ textarea.input {
 }
 [data-form-heading="toolbar"] .commandbar .end {
   margin-left: 0;
+}
+/* heading: tab: no title where the bar has commands: the screen's tools fill the bar, its commands are icons at the
+   end, named by their tooltip. Tools brought up into the bar leave their own bar's chrome behind. */
+[data-form-heading="tab"] .commandbar .tools {
+  flex: 1;
+  min-width: 0;
+}
+[data-form-heading="tab"] .commandbar .tools > * {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+[data-form-heading="tab"] .commandbar .tools + .commands {
+  flex: none;
+}
+[data-form-heading="tab"] .commandbar .tools + .commands .btn {
+  min-width: 0;
+  width: var(--h-control);
+  padding: 0;
+}
+[data-form-heading="tab"] .commandbar .tools + .commands .btn .label {
+  display: none;
 }
 .commandbar .btn[data-variant="subtle"] {
   height: var(--h-tool);
@@ -1272,6 +1297,44 @@ textarea.input {
   display: flex;
   justify-content: flex-end;
   margin-top: var(--s-5);
+}
+
+/* detail: sheet: a card of its own beside the content (which makes room for it), from under the top of the window to
+   its foot, of the look's width; its head the title over its subtitle and the close button; its tabs share its width. */
+.drawer.side {
+  position: fixed;
+  top: var(--h-appbar);
+  right: var(--s-6);
+  bottom: var(--s-6);
+  width: var(--w-drawer);
+  min-width: 0;
+  border: 0;
+  border-radius: var(--r-sheet);
+}
+.drawer.side .drawer-head {
+  align-items: flex-start;
+  height: auto;
+  padding: var(--s-6) var(--s-5) 0 var(--panel-pad);
+  border-bottom: 0;
+}
+.drawer.side .drawer-head .heading {
+  padding-top: var(--s-2);
+}
+.drawer.side .drawer-head .heading .subtitle {
+  margin-top: var(--s-2);
+  font-size: var(--fs-body);
+}
+.drawer.side .tabs {
+  margin-top: var(--s-5);
+  padding: 0;
+}
+.drawer.side .tab {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--s-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* detail: inspector: a column of the window, on its secondary background, of the look's width. */

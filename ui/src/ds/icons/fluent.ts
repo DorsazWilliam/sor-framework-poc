@@ -70,6 +70,8 @@ import TextAlignLeft16 from "~icons/fluent/text-align-left-16-regular";
 
 import ColumnTriple20 from "~icons/fluent/column-triple-20-regular";
 import Filter16Regular from "~icons/fluent/filter-16-regular";
+import ArrowPrevious16 from "~icons/fluent/arrow-previous-16-regular";
+import ArrowNext16 from "~icons/fluent/arrow-next-16-regular";
 
 export const fluent: IconSet = {
   screen: TextBulletListSquare20,
@@ -118,6 +120,9 @@ export const fluent: IconSet = {
   selected: Checkmark16,
   error: ErrorCircle16Filled,
   warning: Warning16Filled,
+  last: ArrowNext16,
+  first: ArrowPrevious16,
+  refused: Warning16Filled,
   success: CheckmarkCircle16Filled,
   info: Info16Filled,
   "sort-up": ArrowSortUp16,

@@ -13,9 +13,9 @@ export type IconName =
   | "app" | "nav-toggle" | "nav-open" | "nav-closed" | "live" | "user" | "sign-out" | "search" | "settings"
   // controls
   | "checked" | "indeterminate" | "dropdown" | "calendar" | "previous" | "next" | "close" | "more" | "selected"
-  | "error" | "warning" | "success" | "info"
+  | "error" | "warning" | "success" | "info" | "refused"
   // grid
-  | "sort-up" | "sort-down" | "group-open" | "group-closed" | "attachment" | "filter"
+  | "sort-up" | "sort-down" | "group-open" | "group-closed" | "attachment" | "filter" | "first" | "last"
   // commands, by kind, and screen actions
   | "create" | "update" | "delete" | "run" | "custom" | "duplicate" | "details" | "upload" | "bookmark" | "clear-filters" | "columns"
   // a property's kind (detail): a time, a free text

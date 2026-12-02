@@ -51,6 +51,8 @@
   "ui.page_range": "{from}–{to} sur {n}",
   "ui.previous_page": "Page précédente",
   "ui.next_page": "Page suivante",
+  "ui.first_page": "Première page",
+  "ui.last_page": "Dernière page",
   "ui.look": "Apparence",
   "ui.look.dense": "Dense",
   "ui.look.mac": "Mac",

@@ -14,12 +14,12 @@
     display: inline-grid;
     flex: none;
     place-items: center;
-    width: calc(var(--w-lead) - var(--s-2));
-    height: calc(var(--w-lead) - var(--s-2));
+    width: var(--w-person);
+    height: var(--w-person);
     border-radius: 50%;
-    background: color-mix(in srgb, var(--hue) 14%, var(--surface));
-    color: color-mix(in srgb, var(--hue) 60%, var(--text));
-    font-size: calc(var(--fs-lead) - var(--s-0));
+    background: color-mix(in srgb, var(--hue) var(--mark-tint), var(--surface));
+    color: color-mix(in srgb, var(--hue) var(--mark-ink), var(--mark-ink-base));
+    font-size: var(--fs-person);
     font-weight: var(--fw-title);
     letter-spacing: 0;
   }

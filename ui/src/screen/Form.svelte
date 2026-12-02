@@ -13,7 +13,7 @@
   import { notify, region } from "../ds/feedback.svelte";
   import { t } from "../labels/i18n.svelte";
   import { fmtTime } from "../ds/format";
-  import { display } from "../app/display";
+  import { display, isNumeric } from "../app/display";
   import { ApiError } from "../api/client";
 
   // Create (row = null) or edit form generated from the table's columns; update sends changed fields only.
@@ -41,15 +41,18 @@
   const free = (c: TableCol) => c.type === "text" && !c.ref && !c.enum;
   // A time of day followed by a duration: in the labels form `properties` it reads as one span (start → end ·
   // duration); in `right` the time is followed by the end it gives.
+  // In `stacked`, short fields (a date, a time, a duration, a number) that follow each other share a line two by two.
+  const short = (c?: TableCol) => !!c && !c.ref && !c.enum && !c.guarded && !c.type.startsWith("_") && c.type !== "int4range" && (c.type === "date" || isNumeric(c));
   const fields = $derived.by(() => {
-    const out: { c: TableCol; span?: TableCol; end?: TableCol }[] = [];
+    const out: { c: TableCol; span?: TableCol; end?: TableCol; beside?: TableCol }[] = [];
     for (let i = 0; i < cols.length; i++) {
       const c = cols[i];
       const d = cols[i + 1];
       const timed = c.format === "tod" && c.type !== "int4range" && d?.format === "min" && !d.type.startsWith("_");
       const pair = timed && look.form.labels === "properties";
-      out.push(pair ? { c, span: d } : timed && look.form.labels === "right" ? { c, end: d } : { c });
-      if (pair) i++;
+      const beside = look.form.labels === "stacked" && short(c) && short(d);
+      out.push(pair ? { c, span: d } : timed && look.form.labels === "right" ? { c, end: d } : beside ? { c, beside: d } : { c });
+      if (pair || beside) i++;
     }
     return out;
   });
@@ -146,6 +149,14 @@
             {#if values[f.c.name] != null && values[d.name] != null}<span class="muted end">{t("ui.ends_at", { time: fmtTime(Number(values[f.c.name]) + Number(values[d.name])) })}</span>{/if}
           </div>
         </Field>
+      {:else if f.beside}
+        <div class="beside" class:dated={f.c.type === "date"}>
+          {#each [f.c, f.beside] as c (c.name)}
+            <Field label={colLabel(c.name, tbl.name)} id="f-{c.name}" error={errors[c.name]} icon={iconOf(c)}>
+              {@render editor(c)}
+            </Field>
+          {/each}
+        </div>
       {:else}
         <Field label={colLabel(f.c.name, tbl.name)} id="f-{f.c.name}" error={errors[f.c.name]} icon={iconOf(f.c)} free={free(f.c)}>
           {@render editor(f.c)}
@@ -251,6 +262,28 @@
     justify-content: flex-end;
   }
   :global([data-form-labels="right"]) footer > :global(:first-child) {
+    order: 1;
+  }
+  /* labels: stacked: two short fields share a line, a date the wider; the buttons at the end of the footer, under the
+     fields without a rule, saving last. */
+  .beside {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--s-6);
+  }
+  .beside.dated {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+  .beside :global(.input.num),
+  .beside :global(.date) {
+    max-width: none;
+  }
+  :global([data-form-labels="stacked"]) footer {
+    justify-content: flex-end;
+    padding-bottom: var(--panel-pad);
+    border-top: 0;
+  }
+  :global([data-form-labels="stacked"]) footer > :global(:first-child) {
     order: 1;
   }
 </style>

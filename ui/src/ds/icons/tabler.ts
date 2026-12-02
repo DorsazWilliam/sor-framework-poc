@@ -63,6 +63,8 @@ import AlignLeft from "~icons/tabler/align-left";
 
 import Columns3 from "~icons/tabler/columns-3";
 import TablerFilter from "~icons/tabler/filter";
+import ChevronLeftPipe from "~icons/tabler/chevron-left-pipe";
+import ChevronRightPipe from "~icons/tabler/chevron-right-pipe";
 
 export const tabler: IconSet = {
   screen: LayoutList,
@@ -111,6 +113,9 @@ export const tabler: IconSet = {
   selected: Check,
   error: AlertTriangle,
   warning: AlertTriangle,
+  last: ChevronRightPipe,
+  first: ChevronLeftPipe,
+  refused: AlertTriangle,
   success: CircleCheck,
   info: InfoCircle,
   "sort-up": ChevronUp,

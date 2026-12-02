@@ -17,7 +17,7 @@
   import Icon from "../ds/Icon.svelte";
   import IconButton from "../ds/IconButton.svelte";
   import Callouts from "../ds/Callouts.svelte";
-  import FilterPills from "../grid/FilterPills.svelte";
+  import FilterPills, { filtering } from "../grid/FilterPills.svelte";
   import Menu, { type MenuItem } from "../ds/Menu.svelte";
   import { reading, typed } from "../grid/reading";
   import BarEnd from "../shell/BarEnd.svelte";
@@ -126,6 +126,19 @@
     });
   });
   const contextual = $derived(look.form.actions === "contextual" && onSelection.length > 0 && selection.size > 0);
+  // The selection's main command: the first of the screen's own commands on its table's rows. The contextual bar
+  // shows the table's update and delete and the main command, filled; the others are in its "more" menu. The update
+  // is left out while the detail shows the row selected: its form is open.
+  const mainCmd = $derived(onSelection.find((c) => c.kind === "custom" && c.table === tbl?.name));
+  const inBar = (c: Command) => c === mainCmd || ((c.kind === "update" || c.kind === "delete") && c.table === tbl?.name);
+  const shownCmds = $derived(onSelection.filter((c) => inBar(c) && !(c.kind === "update" && detail?.id != null && ids.length === 1 && ids[0] === detail.id)));
+  const moreItems = $derived<MenuItem[]>(
+    onSelection.filter((c) => !inBar(c)).map((c) => ({ label: label(c), icon: c.kind, disabled: !evaluate(c, rows, parent).enabled, onselect: () => invoke(c) })),
+  );
+  // The conditions of the main command's rows, which the filter chips offer (filters: chips).
+  const conditions = $derived(
+    look.form.filters === "chips" && tbl && mainCmd?.when ? (tbl.actions[mainCmd.when] ?? []).flatMap((k) => v.columns.filter((c) => c.name === k)) : [],
+  );
   const barCmds = $derived(cmds.filter((c) => c !== primary && !onSelection.includes(c)));
   const here = region();
   // `id` and the conditions of the view's root tables stay in the rows (commands read them) but are not displayed; nor
@@ -202,6 +215,13 @@
     session.status = { rows: (shown?.totals?.count as number) ?? 0, selected: selection.size };
     session.shown = $state.snapshot({ screen: screen.id, params, filter });
     keep($state.snapshot({ params, wrap: { filter, sort, group }, widths, columns: chosen }));
+  });
+
+  // The search field's filter adder acts on the list shown (filters: chips).
+  $effect(() => {
+    if (nested) return;
+    filtering.current = { columns, label: (c) => colLabel(c.name, tbl?.name), get: () => filter, set: (f) => (filter = f) };
+    return () => (filtering.current = null);
   });
 
   // The palette lists the commands of the screen shown (a child screen's commands stay in its tab).
@@ -316,18 +336,26 @@
     <div class="contextual">
       <CommandBar title={tn("ui.selected", selection.size)}>
         {#snippet lead()}<IconButton icon="close" label={t("ui.clear_selection")} onclick={() => (selection = new Map())} />{/snippet}
-        {#each onSelection as c (c.name)}
+        {#each shownCmds as c (c.name)}
           {@const s = evaluate(c, rows, parent)}
           <Tooltip text={s.enabled ? "" : s.reasons.join(" · ")}>
-            <Button variant="subtle" icon={c.kind} disabled={!s.enabled} data-command={c.name} title={s.enabled ? t(`cmd.${c.name}`) : undefined} onclick={() => invoke(c)}>
+            <Button variant={c === mainCmd ? "primary" : "subtle"} icon={c.kind} disabled={!s.enabled} data-command={c.name} title={s.enabled ? t(`cmd.${c.name}`) : undefined} onclick={() => invoke(c)}>
               {label(c)}
             </Button>
           </Tooltip>
         {/each}
-        {#snippet end()}<BarEnd />{/snippet}
+        {#snippet end()}
+          {#if moreItems.length}
+            <Menu items={moreItems} align="end">
+              {#snippet trigger(props)}<IconButton icon="more" label={t("ui.more")} {...props} />{/snippet}
+            </Menu>
+          {/if}
+          <BarEnd />
+        {/snippet}
       </CommandBar>
     </div>
-  {:else}
+  {:else if look.form.heading !== "tab" || barCmds.length || (inspector && tbl)}
+    <!-- heading: tab: the screen's tab names it; a list without commands of its own has no header. -->
     <CommandBar title={screenLabel(screen)} {subtitle}>
       {@render commandButtons()}
       {#snippet end()}
@@ -358,8 +386,12 @@
           <Select id="group-{screen.id}" items={groupItems} bind:value={() => group[0] ?? "", (g) => (group = g ? [g] : [])} />
         </label>
       {/if}
+      <!-- filters: chips: the filter chips follow the params; sentence: the pills are at the end. -->
+      {#if look.form.filters === "chips"}
+        <FilterPills {columns} shown={listed} {conditions} label={(c) => colLabel(c.name, tbl?.name)} bind:filter />
+      {/if}
       <div class="spacer"></div>
-      {#if look.form.filters !== "fields"}
+      {#if look.form.filters === "sentence"}
         <FilterPills {columns} label={(c) => colLabel(c.name, tbl?.name)} bind:filter />
       {/if}
       {#if filter.length}
@@ -570,7 +602,7 @@
     z-index: 3;
   }
   :global([data-form-list="pages"]) .fab {
-    bottom: calc(var(--h-total) + var(--h-footer) + var(--s-7));
+    bottom: calc(var(--h-footer) + var(--s-7));
   }
   .fab-btn {
     display: flex;
@@ -580,14 +612,15 @@
     padding: 0 var(--s-7) 0 var(--s-6);
     border: 0;
     border-radius: var(--r-primary);
-    background: var(--accent-subtle);
-    box-shadow: var(--shadow-overlay);
-    color: var(--accent);
+    background: var(--fab-fill);
+    box-shadow: var(--shadow-fab);
+    color: var(--fab-text);
     font-weight: var(--fw-button);
+    letter-spacing: var(--tracking-button);
     cursor: pointer;
   }
   .fab-btn:hover {
-    background: color-mix(in srgb, var(--accent-subtle), var(--accent) 8%);
+    background: color-mix(in srgb, var(--fab-fill), var(--fab-text) 8%);
   }
   .fab-btn:disabled {
     background: var(--header);
@@ -620,8 +653,9 @@
   .contextual :global(.commandbar .commands) {
     justify-content: flex-end;
   }
-  .contextual :global(.btn) {
+  .contextual :global(.btn[data-variant="subtle"]) {
     color: var(--text);
+    font-weight: var(--fw-button);
   }
   /* The most a shortcut fades and still reads at 4.5:1 on the bar. */
   .fbtn kbd {

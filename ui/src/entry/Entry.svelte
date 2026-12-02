@@ -13,6 +13,7 @@
   import EntryLine from "./EntryLine.svelte";
   import { Entry, Line, addDays, forgetAllowed } from "./store.svelte";
   import Icon from "../ds/Icon.svelte";
+  import Mark from "../ds/Mark.svelte";
   import { reads, watch } from "../app/cache.svelte";
   import { lookup } from "../app/lookups.svelte";
   import { colLabel, command, screenLabel, session, table, view } from "../app/session.svelte";
@@ -217,15 +218,16 @@
         <Button onclick={() => go(today)}>{t("ui.entry.today")}</Button>
         {#if !titled}<span class="week">{t("ui.entry.week_n", { n: isoWeek(store.monday) })}<span class="muted">&ensp;{dm(store.week[0])} – {fmtDate(store.week[6])}</span></span>{/if}
         {#if users.length > 1}
-          <label class="user param">
-            <span class="muted">{colLabel("user_id", root)}</span>
+          <label class="user param who">
+            <Mark name={lookup("user", store.user) ?? ""} />
+            <span class="muted plabel">{colLabel("user_id", root)}</span>
             <Select id="entry-user" items={users} bind:value={() => String(store.user), (v) => (store.user = +v)} />
           </label>
         {/if}
         <div class="spacer"></div>
         <div class="seg" role="group">
           {#each ["day", "week"] as const as m (m)}
-            <button type="button" aria-pressed={store.mode === m} onclick={() => (store.mode = m)}>{t(`ui.entry.${m}`)}</button>
+            <button type="button" aria-pressed={store.mode === m} onclick={() => (store.mode = m)}><Icon name="selected" />{t(`ui.entry.${m}`)}</button>
           {/each}
         </div>
       </div>
@@ -288,9 +290,9 @@
         {/each}
       </div>
       <footer class="totals">
-        <span>{t("ui.entry.day")} <b>{hm(day, "done_min")}</b> / {hm(day, "due_min")}</span>
-        <span>{t("ui.entry.week")} <b>{fmtDuration(sum("done_min"))}</b> / {fmtDuration(sum("due_min"))}</span>
-        <span>{t("ui.entry.balance")} <b class:neg={balance < 0}>{balance > 0 ? "+" : ""}{fmtDuration(balance)}</b></span>
+        <span class="sum">{t("ui.entry.day")} <b>{hm(day, "done_min")}</b> / {hm(day, "due_min")}</span>
+        <span class="sum">{t("ui.entry.week")} <b>{fmtDuration(sum("done_min"))}</b> / {fmtDuration(sum("due_min"))}</span>
+        <span class="sum" class:neg={balance < 0}>{t("ui.entry.balance")} <b class:neg={balance < 0}>{balance > 0 ? "+" : ""}{fmtDuration(balance)}</b></span>
         <span class="keys">{t("ui.entry.keys")}</span>
       </footer>
     </div>
@@ -346,10 +348,12 @@
   }
   .week {
     margin: 0 var(--s-6) 0 var(--s-4);
-    font-weight: var(--fw-semibold);
+    font-size: var(--fs-week);
+    font-weight: var(--fw-week);
     white-space: nowrap;
   }
   .week .muted {
+    font-size: var(--fs-body);
     font-weight: normal;
   }
   .user {
@@ -364,26 +368,42 @@
   }
   .seg {
     display: flex;
-    padding: var(--s-1);
-    border: var(--bw) solid var(--border);
+    padding: var(--seg-pad);
+    border: var(--bw) solid var(--seg-rule);
     border-radius: var(--r-button);
-    background: var(--surface-subtle);
+    background: var(--seg-fill);
+    overflow: hidden;
   }
-  /* The segments fill the control height inside the group's padding and border. */
+  /* The segments fill the control height inside the group's padding and border; the chosen one is raised, or filled
+     and checked, as the look says. */
   .seg button {
-    height: calc(var(--h-control) - 2 * var(--s-1) - 2 * var(--bw));
+    min-width: var(--w-seg);
+    height: calc(var(--h-control) - 2 * var(--seg-pad) - 2 * var(--bw));
     padding: 0 var(--s-5);
     border: 0;
-    border-radius: calc(var(--r-button) - var(--bw));
+    border-radius: var(--r-seg);
     background: transparent;
     color: var(--text-muted);
     cursor: pointer;
   }
+  .seg button + button {
+    border-left: var(--seg-divider);
+  }
+  .seg button :global(svg) {
+    display: none;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+    margin-right: var(--s-3);
+    vertical-align: middle;
+  }
+  .seg button[aria-pressed="true"] :global(svg) {
+    display: var(--seg-check);
+  }
   .seg button[aria-pressed="true"] {
-    background: var(--control);
-    color: var(--text);
+    background: var(--seg-on);
+    color: var(--seg-on-text);
     font-weight: var(--fw-semibold);
-    box-shadow: 0 0 0 var(--bw) var(--border);
+    box-shadow: var(--seg-on-ring);
   }
   .strip {
     display: grid;
@@ -391,7 +411,7 @@
     gap: var(--gap-day);
     margin: var(--inset-content);
     padding: var(--pad-strip);
-    border-bottom: var(--bw) solid var(--border);
+    border-bottom: var(--bw) solid var(--tabs-rule);
     background: var(--surface);
   }
   .day {
@@ -490,7 +510,7 @@
     height: var(--h-meter);
     margin-top: var(--s-2);
     border-radius: var(--r-bar);
-    background: var(--header);
+    background: var(--meter-track);
     overflow: hidden;
   }
   .meter span {
@@ -604,6 +624,18 @@
   }
   .totals b.neg {
     color: var(--negative);
+  }
+  /* A total may be a chip, outlined, the balance in the negative colour when it is short. */
+  .totals .sum {
+    height: var(--h-foot-chip);
+    line-height: var(--lh-foot-chip);
+    padding: var(--pad-foot-chip);
+    border: var(--foot-chip-rule);
+    border-radius: var(--r-badge);
+  }
+  .totals .sum.neg {
+    border-color: var(--foot-chip-neg);
+    color: var(--foot-chip-neg-text);
   }
   .keys {
     margin-left: auto;

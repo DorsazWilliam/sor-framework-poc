@@ -117,13 +117,16 @@
     const i = data.rows.findLastIndex((r) => String(r[keyOf(g0)]) <= today);
     return i < 0 ? undefined : i;
   });
-  // tiles: icons: a number leads with the icon of the screen it opens, on a filled square of that screen's hue.
+  // tiles: icons: a number leads with the icon of the screen it opens, on a filled square of that screen's hue;
+  // inline: the icon leads the number's title, its secondary figure follows the figure on its line.
   const iconed = $derived(look.form.tiles === "icons" && tile.form === "number");
+  const inline = $derived(look.form.tiles === "inline" && tile.form === "number");
 </script>
 
-<article class="tile" class:figure={tile.form === "number"} class:iconed style:--cols={cols} data-tile={tile.title} data-state={failed ? "error" : !data ? "loading" : data.rows.length ? "shown" : "empty"}>
+<article class="tile" class:figure={tile.form === "number"} class:iconed class:inline style:--cols={cols} data-tile={tile.title} data-state={failed ? "error" : !data ? "loading" : data.rows.length ? "shown" : "empty"}>
   {#if iconed}<span class="tile-icon" style:--hue={hue(target?.id ?? tile.title)}><Icon name={target ? screenIcon(target) : "board"} /></span>{/if}
   <header>
+    {#if inline}<Icon name={target ? screenIcon(target) : "board"} />{/if}
     {#if target}<button class="title link" onclick={() => open()}>{title}</button>{:else}<h3 class="title">{title}</h3>{/if}
   </header>
   {#if failed}
@@ -165,6 +168,30 @@
   }
   .tile.figure {
     grid-column: auto;
+    border: var(--figure-rule);
+    background: var(--figure-fill);
+  }
+  /* tiles: inline: the number's title leads with its icon, in small type; the secondary figure on the figure's line. */
+  .inline header {
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+  }
+  .inline header :global(svg) {
+    color: var(--accent);
+  }
+  .inline .title {
+    color: var(--text-muted);
+    font-size: var(--fs-grid-head);
+    font-weight: var(--fw-button);
+  }
+  .inline :global(.number) {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--s-5);
+  }
+  .inline :global(.secondary) {
+    font-size: var(--fs-grid-head);
   }
   /* tiles: icons: the icon, then the label over the figure; the secondary figure at the end, on the figure's line. */
   :global([data-form-tiles="icons"]) .iconed {

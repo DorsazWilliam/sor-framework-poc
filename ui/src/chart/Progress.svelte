@@ -14,7 +14,7 @@
   // The track and the bar over it are the look's heights; the bar centred on the track.
   const TRACK = $derived(look.size.track);
   const BAR = $derived(look.size.trackBar);
-  const height = $derived(rows.length * look.size.chartRow);
+  const height = $derived(rows.length * (look.form.meter === "over" ? TRACK + BAR + 16 : look.size.chartRow));
   const pad = $derived((look.size.chartRow - TRACK) / 2);
   const items = $derived(
     rows.map((r) => {
@@ -26,6 +26,11 @@
 
   // legend: list, side: a row's name reads from the start of the chart.
   const lead = $derived(look.form.legend !== "inline");
+  // meter: over: the name and the figures on a line over the bar; the bar takes the width, the larger of the actual and
+  // the target its end: the actual up to the target, a gap, the rest of the target as a track closed by a stop, or
+  // what exceeds the target in the negative colour.
+  const over = $derived(look.form.meter === "over");
+  const GAP = 4;
 
   function layout(w: number) {
     const left = Math.min(w * 0.35, Math.max(...items.map((i) => textWidth(i.label)), 20) + 10);
@@ -41,6 +46,23 @@
 <Frame {title} {height} caption={actual.unit === 60 ? t("ui.unit.min") : undefined} legend={look.form.legend === "inline" ? [{ label: actual.label, color: "var(--progress-bar)" }, { label: target.label, color: "var(--progress-track-rule)" }] : []}>
   {#snippet children(w, mark)}
     {@const g = layout(w)}
+    {#if over}
+      {#each items as it, i (i)}
+        {@const y = i * (TRACK + BAR + 16)}
+        {@const by = y + TRACK + 6}
+        {@const s = scaleLinear().domain([0, Math.max(1e-9, it.a, it.g)]).range([0, w])}
+        {@const done = s(Math.min(it.a, it.g))}
+        <text class="label" x="0" y={y + TRACK / 2} dominant-baseline="middle">{clip(it.label, w - textWidth(it.value) - 16)}</text>
+        <text class="value" class:over={it.over} x={w} y={y + TRACK / 2} text-anchor="end" dominant-baseline="middle">{it.value}</text>
+        <rect class="bar" x="0" y={by} width={Math.max(0, done - (it.a === it.g ? 0 : GAP / 2))} height={BAR} rx={BAR / 2} {@attach mark(`${it.label} · ${it.value}`, done, y, onpick && (() => onpick(it.r)))} />
+        {#if it.over}
+          <rect class="over" x={done + GAP / 2} y={by} width={Math.max(0, w - done - GAP / 2)} height={BAR} rx={BAR / 2} />
+        {:else if it.a < it.g}
+          <rect class="rest" x={done + GAP / 2} y={by} width={Math.max(0, w - done - GAP / 2 - BAR - GAP)} height={BAR} rx={BAR / 2} />
+          <rect class="bar" x={w - BAR} y={by} width={BAR} height={BAR} rx={BAR / 2} />
+        {/if}
+      {/each}
+    {:else}
     {#each items as it, i (i)}
       {@const y = i * look.size.chartRow + pad}
       <text class="label" x={lead ? 0 : g.left - 8} y={y + TRACK / 2} text-anchor={lead ? "start" : "end"} dominant-baseline="middle">{clip(it.label, g.left - 10)}</text>
@@ -58,6 +80,7 @@
       <line class="target" x1={g.s(it.g)} x2={g.s(it.g)} y1={y} y2={y + TRACK} />
       <text class="value" class:over={it.over} x={w - 2} y={y + TRACK / 2} text-anchor="end" dominant-baseline="middle">{it.value}</text>
     {/each}
+    {/if}
   {/snippet}
 </Frame>
 
@@ -77,6 +100,9 @@
   }
   .bar {
     fill: var(--progress-bar);
+  }
+  .rest {
+    fill: var(--progress-track);
   }
   .over {
     fill: var(--negative);

@@ -72,6 +72,7 @@
     gap: var(--s-4);
     padding: var(--s-3) 0;
     border-bottom: var(--parts-rule);
+    color: var(--part-name);
   }
   /* legend: side: the ring at the start, its parts beside it, in small type. */
   .donut {
@@ -92,11 +93,19 @@
     font-size: var(--fs-grid-head);
   }
   .side .parts li {
+    row-gap: var(--s-1);
     white-space: nowrap;
   }
+  /* A part's share, at the end of its line, or under its name in its own size (a look's tokens). */
+  .parts li {
+    flex-wrap: wrap;
+  }
   .parts b {
-    margin-left: auto;
-    font-weight: var(--fw-semibold);
+    flex-basis: var(--part-share-basis);
+    margin-left: var(--part-share-inset);
+    color: var(--text);
+    font-size: var(--fs-part-share);
+    font-weight: var(--fw-part-share);
     font-variant-numeric: tabular-nums;
   }
   .dot {
@@ -107,6 +116,6 @@
   .total {
     fill: var(--text);
     font-size: var(--fs-donut);
-    font-weight: var(--fw-semibold);
+    font-weight: var(--fw-donut);
   }
 </style>

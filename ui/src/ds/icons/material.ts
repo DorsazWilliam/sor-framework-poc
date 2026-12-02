@@ -66,7 +66,9 @@ import SettingsOutline from "~icons/material-symbols/settings-outline";
 import Notes from "~icons/material-symbols/notes";
 
 import ViewColumnOutline from "~icons/material-symbols/view-column-outline";
-import FilterAltOutline from "~icons/material-symbols/filter-alt-outline";
+import FirstPage from "~icons/material-symbols/first-page";
+import LastPage from "~icons/material-symbols/last-page";
+import Tune from "~icons/material-symbols/tune";
 
 export const material: IconSet = {
   screen: WebAssetOutline,
@@ -115,6 +117,9 @@ export const material: IconSet = {
   selected: Check,
   error: Error,
   warning: Warning,
+  last: LastPage,
+  first: FirstPage,
+  refused: Error,
   success: CheckCircle,
   info: Info,
   "sort-up": ArrowUpward,
@@ -131,7 +136,7 @@ export const material: IconSet = {
   details: RightPanelOpenOutline,
   upload: Upload,
   bookmark: BookmarkOutline,
-  filter: FilterAltOutline,
+  filter: Tune,
   "clear-filters": FilterAltOffOutline,
   saved: CheckCircleOutline,
   locked: LockOutline,

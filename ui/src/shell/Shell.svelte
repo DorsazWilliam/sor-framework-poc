@@ -5,6 +5,7 @@
   import Palette from "./Palette.svelte";
   import NavCount from "./NavCount.svelte";
   import UserMenu from "./UserMenu.svelte";
+  import BarEnd from "./BarEnd.svelte";
   import { screenComponent } from "../screen/components";
   import { screenIcon, screenLabel, session, store, stored } from "../app/session.svelte";
   import { live } from "../app/live.svelte";
@@ -55,10 +56,36 @@
   // to its icons; every group under its label, a closed group as its label and a chevron; the user at the foot, who
   // opens the user menu. The status bar stays.
   const source = $derived(look.form.nav === "source");
+  // The nav form `rail` has a top app bar above the rail and the content: the rail's menu button, the app's mark and
+  // name, the search field, the user's settings and their mark, whose dot is the live state. There is no status bar: a
+  // list's footer says its rows, the contextual bar its selection. The menu button opens every screen of every group
+  // in a navigation drawer over the content, closed by a choice, Escape or a click beside it.
+  let drawer = $state(false);
   const counted = (s: (typeof allowed)[number]) => !!s.table && !s.component && !s.tiles.length && Object.keys(s.defaults).length > 0;
 </script>
 
-<div class="shell" class:collapsed={collapsed && !flat} class:flat>
+<div class="shell" class:collapsed={collapsed && !flat && !rail} class:flat class:appbar={rail}>
+  {#if rail}
+    <header class="bar">
+      <span class="menu"><button type="button" class="fold" aria-label={t("ui.navigation")} aria-expanded={drawer} onclick={() => (drawer = !drawer)}><Icon name="nav-toggle" /></button></span>
+      <span class="prod"><span class="app"><Icon name="app" /></span><span class="appname">{t("ui.app_name")}</span></span>
+      <BarEnd place="app" />
+      <span class="me" data-state={live.state} title="{session.me.name} · {t(`ui.live.${live.state}`)}">{initials(session.me.name)}</span>
+    </header>
+    {#if drawer}
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (Escape closes it) -->
+      <div class="scrim" onclick={() => (drawer = false)}></div>
+      <!-- svelte-ignore a11y_no_noninteractive_element_interactions (Escape bubbling from a link closes it) -->
+      <nav class="navdrawer" aria-label={t("ui.navigation")} onkeydown={(e) => e.key === "Escape" && (drawer = false)}>
+        {#each groups as { g, screens } (g)}
+          <div class="glabel">{t(`g.${g}`)}</div>
+          {#each screens as s (s.id)}
+            <a class="item" href="#/{s.id}" aria-current={s.id === route.screen ? "page" : undefined} onclick={() => (drawer = false)}><Icon name={screenIcon(s)} /><span>{screenLabel(s)}</span></a>
+          {/each}
+        {/each}
+      </nav>
+    {/if}
+  {/if}
   <nav class="rail" aria-label={t("ui.navigation")}>
     {#if source}
       <div class="brand top">
@@ -139,7 +166,7 @@
     {/if}
   </main>
 
-  {#if !flat}
+  {#if !flat && !rail}
     <footer class="status">
       <span>{tn("ui.rows", session.status.rows)}</span>
       {#if session.status.selected}<span>{tn("ui.selected", session.status.selected)}</span>{/if}
@@ -273,6 +300,7 @@
     color: var(--text-muted);
     font-size: var(--fs-nav-group);
     font-weight: var(--fw-semibold);
+    letter-spacing: var(--tracking-label);
     text-align: center;
     text-decoration: none;
   }
@@ -303,10 +331,83 @@
   }
   :global([data-form-nav="rail"]) main {
     flex-direction: column;
-    margin: var(--s-4) var(--s-6) 0 0;
-    border-radius: var(--r-panel);
+    margin: 0 var(--s-6) var(--s-6) 0;
+    border-radius: var(--r-sheet);
     background: var(--surface);
     overflow: hidden;
+  }
+  /* nav: rail: the top app bar over the rail and the content; the menu button above the rail's destinations, the
+     app's mark and name, the search field, the settings and the user's mark at the end. */
+  .shell.appbar {
+    grid-template: "bar bar" var(--h-appbar) "rail main" minmax(0, 1fr) / var(--w-nav) minmax(0, 1fr);
+  }
+  .bar {
+    grid-area: bar;
+    display: flex;
+    align-items: center;
+    gap: var(--s-5);
+    padding: 0 var(--s-6) 0 0;
+    background: var(--chrome-nav);
+  }
+  .bar .menu {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: calc(var(--w-nav) - var(--s-2));
+  }
+  .bar .fold {
+    width: var(--h-search);
+    height: var(--h-search);
+  }
+  .bar :global(svg) {
+    width: var(--icon-nav);
+    height: var(--icon-nav);
+  }
+  .prod {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--s-4);
+    width: 248px;
+    font-size: var(--fs-app);
+    line-height: var(--lh-figure);
+    white-space: nowrap;
+  }
+  .prod .app {
+    flex: none;
+  }
+  .prod .app :global(svg) {
+    width: var(--icon-app-mark);
+    height: var(--icon-app-mark);
+  }
+  /* The navigation drawer: every group's screens, over the content, from the start of the window. */
+  .navdrawer {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: var(--z-overlay);
+    display: flex;
+    flex-direction: column;
+    width: 360px;
+    padding: var(--s-5);
+    overflow-y: auto;
+    border-radius: 0 var(--r-sheet) var(--r-sheet) 0;
+    background: var(--bg-overlay);
+    box-shadow: var(--shadow-overlay);
+  }
+  .navdrawer .glabel {
+    padding: var(--s-6) var(--s-6) var(--s-4);
+    cursor: default;
+  }
+  .navdrawer .item {
+    flex: none;
+    padding: 0 var(--s-7) 0 var(--s-6);
+    border-radius: calc(var(--h-nav) / 2);
+  }
+  /* detail: sheet: the content makes room for the sheet beside it. */
+  :global([data-form-detail="sheet"]) .shell:has(:global(.drawer.side)) main {
+    margin-right: calc(var(--w-drawer) + 2 * var(--s-6));
   }
   main > .tabs {
     flex: none;
@@ -406,9 +507,9 @@
     place-items: center;
     width: var(--w-app-mark);
     height: var(--w-app-mark);
-    border-radius: var(--r-button);
-    background: var(--text);
-    color: var(--surface);
+    border-radius: var(--r-app-mark);
+    background: var(--app-mark-fill);
+    color: var(--app-mark-text);
   }
   .app :global(svg) {
     width: var(--icon-cell);
@@ -466,13 +567,13 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: calc(var(--w-lead) + var(--s-1));
-    height: calc(var(--w-lead) + var(--s-1));
+    width: var(--w-me);
+    height: var(--w-me);
     border-radius: 50%;
-    background: var(--hover);
-    color: var(--text-muted);
-    font-size: var(--fs-lead);
-    font-weight: var(--fw-title);
+    background: var(--me-fill);
+    color: var(--me-text);
+    font-size: var(--fs-me);
+    font-weight: var(--fw-me);
   }
   .me::after {
     content: "";

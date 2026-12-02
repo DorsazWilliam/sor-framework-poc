@@ -30,9 +30,15 @@
     end?: Snippet;
   } = $props();
 
-  const titled = $derived(look.form.heading !== "bar");
-  const inHeader = $derived(look.form.heading === "title" || (look.form.heading === "toolbar" && !children));
-  const line = $derived(typeof subtitle === "function" ? subtitle(inHeader) : subtitle);
+  // heading: tab: the screen's title is its tab; a header with commands holds the tools and the commands (as icons),
+  // without a title; one without commands is the title, the tools under it. A bar with a lead (the contextual bar)
+  // keeps its title: the selection's count.
+  const tab = $derived(look.form.heading === "tab" && !lead);
+  const titled = $derived(look.form.heading === "title" || look.form.heading === "toolbar");
+  const inHeader = $derived(look.form.heading === "title" || (look.form.heading === "toolbar" && !children) || (tab && !!children));
+  // Whether the header draws the subtitle, which tells the tools not to.
+  const lined = $derived(titled && inHeader);
+  const line = $derived(typeof subtitle === "function" ? subtitle(lined) : subtitle);
 
   let shown = $state(Infinity); // number of commands in the bar
   let open = $state(false);
@@ -64,6 +70,8 @@
   {#if titled}
     <div class="heading"><h1>{title}</h1>{#if line}<p class="subtitle">{line}</p>{/if}</div>
     {#if tools && inHeader}<div class="tools">{@render tools(true)}</div>{/if}
+  {:else if tab && children}
+    {#if tools}<div class="tools">{@render tools(false)}</div>{/if}
   {:else}
     <h1>{title}</h1>
   {/if}

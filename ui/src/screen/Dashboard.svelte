@@ -110,9 +110,9 @@
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     align-content: start;
-    gap: var(--s-5);
+    gap: var(--gap-tiles);
     flex: 1;
-    padding: var(--panel-pad);
+    padding: var(--pad-tiles);
     overflow: auto;
     background: var(--tiles-fill);
   }

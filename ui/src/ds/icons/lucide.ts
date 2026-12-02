@@ -65,6 +65,8 @@ import AlignLeft from "~icons/lucide/align-left";
 
 import Columns3 from "~icons/lucide/columns-3";
 import Funnel from "~icons/lucide/funnel";
+import ChevronFirst from "~icons/lucide/chevron-first";
+import ChevronLast from "~icons/lucide/chevron-last";
 
 export const lucide: IconSet = {
   screen: LayoutList,
@@ -113,6 +115,9 @@ export const lucide: IconSet = {
   selected: Check,
   error: CircleAlert,
   warning: TriangleAlert,
+  last: ChevronLast,
+  first: ChevronFirst,
+  refused: TriangleAlert,
   success: CircleCheck,
   info: Info,
   "sort-up": ArrowUp,

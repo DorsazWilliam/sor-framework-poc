@@ -7,7 +7,8 @@
   import { t } from "../labels/i18n.svelte";
 
   // The detail beside the content, in the look's `detail` form: a drawer (its width dragged by a grip, closed by
-  // Escape), or an inspector (a column of the window, of the look's width, that stays until it is closed).
+  // Escape), an inspector (a column of the window, of the look's width, that stays until it is closed), or a sheet (a
+  // card of its own beside the content, of the look's width, closed as a drawer).
   // In the `heading` form `title`, its head is the path to what it shows (`crumb`), its `actions` and close, then the
   // title over its `subtitle`; in `toolbar`, the title over its subtitle and close; in `bar`, the title and close.
   let {
@@ -29,6 +30,8 @@
   } = $props();
 
   const inspector = $derived(look.form.detail === "inspector");
+  // detail: sheet: a card of its own beside the content, of the look's width; its title over its subtitle.
+  const sheet = $derived(look.form.detail === "sheet");
   const titled = $derived(look.form.heading === "title");
 
   function resize(e: PointerEvent) {
@@ -45,10 +48,11 @@
 <aside
   class="drawer"
   class:inspector
-  style:width={inspector ? undefined : `${width}px`}
+  class:side={sheet}
+  style:width={inspector || sheet ? undefined : `${width}px`}
   onkeydown={(e) => !inspector && e.key === "Escape" && !e.defaultPrevented && onclose()}
 >
-  {#if !inspector}<div class="drawer-grip" role="separator" aria-orientation="vertical" onpointerdown={resize}></div>{/if}
+  {#if !inspector && !sheet}<div class="drawer-grip" role="separator" aria-orientation="vertical" onpointerdown={resize}></div>{/if}
   {#if titled}
     <header class="drawer-head titled">
       <div class="crumb">
@@ -62,7 +66,7 @@
   {:else}
     <!-- heading: toolbar: the title over its subtitle. -->
     <header class="drawer-head">
-      {#if look.form.heading === "toolbar" && subtitle}
+      {#if (look.form.heading === "toolbar" || sheet) && subtitle}
         <div class="heading"><h2>{title}</h2><p class="subtitle">{subtitle}</p></div>
       {:else}
         <h2>{title}</h2>
