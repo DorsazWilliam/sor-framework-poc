@@ -9,10 +9,11 @@
 <div class="toaster" role="status" aria-live="polite">
   {#each messages.filter((m) => !inRegion(m)) as x (x.id)}
     {#if look.form.feedback === "snackbar"}
+      {@const line = [x.title, ...(x.lines ?? [])].join(" · ")}
       <!-- feedback: snackbar: one line, the message and its conditions run on. -->
       <div class="snackbar" data-kind={x.kind}>
         <Icon name={x.kind} />
-        <p>{[x.title, ...(x.lines ?? [])].join(" · ")}</p>
+        <p title={line}>{line}</p>
         <IconButton icon="close" label={t("ui.close")} onclick={() => dismiss(x.id)} />
       </div>
     {:else}

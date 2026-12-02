@@ -1130,11 +1130,13 @@ textarea.input {
 }
 
 /* feedback: snackbar: the toaster is a column of snackbars at the bottom centre of the window, each one line on the
-   inverse surface: icon, message, close. */
+   inverse surface: icon, message, close. A longer line widens the column up to the window; only beyond is it cut. */
 [data-form-feedback="snackbar"] .toaster {
   left: 50%;
   right: auto;
-  width: min(640px, calc(100vw - 2 * var(--s-7)));
+  width: max-content;
+  min-width: min(640px, calc(100vw - 2 * var(--s-7)));
+  max-width: calc(100vw - 2 * var(--s-7));
   transform: translateX(-50%);
 }
 .snackbar {
@@ -1150,7 +1152,11 @@ textarea.input {
 }
 .snackbar > p {
   flex: 1;
+  min-width: 0;
   margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .snackbar .btn[data-variant="subtle"] svg {
   color: var(--text-inverse);
