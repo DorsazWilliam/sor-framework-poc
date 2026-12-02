@@ -46,7 +46,9 @@ Works end to end on a fresh `docker compose up`: keyboard time entry, expenses w
 
 Also: a dashboard made of tiles (a tile is a wrapped view drawn as a number, bars, a donut, progress bars or a calendar heatmap; hand-made SVG), and a client-side view cache invalidated by the live stream, so navigation and page reloads paint at once.
 
-The UI's look is one typed object (`ui/src/ds/looks/`): token values for light and dark, a named form per part of the UI, an icon set. Components read tokens and forms, never the look's name. One look is built so far, `dense`; the selector in the user menu lists the looks.
+The UI's look is one typed object (`ui/src/ds/looks/`): token values for light and dark, a named form per part of the UI, an icon set. Components read tokens and forms, never the look's name. One look is built so far, `dense`; the selector in the user menu lists the looks. Three more (`mac`, `material`, `craft`) are in progress: see [docs/HANDOFF.md](docs/HANDOFF.md) and the mockups in [docs/looks](docs/looks). Ctrl+K opens a palette of the screens and of the current screen's commands.
+
+How the project was built, as a method: [docs/APPROACH.md](docs/APPROACH.md).
 
 Known limits:
 
