@@ -161,6 +161,7 @@
   :global([data-form-tiles="sections"]) .figure {
     gap: var(--s-2);
     padding: var(--s-6) var(--s-7);
+    border-top: var(--bw) solid var(--border);
   }
   :global([data-form-tiles="sections"]) .figure:first-child {
     padding-left: 0;

@@ -5,7 +5,8 @@
   import History from "./History.svelte";
   import { screenComponent } from "./components";
   import { follow } from "../app/cache.svelte";
-  import { screenLabel, view } from "../app/session.svelte";
+  import type { Command } from "../api/contract";
+  import { command, screenLabel, view } from "../app/session.svelte";
   import { t } from "../labels/i18n.svelte";
 
   // Drawer content: the form of a row (read through the table's list view), child screens, history.
@@ -36,6 +37,10 @@
     ...(row && tabs ? screen.children.map((c) => ({ value: c.id, label: screenLabel(c) })) : []),
     ...(row && tabs ? [{ value: "history", label: t("ui.history") }] : []),
   ]);
+  // The screen's commands on its table's rows that need no input: the form may offer them on its row.
+  const rowCommands = $derived(
+    screen.commands.map(command).filter((c): c is Command => !!c && c.table === tbl.name && c.kind === "custom" && !!c.ids && !c.rootless && !c.input.length),
+  );
   const rootId = $derived(row && (tbl.root === tbl.name ? (row.id as number) : (row[tbl.child_fk!] as number)));
   const linked = (c: Screen) => Object.fromEntries(Object.entries(c.link ?? {}).map(([p, col]) => [p, row![col]]));
 </script>
@@ -44,7 +49,7 @@
   <Tabs bind:value={tab} {items}>
     {#snippet panel(v)}
       {#if v === "form"}
-        <Form {tbl} {row} {initial} file={{ view: tbl.name, params: {} }} {parent} {onsaved} />
+        <Form {tbl} {row} {initial} file={{ view: tbl.name, params: {} }} {parent} {onsaved} commands={rowCommands} />
       {:else if v === "history"}
         <History root={tbl.root} id={rootId!} />
       {:else}

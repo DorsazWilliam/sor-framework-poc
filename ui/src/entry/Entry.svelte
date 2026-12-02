@@ -210,7 +210,7 @@
         <Button onclick={() => go(today)}>{t("ui.entry.today")}</Button>
         {#if !titled}<span class="week">{t("ui.entry.week_n", { n: isoWeek(store.monday) })}<span class="muted">&ensp;{dm(store.week[0])} – {fmtDate(store.week[6])}</span></span>{/if}
         {#if users.length > 1}
-          <label class="user">
+          <label class="user param">
             <span class="muted">{colLabel("user_id", root)}</span>
             <Select id="entry-user" items={users} bind:value={() => String(store.user), (v) => (store.user = +v)} />
           </label>

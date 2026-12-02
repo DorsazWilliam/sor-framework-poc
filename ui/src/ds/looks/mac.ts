@@ -195,6 +195,10 @@ export const mac: LookDef = {
     "line-rule": "var(--bw) solid var(--border)",
     "h-line": "var(--h-control)",
     "text-derived": "var(--text-muted)",
+    "float-fill": "var(--bg-overlay)",
+    "float-text": "inherit",
+    "float-rule": "var(--bw) solid var(--border)",
+    "fs-float": "var(--fs-body)",
   },
 
   light: {

@@ -220,6 +220,17 @@ textarea.input {
   flex: 1;
   align-items: center;
 }
+.date-long {
+  display: none;
+  cursor: text;
+}
+/* filters: sentence: a param's date reads in words until it is edited. */
+:root[data-form-filters="sentence"] label.param .date:not(:focus-within) .date-long {
+  display: inline;
+}
+:root[data-form-filters="sentence"] label.param .date:not(:focus-within) .date-segments {
+  display: none;
+}
 .date-seg {
   padding: 0;
   border-radius: var(--r-input);
@@ -374,11 +385,12 @@ textarea.input {
   z-index: var(--z-toast);
   max-width: 320px;
   padding: var(--s-2) var(--s-4);
-  border: var(--bw) solid var(--border);
+  border: var(--float-rule);
   border-radius: var(--r-panel);
-  background: var(--bg-overlay);
+  background: var(--float-fill);
   box-shadow: var(--shadow-overlay);
-  font-size: var(--fs-body);
+  color: var(--float-text);
+  font-size: var(--fs-float);
 }
 .tip-anchor {
   display: inline-flex;
@@ -723,10 +735,11 @@ textarea.input {
   grid-template-columns: auto 1fr auto;
   gap: var(--s-4);
   padding: var(--s-5);
-  border: var(--bw) solid var(--border);
+  border: var(--float-rule);
   border-radius: var(--r-panel);
-  background: var(--bg-overlay);
+  background: var(--float-fill);
   box-shadow: var(--shadow-overlay);
+  color: var(--float-text);
 }
 .toast[data-kind="error"] > svg:first-child {
   color: var(--negative);

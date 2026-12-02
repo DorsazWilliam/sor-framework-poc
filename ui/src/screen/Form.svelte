@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { Row, Table, TableCol } from "../api/contract";
+  import type { Command, Row, Table, TableCol } from "../api/contract";
+  import { look } from "../ds/look.svelte";
   import Button from "../ds/Button.svelte";
   import Field from "../ds/Field.svelte";
   import Tooltip from "../ds/Tooltip.svelte";
@@ -21,6 +22,7 @@
     file,
     parent,
     onsaved,
+    commands = [],
   }: {
     tbl: Table;
     row: Row | null;
@@ -28,6 +30,7 @@
     file?: { view: string; params: Record<string, unknown> };
     parent?: Row;
     onsaved: (id: number) => void;
+    commands?: Command[];
   } = $props();
 
   const cols = $derived(tbl.columns.filter((c) => c.name !== "id" && (!c.guarded || c.ref === "file")));
@@ -114,6 +117,13 @@
     {#if changed.length && row}
       <Button onclick={() => (values = structuredClone($state.snapshot(base)))}>{t("ui.discard")}</Button>
     {/if}
+    <!-- labels: properties: the row's commands it allows sit by its save; a refusal shows in this form. -->
+    {#if look.form.labels === "properties"}
+      <span class="push"></span>
+      {#each row ? commands.filter((c) => evaluate(c, [row!], parent).enabled) : [] as c (c.name)}
+        <Button icon={c.kind} data-command={c.name} onclick={() => execute(c, { ids: [row!.id] }, undefined, here)}>{t(`cmd.${c.name}`)}</Button>
+      {/each}
+    {/if}
   </footer>
 </form>
 
@@ -151,11 +161,17 @@
   }
   /* labels: properties: the footer under the sheet, without a rule; discarding first, saving at the end. */
   :global([data-form-labels="properties"]) footer {
+    flex-wrap: wrap;
     padding-bottom: var(--panel-pad);
     border-top: 0;
   }
+  :global([data-form-labels="properties"]) footer > :global(*) {
+    flex: none;
+  }
   :global([data-form-labels="properties"]) footer > :global(:first-child) {
     order: 1;
-    margin-left: auto;
+  }
+  footer .push {
+    flex: 1;
   }
 </style>

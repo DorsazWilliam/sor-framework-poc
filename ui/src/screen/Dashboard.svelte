@@ -11,6 +11,7 @@
   import { keep, route, type ScreenState } from "../app/router.svelte";
   import { screenLabel, session, view } from "../app/session.svelte";
   import { display } from "../app/display";
+  import { i18n } from "../labels/i18n.svelte";
 
   // A screen with tiles (SPEC §20 Dashboard): its params bar feeds every tile whose view has a param of the same
   // name; its state (params, tiles) is in the URL and is what a saved view keeps.
@@ -28,11 +29,13 @@
     [...new Map(permitted.flatMap((x) => view(x.view)!.params.filter((p) => !x.params?.[p.name]).map((p): [string, Col] => [p.name, p]))).values()],
   );
   const ready = $derived(permitted.every((x) => shown.has(x)));
-  // What the tiles show, in a line: the params' values, a date following a date read as a span.
+  // What the tiles show, in a line: the params' values, dates in words, a date following a date read as a span.
+  const longDate = $derived(new Intl.DateTimeFormat(`${i18n.lang}-CH`, { day: "numeric", month: "long", year: "numeric" }));
   const subtitle = $derived(
     cols
       .reduce<string[]>((acc, c, i) => {
-        const x = display(c, params[c.name]);
+        const v = params[c.name];
+        const x = c.type === "date" && typeof v === "string" ? longDate.format(new Date(`${v}T12:00`)) : display(c, v);
         if (x && c.type === "date" && cols[i - 1]?.type === "date" && acc.length) acc[acc.length - 1] += ` – ${x}`;
         else if (x) acc.push(x);
         return acc;

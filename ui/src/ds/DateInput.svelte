@@ -5,6 +5,9 @@
   import { i18n } from "../labels/i18n.svelte";
 
   let { value = $bindable(), id }: { value?: string | null; id?: string } = $props();
+
+  // The date in words: a look may show it in place of the segments while the field is not being edited.
+  const long = $derived(value ? new Intl.DateTimeFormat(`${i18n.lang}-CH`, { day: "numeric", month: "long", year: "numeric" }).format(new Date(`${value}T12:00`)) : "");
 </script>
 
 <DatePicker.Root
@@ -17,6 +20,8 @@
 >
   <DatePicker.Input class="input date" {id}>
     {#snippet children({ segments })}
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the segments take the keys) -->
+      <span class="date-long" aria-hidden="true" onclick={(e) => e.currentTarget.parentElement?.querySelector<HTMLElement>(".date-seg[role=spinbutton]")?.focus()}>{long}</span>
       <span class="date-segments">
         {#each segments as { part, value: v }, i (i)}
           <DatePicker.Segment {part} class="date-seg">{v}</DatePicker.Segment>

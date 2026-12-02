@@ -34,16 +34,17 @@
     border-bottom: var(--bar-rule);
     background: var(--chrome-params);
   }
-  /* filters: sentence: the params read as a sentence, each value an underlined word edited in place. */
+  /* filters: sentence: the params read as a sentence, each value an underlined word edited in place; a param a
+     screen shows elsewhere (labelled `.param`) reads the same. */
   :global([data-form-filters="sentence"]) .params {
     flex-wrap: wrap;
     gap: var(--s-2) var(--s-6);
   }
-  :global([data-form-filters="sentence"]) .params :global(.param) {
+  :global(:root[data-form-filters="sentence"] label.param) {
     width: auto;
     gap: var(--s-2);
   }
-  :global([data-form-filters="sentence"]) .params :global(.param .input) {
+  :global(:root[data-form-filters="sentence"] label.param .input) {
     width: auto;
     height: auto;
     padding: 0 0 var(--s-0);
@@ -54,16 +55,16 @@
     box-shadow: none;
     font-weight: var(--fw-button);
   }
-  :global([data-form-filters="sentence"]) .params :global(.param .input:focus),
-  :global([data-form-filters="sentence"]) .params :global(.param .input:focus-within) {
+  :global(:root[data-form-filters="sentence"] label.param .input:focus),
+  :global(:root[data-form-filters="sentence"] label.param .input:focus-within) {
     border-bottom: var(--bw) solid var(--accent);
   }
-  :global([data-form-filters="sentence"]) .params :global(.param input) {
+  :global(:root[data-form-filters="sentence"] label.param input) {
     field-sizing: content;
     min-width: 2ch;
     padding: 0;
   }
-  :global([data-form-filters="sentence"]) .params :global(.param .field-btn) {
+  :global(:root[data-form-filters="sentence"] label.param .field-btn) {
     width: var(--icon);
   }
   .params.nested {

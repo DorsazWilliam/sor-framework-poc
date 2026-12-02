@@ -37,7 +37,8 @@ export const craft: LookDef = {
     "h-chart-row": 24,
     // a donut's ring: thin
     "w-ring": 12,
-    "w-check": 36,
+    // the lead column: the mark against the list's edge
+    "w-check": 24,
     "h-control": "34px",
     "h-compact": "28px",
     "h-option": "30px",
@@ -195,6 +196,11 @@ export const craft: LookDef = {
     "line-rule": "var(--bw) solid var(--hairline)",
     "h-line": "var(--h-row)",
     "text-derived": "var(--text)",
+    // a toast and a tooltip float in ink
+    "float-fill": "var(--inverse)",
+    "float-text": "var(--text-inverse)",
+    "float-rule": "var(--bw) solid var(--inverse)",
+    "fs-float": "var(--fs-caption)",
   },
 
   light: {

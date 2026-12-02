@@ -32,6 +32,7 @@ export const valueTokens = [
   "tab-active", "bw-check", "ripple", "check-inset", "check-rest",
   "w-switch", "h-switch", "switch-thumb", "switch-thumb-on", "switch-outline", "switch-track", "switch-thumb-off", "icon-switch",
   "row-bleed", "fw-cell-agg", "cell-text-free", "cell-text-num", "fs-foot", "day-rule", "day-active", "day-off", "line-active", "line-rule", "h-line", "text-derived",
+  "float-fill", "float-text", "float-rule", "fs-float",
 ] as const;
 
 // Colours and shadows, one value per theme.
