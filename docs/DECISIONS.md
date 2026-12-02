@@ -302,6 +302,15 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Construit : `craft` sur `main` (75152b8..4e3c9fd), `dense` identique au pixel. Précisé en construisant : `N` exclu des lettres du floating quand l'écran a une création ; un dialog est une région, refusé il reste ouvert ; total en 15 px (20 px de la maquette ne tient pas dans une colonne de durée) ; texte atténué `#6b6b6b` pour tenir 4.5:1 sur un badge
 - Trouvé, non corrigé : popover plafonné à 360 px, « Se déconnecter » demande un défilement dans le menu utilisateur `searchable` ; saisie : barre de semaine décalée de 12 px par rapport au titre ; drawer : onglets décalés d'environ 20 px par rapport au titre
 
+### D46. `mac` : inspecteur, sélection pleine, feuille d'alerte
+
+- Constat : la SPEC décrivait `drawer` « par-dessus le contenu » alors que le détail est déjà une colonne à côté de la liste dans `dense` et `craft` ; `inspector` n'en différait donc pas par la place
+- Décision : `inspector` se distingue par sa vie : une colonne de la fenêtre, basculée par un bouton, toujours présente, qui suit la sélection ; `drawer` s'ouvre par une row et se ferme. En `feedback: alert`, seuls les refus sont une feuille modale ; une confirmation ne bloque pas une fenêtre et va au toaster. `fill` peint avec `accent-fill` : `selection` reste une teinte, que la saisie utilise
+- Pourquoi : ce sont les conventions d'une app de bureau ; une feuille modale pour un succès interromprait le travail
+- Écarté : accent `#0a84ff` de la maquette en sombre (blanc dessus à 3.65:1)
+- Construit : `mac` sur `main` (bee7ae7..26c61a1), `dense` identique au pixel, `craft` changé seulement par les trois défauts corrigés (menu à la hauteur de la fenêtre, barre de semaine de la saisie et onglets du drawer alignés sur leur titre, par tokens)
+- Trouvé, non corrigé : `mac` sombre, fond du dashboard plus clair que ses cartes ; titre du détail « #id » avant le chargement de son label ; `craft` : flèche de la barre de semaine 9 px à droite du titre
+
 ### D39. Registres du kernel
 
 - `event`, `run`, `file` sont écrits par le kernel hors pipeline ; toute autre row change par une command. La règle sur les sous-requêtes corrélées (D24) vaut pour une projection agrégée en masse, pas pour un root lu par pages

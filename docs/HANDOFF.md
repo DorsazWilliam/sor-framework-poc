@@ -12,13 +12,13 @@ The slice is built and runs (see `README.md`). The work in progress is the UI's 
 | Foundation: typed look object, `dense` as its only look, earlier `glass` look removed, icon sets by name, palette Ctrl+K, `check-ds` in the build | done, on `main` | `ui/src/ds/lookdef.ts`, `ui/src/ds/looks/`, `ui/src/ds/look.svelte.ts`, `ui/src/ds/icons/`, `ui/dev/check-ds.ts` |
 | Time entry header no longer clipped | done, on `main` | `ui/src/entry/` |
 | Look `craft` | done, on `main`, `dense` pixel-identical | `ui/src/ds/looks/craft.ts`, D45 |
-| Look `mac` | not started | |
+| Look `mac` | done, on `main` | `ui/src/ds/looks/mac.ts`, D46 |
 | Look `material` | not started | |
 | Review of the four looks in the app | not started | |
 | Docs as built | `craft` done (SPEC §20, D45) | README still to do |
 | History rewrite | not started | see below |
 
-`main` builds and runs with `dense` and `craft`. The PM asked for nothing else on `main` to change in rendering: `dense` was compared pixel by pixel after the foundation and is identical, apart from the time entry header fix.
+`main` builds and runs with `dense`, `craft` and `mac`. The running container serves the UI baked into its image: `docker compose up --build` after a UI change. The PM asked for nothing else on `main` to change in rendering: `dense` was compared pixel by pixel after the foundation and is identical, apart from the time entry header fix.
 
 ## The target
 
@@ -52,9 +52,9 @@ On `main` (`75152b8..4e3c9fd`), screenshots in `ui/dev/screenshots/*-craft-*.png
 
 Not verified: the smoke test in `craft` (its selectors assume `dense`), `craft` in de and en, 1280 px. On the first machine port 8333 was taken by another project; S3 was moved by an uncommitted override.
 
-### 2. `mac`
+### 2. `mac`: done
 
-Forms: `search: field`, `selection: fill`, `detail: inspector`, `labels: right`, `dialog: alert`, `feedback: alert`, `tabs: segmented`; the other parts keep the form `dense` uses, with `mac` values. System font stack, Tabler icons (outline, stroke 1.5), 24 px rows. No window buttons, no translucency.
+On `main` (`bee7ae7..26c61a1`), screenshots `ui/dev/screenshots/*-mac-*.png`. Not verified: a refusal from a list (no list command is refused with the demo data; checked with an injected message), smoke test in `mac`, en, 1280 px, a real Mac.
 
 ### 3. `material`
 
@@ -93,8 +93,9 @@ UI checks, from `ui/`: `npm run build` (type check, `check-ds`, bundle).
 
 ## Known defects, found and left
 
-- Popover capped at 360 px: in the `searchable` user menu, "Se déconnecter" needs a scroll.
-- `craft`: time entry week bar 12 px right of the title; drawer tabs about 20 px off the title; a bare field in a popover (filter editor) is barely visible at rest.
+- `craft`: a bare field in a popover (filter editor) is barely visible at rest; the week bar's arrow sits 9 px right of the title.
+- `mac` dark: the dashboard background is lighter than its cards.
+- Detail title shows "#id" until the row's label has loaded.
 
 - Grid: keyboard navigation is lost after a mouse click on a row once that row leaves the virtual window.
 - Demo seed: it ends on the day it is loaded; the activities screen opens on today and can be empty; two smoke steps on activities ("sort", "saved views") fail for that reason. Two invoicing steps of the smoke test failed once and passed on the next run.

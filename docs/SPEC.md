@@ -581,7 +581,7 @@ Un look = des valeurs et une forme. L'app en a quatre ; le look et le thème (cl
 | Look | Caractère | Row | Police | Icônes |
 |---|---|---|---|---|
 | `dense` (défaut) | sérieux, dense, plat ; décrit ci-dessus | 24 px | pile système | Fluent System Icons |
-| `mac` | conventions d'une app de bureau macOS, portées au web | 24 px | pile système | Tabler |
+| `mac` | conventions d'une app de bureau macOS, portées au web ; accent `#0a6cf0` clair et sombre (blanc sur `#0a84ff` : 3.65:1) ; mouvement 160 ms | 24 px | pile système | Tabler |
 | `material` | Material Design 3 : schéma tonal tiré d'une couleur | 52 px | Roboto | Material Symbols |
 | `craft` | sobre, aéré, typographique ; gris neutres et un seul accent (`#c93b26`), texte atténué `#6b6b6b` ; filets plutôt que cartes et ombres ; mouvement court, ease-out ; total en 15 px | 40 px | Inter | Lucide |
 
@@ -623,14 +623,14 @@ Formes :
 | `filters` | `fields` : barre de params et ligne de filtre · `chips` : puces de filtre · `sentence` : phrase lisible, valeurs en pastilles | fields | fields | chips | sentence |
 | `list` | `scroll` : défilement virtuel · `pages` · `sections` | scroll | scroll | pages | sections |
 | `selection` | `check` : colonne de cases, fond teinté · `fill` : fond d'accent plein, rows contiguës fusionnées, sans case · `lead` : marque en tête de row, remplacée par la case au survol et à la sélection | check | fill | check | lead |
-| `detail` | `drawer` : par-dessus le contenu · `inspector` : colonne à côté du contenu | drawer | inspector | drawer | drawer |
+| `detail` | `drawer` : colonne ouverte par une row, redimensionnable, fermée par Échap · `inspector` : colonne de la fenêtre, largeur fixe, ouverte ou fermée par un bouton de la barre (préférence du poste), montre la row sélectionnée seule ou en création, sinon le nombre de sélectionnées | drawer | inspector | drawer | drawer |
 | `labels` (formulaire) | `left` · `right` : alignés à droite contre le champ · `stacked` · `properties` : liste de propriétés, valeur éditable au clic | left | right | stacked | properties |
 | `field` | `box` : cadre · `floating` : contour et label flottant · `bare` : sans cadre au repos | box | box | floating | bare |
 | `boolean` (champ d'un formulaire) | `check` · `switch` | check | check | switch | switch |
 | `press` | `none` · `ripple` | none | none | ripple | none |
 | `menu` | `list` · `searchable` : recherche intégrée | list | list | list | searchable |
 | `dialog` | `dialog` · `alert` : icône, texte centré | dialog | alert | dialog | dialog |
-| `feedback` (refus, confirmation) | `toast` · `alert` : feuille modale · `snackbar` · `inline` : encart dans la région d'où la command est partie (liste ou détail) | toast | alert | snackbar | inline |
+| `feedback` (refus ; confirmation sauf en `alert`) | `toast` · `alert` : feuille modale · `snackbar` · `inline` : encart dans la région d'où la command est partie (liste ou détail) | toast | alert | snackbar | inline |
 | `tabs` | `underline` · `segmented` | underline | segmented | underline | underline |
 | `tiles` (dashboard) | `cards` · `sections` : sections séparées par des filets, sans carte | cards | cards | cards | sections |
 
@@ -641,6 +641,10 @@ Formes :
 - `header` : le raccourci de la création est la touche `N` tapée hors d'un champ (Ctrl+N appartient au navigateur) ; le bouton montre `N`
 - `floating` : la barre apparaît dès qu'une row est sélectionnée. Le raccourci d'une command est la première lettre de son label (langue courante) qu'aucune command précédente de la barre n'a prise, dans l'ordre du registry, `N` exclu quand l'écran a une création ; tapée hors d'un champ, elle lance la command ; le bouton montre sa lettre. `Échap` vide la sélection
 - `inline` : un message nomme la région d'où sa command est partie (liste, détail, dialog) ; l'encart s'affiche dans cette région, un dialog refusé reste ouvert. Un message dont la région n'est pas à l'écran (saisie, dialog fermé, formulaire remonté après un create) va au toaster. La règle vaut pour toute forme de `feedback` : la forme dit comment une région montre ses messages, le toaster reçoit les autres
+- `alert` (feedback) : un refus est une feuille modale suspendue sous la barre de sa région (ou sous le dialog d'où il vient, qui reste ouvert), fermée par OK (focus) ou Échap, jamais d'elle-même ; une confirmation va au toaster
+- `alert` (dialog) : `Dialog` reçoit une icône dans toute forme, seul `alert` la dessine ; la palette est un dialog et suit la forme
+- `fill` : fond `accent-fill`, texte `text-on-accent` ; rows sélectionnées contiguës fusionnées en un bloc, une row de groupe le coupe ; ni case ni case « tout » : clic, Ctrl/Cmd, Maj, Espace, Ctrl/Cmd+A
+- `segmented` : segments de largeur égale, label coupé par « … »
 - `searchable` : vaut pour toute liste de choix ouverte par un bouton (Menu, Select) ; le champ de recherche prend le focus à l'ouverture, flèches et Entrée sur les résultats. La Combobox cherche déjà dans tout look
 - `bare` : sans cadre au repos, filet au survol, cadre d'accent au focus. Les maquettes dessinent des champs cadrés au repos dans la feuille de composants : la SPEC l'emporte
 - `filters` est dessiné à trois endroits (barre de params, ligne de filtre du grid, pastilles) : chacun écrit sa forme une fois, dans son composant
