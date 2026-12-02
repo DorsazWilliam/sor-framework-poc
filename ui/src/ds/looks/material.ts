@@ -37,6 +37,8 @@ export const material: LookDef = {
     "h-grid-header": 56,
     "h-group": 52,
     "h-chart-row": 28,
+    // a donut's ring: 38 % of its 98 px radius
+    "w-ring": 37.24,
     "w-check": 56,
     "h-control": "40px",
     "h-compact": "32px",

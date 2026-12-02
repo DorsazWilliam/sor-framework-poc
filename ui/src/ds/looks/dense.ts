@@ -31,6 +31,8 @@ export const dense: LookDef = {
     "h-grid-header": 28,
     "h-group": 26,
     "h-chart-row": 22,
+    // a donut's ring: 38 % of its 98 px radius
+    "w-ring": 37.24,
     "w-check": 28,
     "h-control": "28px",
     "h-compact": "22px",

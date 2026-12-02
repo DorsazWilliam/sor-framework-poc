@@ -23,7 +23,7 @@ export const look = {
   // Lengths in px that code lays out with.
   get size() {
     const t = looks[current.name].tokens;
-    return { row: t["h-row"], group: t["h-group"], head: t["h-grid-header"], chartRow: t["h-chart-row"], check: t["w-check"] };
+    return { row: t["h-row"], group: t["h-group"], head: t["h-grid-header"], chartRow: t["h-chart-row"], check: t["w-check"], ring: t["w-ring"] };
   },
 };
 

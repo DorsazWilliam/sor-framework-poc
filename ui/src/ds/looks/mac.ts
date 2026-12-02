@@ -35,6 +35,8 @@ export const mac: LookDef = {
     "h-grid-header": 25,
     "h-group": 26,
     "h-chart-row": 24,
+    // a donut's ring: 38 % of its 98 px radius
+    "w-ring": 37.24,
     // No check column: the first cell's inset.
     "w-check": 10,
     "h-control": "22px",

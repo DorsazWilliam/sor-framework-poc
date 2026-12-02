@@ -2,8 +2,9 @@
 // once here; a component reads a token as the CSS custom property of that name, and ui/dev/check-ds accepts no other.
 import type { IconSet } from "./icons/names";
 
-// Lengths in px that code also reads to lay out (grid rows and header, group and total rows, chart rows, check column).
-export const sizeTokens = ["h-row", "h-group", "h-grid-header", "h-chart-row", "w-check"] as const;
+// Lengths in px that code also reads to lay out (grid rows and header, group and total rows, chart rows, check column,
+// a donut's ring).
+export const sizeTokens = ["h-row", "h-group", "h-grid-header", "h-chart-row", "w-check", "w-ring"] as const;
 
 // Motion durations: prefers-reduced-motion sets them to 0s.
 export const durationTokens = ["dur", "dur-pulse", "dur-ripple"] as const;

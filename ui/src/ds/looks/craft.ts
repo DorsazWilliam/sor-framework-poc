@@ -34,6 +34,8 @@ export const craft: LookDef = {
     "h-grid-header": 36,
     "h-group": 40,
     "h-chart-row": 24,
+    // a donut's ring: thin
+    "w-ring": 12,
     "w-check": 36,
     "h-control": "34px",
     "h-compact": "28px",
