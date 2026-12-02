@@ -686,6 +686,7 @@ Une tuile est une view enveloppée, dessinée. Un dashboard est un écran qui a 
 
 - Déclaration : `Screen.Tiles` ; une tuile = view + params + wrap + forme. Le premier `group` du wrap est l'axe, le second la série ; sans second group, chaque agrégat est une série
 - Formes : `number` (un agrégat, sans group), `bar` (verticale, `horizontal`, groupée, `stacked`), `line` (axe de temps), `donut` (cinq parts au plus, le reste regroupé), `progress` (deux agrégats par row : réalisé, cible), `heatmap` (un agrégat par jour, une année), `table` (les rows du wrap)
+- Les tuiles `number` qui se suivent se partagent une rangée à parts égales, sur toute la largeur
 - Les params de l'écran (`Defaults`, barre de params) vont à chaque tuile dont la view a un param du même nom ; `Tile.params` les précise
 - Une tuile dont la view n'est pas permise au principal n'existe pas pour lui : le registry servi est déjà filtré. Capability, reach et live s'appliquent sans rien ajouter
 - Clic sur une tuile : l'écran `link` s'ouvre avec les params et le filtre de la tuile ; clic sur une marque : le même, filtré sur sa valeur d'axe

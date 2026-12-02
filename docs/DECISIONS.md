@@ -325,7 +325,8 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Constat : revue de `mac`, `material`, `craft` contre les maquettes et la table des formes : aucune forme fausse ; valeurs fausses : icône du dialog de suppression `mac`, titre, barre contextuelle, boutons de dialog et rail `material`, marque de tête et bouton de création `craft`
 - Décision : corrigées par des valeurs de tokens (`fs-title`, `h-contextual`, `bw-dialog-action`, `fw-nav-current`, `w-lead`, `fs-lead`, `h-primary`, `r-primary`, `w-ring`), un dialog destructif dit par la command ; segments à la largeur de leur label ; épaisseur du donut lue par le code depuis le look
 - Construit : `b293cf6..beee00c`, `dense` identique au pixel
-- Trouvé, non corrigé, à décider par le PM parce que `dense` changerait : le dashboard pose trois tuiles nombre dans une grille de quatre colonnes, une case reste vide dans tout look ; le label `ui.rejected` finit par « : » et donne « remplies : · Contient… » dans la snackbar
+- Trouvé : le dashboard posait trois tuiles nombre dans une grille de quatre colonnes, une case restait vide dans tout look. Décidé par le PM sur un avant / après : les tuiles nombre qui se suivent se partagent la rangée ; `dense` change là, et seulement là
+- Trouvé : « remplies : · Contient… » dans la snackbar. Le « : » du label `ui.rejected` est juste en `dense`, où les conditions suivent en liste ; c'est la snackbar qui les joint sur une ligne, elle les joint sans le « : »
 - Trouvé, non corrigé : `craft`, la ligne Total est à 10 px du bord de la liste
 
 ### D39. Registres du kernel
