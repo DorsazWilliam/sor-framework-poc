@@ -84,6 +84,10 @@ Look at the four looks in the running app against the mockups; list what differs
 
 The looks work is seven commits on top of `2fac1ed` (mockups, foundation with `dense`, `craft`, `mac`, `material`, screenshots, docs); the tree is identical to the one before the rewrite. The previous history is on branch `backup/pre-rewrite`. Review fixes are folded into the foundation and look commits.
 
+## Side work: the converge kit
+
+The PM plans to reuse this method on another repository, one generated fast and without a method: let it reach a working state, then converge it to clean code afterwards. `docs/converge-kit/` holds a generic kit for that: `CLAUDE.md` (rules), `docs/APPROACH.md` (freeze and baselines, read-only map, target spec, convergence steps that delete the old path) and `KICKOFF.md` (the first message to paste, in French). When the PM brings it up again, start from there and adapt it to what the first pass on that repository produced.
+
 ## Running it
 
 ```sh
