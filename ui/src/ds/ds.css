@@ -774,6 +774,19 @@ textarea.input {
   transform: translateX(calc(var(--checkbox) * 2 / 3));
 }
 
+/* Search field at the top of a menu (menu: searchable). */
+.menu-search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-bottom: var(--s-2);
+  background: var(--bg-overlay);
+}
+/* A select's menu is at least as wide as the select. */
+.popover.fit {
+  min-width: var(--bits-dropdown-menu-anchor-width);
+}
+
 /* Inline feedback (feedback: inline): a callout in the region the command came from. */
 .callout {
   display: grid;

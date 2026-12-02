@@ -47,6 +47,7 @@
   "ui.look": "Look",
   "ui.look.dense": "Dense",
   "ui.clear_selection": "Clear selection",
+  "ui.search_hint": "Search…",
   "ui.search": "Search",
   "ui.palette": "Screens and commands",
   "ui.palette_hint": "Search a screen or a command",

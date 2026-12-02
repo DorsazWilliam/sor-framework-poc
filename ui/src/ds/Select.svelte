@@ -1,8 +1,12 @@
 <script lang="ts">
   import { Select } from "bits-ui";
   import Icon from "./Icon.svelte";
+  import Menu from "./Menu.svelte";
+  import { look } from "./look.svelte";
   import type { Item } from "./types";
 
+  // A choice among items, in the look's `menu` form: a list, or the searchable menu (a search field on top of the
+  // items, focused on open) under the same trigger.
   let {
     value = $bindable(""),
     items,
@@ -13,20 +17,35 @@
     $props();
 
   const label = $derived(items.find((i) => i.value === value)?.label);
+
+  function set(v: string) {
+    value = v;
+    onValueChange?.(v);
+  }
 </script>
 
-<Select.Root type="single" bind:value {items} {onValueChange}>
-  <Select.Trigger class="input select" {id}>
-    <span class:muted={!label}>{label || placeholder}</span>
-    <Icon name="dropdown" />
-  </Select.Trigger>
-  <Select.Portal>
-    <Select.Content class="popover" sideOffset={4}>
-      <Select.Viewport>
-        {#each items as it (it.value)}
-          <Select.Item class="option" value={it.value} label={it.label}>{it.label || " "}</Select.Item>
-        {/each}
-      </Select.Viewport>
-    </Select.Content>
-  </Select.Portal>
-</Select.Root>
+{#snippet current()}
+  <span class:muted={!label}>{label || placeholder}</span>
+  <Icon name="dropdown" />
+{/snippet}
+
+{#if look.form.menu === "searchable"}
+  <Menu align="start" fit items={items.map((it) => ({ label: it.label, checked: it.value === value, onselect: () => set(it.value) }))}>
+    {#snippet trigger(props)}
+      <button {...props} type="button" class="input select" {id}>{@render current()}</button>
+    {/snippet}
+  </Menu>
+{:else}
+  <Select.Root type="single" bind:value {items} {onValueChange}>
+    <Select.Trigger class="input select" {id}>{@render current()}</Select.Trigger>
+    <Select.Portal>
+      <Select.Content class="popover" sideOffset={4}>
+        <Select.Viewport>
+          {#each items as it (it.value)}
+            <Select.Item class="option" value={it.value} label={it.label}>{it.label || " "}</Select.Item>
+          {/each}
+        </Select.Viewport>
+      </Select.Content>
+    </Select.Portal>
+  </Select.Root>
+{/if}
