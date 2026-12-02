@@ -311,6 +311,15 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Construit : `mac` sur `main` (bee7ae7..26c61a1), `dense` identique au pixel, `craft` changé seulement par les trois défauts corrigés (menu à la hauteur de la fenêtre, barre de semaine de la saisie et onglets du drawer alignés sur leur titre, par tokens)
 - Trouvé, non corrigé : `mac` sombre, fond du dashboard plus clair que ses cartes ; titre du détail « #id » avant le chargement de son label ; `craft` : flèche de la barre de semaine 9 px à droite du titre
 
+### D47. `material` : rail, barre contextuelle, pages, snackbar
+
+- Constat : la SPEC plaçait la barre contextuelle sur l'en-tête de la liste et ne disait pas comment le rail, la page et le clavier vivent ensemble
+- Décision : la barre contextuelle remplace titre et commands de l'en-tête de l'écran, recherche et menu utilisateur restent (sinon le menu disparaît à chaque sélection) ; une destination du rail est un groupe, ses écrans sont des onglets au-dessus de l'écran ; la page suit la row active, le live garde la page ; `N` appartient à l'action principale, pas à sa forme ; en `snackbar` tout message va au toaster
+- 2e ordre : le focus du clavier perdu après un clic (D44) est corrigé à sa cause pour tout look : un élément d'une row qui prend le focus le rend au grid, sans changer le rendu
+- Écarté : le pied de pagination à la place de la barre d'état (une liste enfant du détail a aussi des pages)
+- Construit : `material` sur `main` (99d457a..237aef5), `dense` identique au pixel, `craft` et `mac` changés seulement par les défauts corrigés (cartes du dashboard `mac` sombre au-dessus du fond, flèche de la barre de semaine `craft`, titre du détail jamais « #id »)
+- Trouvé, non corrigé : `dense` : la case d'une row est 6 px à gauche de celle de l'en-tête (laissé, `dense` ne change pas) ; champ de recherche `material` de 320 px (720 dans la maquette) ; saisie : cellule « Fin » décalée de 1 px
+
 ### D39. Registres du kernel
 
 - `event`, `run`, `file` sont écrits par le kernel hors pipeline ; toute autre row change par une command. La règle sur les sous-requêtes corrélées (D24) vaut pour une projection agrégée en masse, pas pour un root lu par pages

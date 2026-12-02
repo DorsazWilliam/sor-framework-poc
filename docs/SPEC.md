@@ -582,7 +582,7 @@ Un look = des valeurs et une forme. L'app en a quatre ; le look et le thème (cl
 |---|---|---|---|---|
 | `dense` (défaut) | sérieux, dense, plat ; décrit ci-dessus | 24 px | pile système | Fluent System Icons |
 | `mac` | conventions d'une app de bureau macOS, portées au web ; accent `#0a6cf0` clair et sombre (blanc sur `#0a84ff` : 3.65:1) ; mouvement 160 ms | 24 px | pile système | Tabler |
-| `material` | Material Design 3 : schéma tonal tiré d'une couleur | 52 px | Roboto | Material Symbols |
+| `material` | Material Design 3 : schéma tonal tiré de `#3567a8` ; tailles, durées, courbes et opacités d'état de `@material/web` ; en sombre, fenêtre `surface`, cartes `surface-container-low` | 52 px (header 56) | Roboto | Material Symbols |
 | `craft` | sobre, aéré, typographique ; gris neutres et un seul accent (`#c93b26`), texte atténué `#6b6b6b` ; filets plutôt que cartes et ombres ; mouvement court, ease-out ; total en 15 px | 40 px | Inter | Lucide |
 
 Déclaration : un fichier par look, `ui/src/ds/looks/<look>.ts`, un objet typé (`LookDef`) :
@@ -618,7 +618,7 @@ Formes :
 |---|---|---|---|---|---|
 | `nav` | `sidebar` : barre latérale à deux niveaux · `rail` : rail du premier niveau (icône, label, indicateur), second niveau en onglets au-dessus du contenu | sidebar | sidebar | rail | sidebar |
 | `primary` (créer) | `bar` : dans la barre de commands · `header` : dans l'en-tête de l'écran, avec son raccourci · `fab` : bouton flottant étendu | bar | bar | fab | header |
-| `actions` (commands sur la sélection) | `bar` : dans la barre de commands · `contextual` : une barre prend la place de l'en-tête de la liste tant qu'il y a une sélection · `floating` : barre flottante en bas, avec raccourcis | bar | bar | contextual | floating |
+| `actions` (commands sur la sélection) | `bar` : dans la barre de commands · `contextual` : tant qu'il y a une sélection, une barre prend la place du titre et des commands de l'en-tête de l'écran ; recherche et menu utilisateur restent · `floating` : barre flottante en bas, avec raccourcis | bar | bar | contextual | floating |
 | `search` | `none` · `field` : champ dans la barre du haut · `icon` | none | field | field | icon |
 | `filters` | `fields` : barre de params et ligne de filtre · `chips` : puces de filtre · `sentence` : phrase lisible, valeurs en pastilles | fields | fields | chips | sentence |
 | `list` | `scroll` : défilement virtuel · `pages` · `sections` | scroll | scroll | pages | sections |
@@ -634,8 +634,14 @@ Formes :
 | `tabs` | `underline` · `segmented` | underline | segmented | underline | underline |
 | `tiles` (dashboard) | `cards` · `sections` : sections séparées par des filets, sans carte | cards | cards | cards | sections |
 
-- `primary` : la création de la Table de l'écran ; un écran sans Table n'a pas d'action principale
+- `primary` : la création de la Table de l'écran ; un écran sans Table n'a pas d'action principale. Le grid garde le focus du clavier : une row ou une case qui le prend le rend au grid, dans tout look
 - `pages` : la liste montre une page ; pied : plage, taille de page (25, 50, 100 ; préférence du poste), précédent / suivant. Flèche bas sur la dernière row = page suivante. Une row de groupe compte comme une ligne de la page. Totaux et sélection portent sur l'ensemble, comme en `scroll`
+- `pages` (suite) : la page suit la row active (flèches, Début, Fin, Page préc./suiv. traversent les pages) ; un changement du live garde la page, ramenée dans la plage ; un changement de tri, filtre, params ou group revient à la page 1. Le pied appartient à la liste : une liste enfant du détail a le sien ; la barre d'état du shell reste. Taille : `localStorage` `page.size`
+- `rail` : une destination est un groupe ; elle ouvre le dernier écran montré du groupe, sinon le premier. Les écrans du groupe sont des onglets soulignés en haut du contenu, au-dessus de l'en-tête de l'écran ; le détail garde ses propres onglets
+- `fab` : bouton étendu (verbe court) au-dessus des totaux et du pied ; `N` crée dans toute forme de `primary`, l'infobulle le montre
+- `snackbar` : aucune région ne montre ses messages ; tout message va au toaster, dessiné en snackbars d'une ligne (titre · conditions) en bas au centre, au-dessus d'un voile ; un dialog refusé reste ouvert
+- `floating` : le label est toujours sur le contour ; switch, case et fichier gardent leur label sur sa ligne, le contrôle en bout
+- `ripple` : `ds/press.ts` écoute la page entière ; aucun composant ne s'inscrit
 - `sections` : défilement virtuel ; une liste dont l'état ne dit rien du group s'ouvre groupée par sa première colonne de date, groupes ouverts, rows de groupe dessinées en titres de section. Le wrap par défaut de l'écran et un choix de l'utilisateur, « aucun » compris, l'emportent
 - `lead` : la marque porte les initiales du premier `ref` vers `user` de la row, à défaut de sa valeur d'affichage
 - `header` : le raccourci de la création est la touche `N` tapée hors d'un champ (Ctrl+N appartient au navigateur) ; le bouton montre `N`

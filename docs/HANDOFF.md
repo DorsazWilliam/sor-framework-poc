@@ -13,12 +13,12 @@ The slice is built and runs (see `README.md`). The work in progress is the UI's 
 | Time entry header no longer clipped | done, on `main` | `ui/src/entry/` |
 | Look `craft` | done, on `main`, `dense` pixel-identical | `ui/src/ds/looks/craft.ts`, D45 |
 | Look `mac` | done, on `main` | `ui/src/ds/looks/mac.ts`, D46 |
-| Look `material` | not started | |
+| Look `material` | done, on `main` | `ui/src/ds/looks/material.ts`, D47 |
 | Review of the four looks in the app | not started | |
-| Docs as built | `craft` done (SPEC §20, D45) | README still to do |
+| Docs as built | done | SPEC §20, D45–D47, README |
 | History rewrite | not started | see below |
 
-`main` builds and runs with `dense`, `craft` and `mac`. The running container serves the UI baked into its image: `docker compose up --build` after a UI change. The PM asked for nothing else on `main` to change in rendering: `dense` was compared pixel by pixel after the foundation and is identical, apart from the time entry header fix.
+`main` builds and runs with the four looks. The running container serves the UI baked into its image: `docker compose up --build` after a UI change. The PM asked for nothing else on `main` to change in rendering: `dense` was compared pixel by pixel after the foundation and is identical, apart from the time entry header fix.
 
 ## The target
 
@@ -56,9 +56,9 @@ Not verified: the smoke test in `craft` (its selectors assume `dense`), `craft` 
 
 On `main` (`bee7ae7..26c61a1`), screenshots `ui/dev/screenshots/*-mac-*.png`. Not verified: a refusal from a list (no list command is refused with the demo data; checked with an injected message), smoke test in `mac`, en, 1280 px, a real Mac.
 
-### 3. `material`
+### 3. `material`: done
 
-Forms: `nav: rail`, `primary: fab`, `actions: contextual`, `search: field`, `filters: chips`, `list: pages`, `labels: stacked`, `field: floating`, `boolean: switch`, `press: ripple`, `feedback: snackbar`. Roboto, Material Symbols (outlined), 52 px rows. Colours are a tonal scheme generated from the seed colour `#3567a8` (values in `docs/looks/src/`). Sizes, durations, easing and state-layer opacities follow the tokens of the `@material/web` package.
+On `main` (`99d457a..237aef5`), screenshots `ui/dev/screenshots/*-material-*.png`. Not verified: smoke test in `material`, de and en, 1280 px, a refusal from a list or detail region.
 
 ### For each look
 
@@ -93,11 +93,11 @@ UI checks, from `ui/`: `npm run build` (type check, `check-ds`, bundle).
 
 ## Known defects, found and left
 
-- `craft`: a bare field in a popover (filter editor) is barely visible at rest; the week bar's arrow sits 9 px right of the title.
-- `mac` dark: the dashboard background is lighter than its cards.
-- Detail title shows "#id" until the row's label has loaded.
+- `craft`: a bare field in a popover (filter editor) is barely visible at rest.
+- `dense`: a row's check box sits 6 px left of the header's (left: `dense` does not change).
+- `material`: search field 320 px (720 in the mockup); time entry "Fin" cell 1 px off its row.
+- The smoke test's selectors assume `dense`; it does not run in the other looks.
 
-- Grid: keyboard navigation is lost after a mouse click on a row once that row leaves the virtual window.
 - Demo seed: it ends on the day it is loaded; the activities screen opens on today and can be empty; two smoke steps on activities ("sort", "saved views") fail for that reason. Two invoicing steps of the smoke test failed once and passed on the next run.
 - Time entry: with the drawer open at 1280 px, the footer totals wrap onto two lines.
 - Palette: on hand-made screens (time entry, dashboard) it lists screens only, not commands.
