@@ -38,6 +38,7 @@ import Calendar from "~icons/lucide/calendar";
 import X from "~icons/lucide/x";
 import Ellipsis from "~icons/lucide/ellipsis";
 import CircleAlert from "~icons/lucide/circle-alert";
+import TriangleAlert from "~icons/lucide/triangle-alert";
 import CircleCheck from "~icons/lucide/circle-check";
 import Info from "~icons/lucide/info";
 import ArrowUp from "~icons/lucide/arrow-up";
@@ -98,6 +99,7 @@ export const lucide: IconSet = {
   more: Ellipsis,
   selected: Check,
   error: CircleAlert,
+  warning: TriangleAlert,
   success: CircleCheck,
   info: Info,
   "sort-up": ArrowUp,

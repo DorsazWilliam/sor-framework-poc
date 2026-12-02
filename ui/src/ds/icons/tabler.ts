@@ -97,6 +97,7 @@ export const tabler: IconSet = {
   more: Dots,
   selected: Check,
   error: AlertTriangle,
+  warning: AlertTriangle,
   success: CircleCheck,
   info: InfoCircle,
   "sort-up": ChevronUp,

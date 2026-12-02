@@ -39,6 +39,7 @@ import ChevronLeft from "~icons/material-symbols/chevron-left";
 import Close from "~icons/material-symbols/close";
 import MoreVert from "~icons/material-symbols/more-vert";
 import Error from "~icons/material-symbols/error";
+import Warning from "~icons/material-symbols/warning";
 import CheckCircle from "~icons/material-symbols/check-circle";
 import Info from "~icons/material-symbols/info";
 import ArrowUpward from "~icons/material-symbols/arrow-upward";
@@ -101,6 +102,7 @@ export const material: IconSet = {
   more: MoreVert,
   selected: Check,
   error: Error,
+  warning: Warning,
   success: CheckCircle,
   info: Info,
   "sort-up": ArrowUpward,

@@ -22,6 +22,8 @@
   let busy = $state(false);
   const values = $state<Record<string, unknown>>({});
   const here = region();
+  // A delete cannot be undone: its dialog says so.
+  const destructive = $derived(cmd.kind === "delete");
 
   async function submit(e: Event) {
     e.preventDefault();
@@ -36,7 +38,7 @@
   });
 </script>
 
-<Dialog bind:open title={t(`cmd.${cmd.name}`)} icon={cmd.kind}>
+<Dialog bind:open title={t(`cmd.${cmd.name}`)} icon={cmd.kind} {destructive}>
   <form id="cmd-form" onsubmit={submit}>
     {#if cmd.ids}<p class="muted">{t("ui.applies_to", { n: ids.length })}</p>{/if}
     {#each cmd.input as c (c.name)}
@@ -48,6 +50,6 @@
   </form>
   {#snippet footer()}
     <Button onclick={() => (open = false)}>{t("ui.cancel")}</Button>
-    <Button variant="primary" type="submit" form="cmd-form" disabled={busy}>{t(cmd.kind === "delete" ? "ui.delete" : "ui.run")}</Button>
+    <Button variant="primary" type="submit" form="cmd-form" disabled={busy}>{t(destructive ? "ui.delete" : "ui.run")}</Button>
   {/snippet}
 </Dialog>

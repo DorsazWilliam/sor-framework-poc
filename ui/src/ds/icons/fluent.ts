@@ -40,6 +40,7 @@ import Dismiss16 from "~icons/fluent/dismiss-16-regular";
 import MoreHorizontal16 from "~icons/fluent/more-horizontal-16-regular";
 import Checkmark16 from "~icons/fluent/checkmark-16-regular";
 import ErrorCircle16Filled from "~icons/fluent/error-circle-16-filled";
+import Warning16Filled from "~icons/fluent/warning-16-filled";
 import CheckmarkCircle16Filled from "~icons/fluent/checkmark-circle-16-filled";
 import Info16Filled from "~icons/fluent/info-16-filled";
 import ArrowSortUp16 from "~icons/fluent/arrow-sort-up-16-regular";
@@ -103,6 +104,7 @@ export const fluent: IconSet = {
   more: MoreHorizontal16,
   selected: Checkmark16,
   error: ErrorCircle16Filled,
+  warning: Warning16Filled,
   success: CheckmarkCircle16Filled,
   info: Info16Filled,
   "sort-up": ArrowSortUp16,

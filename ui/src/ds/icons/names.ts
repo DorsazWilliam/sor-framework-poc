@@ -13,7 +13,7 @@ export type IconName =
   | "nav-toggle" | "nav-open" | "nav-closed" | "live" | "user" | "sign-out" | "search"
   // controls
   | "checked" | "indeterminate" | "dropdown" | "calendar" | "previous" | "next" | "close" | "more" | "selected"
-  | "error" | "success" | "info"
+  | "error" | "warning" | "success" | "info"
   // grid
   | "sort-up" | "sort-down" | "group-open" | "group-closed" | "attachment"
   // commands, by kind, and screen actions
