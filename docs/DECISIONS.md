@@ -329,6 +329,12 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Trouvé : « remplies : · Contient… » dans la snackbar. Le « : » du label `ui.rejected` est juste en `dense`, où les conditions suivent en liste ; c'est la snackbar qui les joint sur une ligne, elle les joint sans le « : »
 - Trouvé, non corrigé : `craft`, la ligne Total est à 10 px du bord de la liste
 
+### D49. Les maquettes sont la cible entière
+
+- Constat : la table des formes avait été déclarée fermée (D45) et tout ce que les maquettes montraient hors d'elle n'était pas construit ; les looks construits ne ressemblaient pas aux maquettes validées par le PM
+- Décision (PM) : chaque look reproduit ses maquettes, écran par écran ; un écart devient une forme, un token ou une feature pour tout look. Remplace la règle de table fermée de D45 et les listes « non construit » de D45–D48
+- Écarté : choisir dans les maquettes ce qui mérite d'être construit
+
 ### D39. Registres du kernel
 
 - `event`, `run`, `file` sont écrits par le kernel hors pipeline ; toute autre row change par une command. La règle sur les sous-requêtes corrélées (D24) vaut pour une projection agrégée en masse, pas pour un root lu par pages

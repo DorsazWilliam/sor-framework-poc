@@ -652,9 +652,9 @@ Formes :
 - `fill` : fond `accent-fill`, texte `text-on-accent` ; rows sélectionnées contiguës fusionnées en un bloc, une row de groupe le coupe ; ni case ni case « tout » : clic, Ctrl/Cmd, Maj, Espace, Ctrl/Cmd+A
 - `segmented` : chaque segment a la largeur de son label plus une part égale de la place restante ; « … » seulement quand la place manque
 - `searchable` : vaut pour toute liste de choix ouverte par un bouton (Menu, Select) ; le champ de recherche prend le focus à l'ouverture, flèches et Entrée sur les résultats. La Combobox cherche déjà dans tout look
-- `bare` : sans cadre au repos, filet au survol, cadre d'accent au focus. Les maquettes dessinent des champs cadrés au repos dans la feuille de composants : la SPEC l'emporte
+- `bare` : sans cadre au repos, filet au survol, cadre d'accent au focus. Là où une maquette de `craft` dessine un champ cadré au repos (feuille de composants, formulaires), la maquette l'emporte
 - `filters` est dessiné à trois endroits (barre de params, ligne de filtre du grid, pastilles) : chacun écrit sa forme une fois, dans son composant
-- La table des formes est la liste fermée de ce qui change entre looks. Ce que les maquettes montrent hors de cette table (navigation de semaine dans l'en-tête de la saisie, sous-titre sous le titre d'écran, fil d'Ariane dans le détail, menu utilisateur en bas de la sidebar, icônes teintées par écran) n'est pas construit
+- Les maquettes (`docs/looks/`) sont la cible de chaque look, écran par écran : tout ce qu'elles montrent est construit, comme forme, token ou feature de l'app pour tout look. Seuls les champs que l'app n'a pas restent dehors ; ses vraies données l'emportent
 - La case de sélection du grid reste une case dans tout look ; `boolean` ne concerne que les champs
 - Palette (Ctrl+K / Cmd+K, dans tout look) : écrans permis et commands de l'écran courant, depuis le registry ; au clavier et à la souris. `search` dit seulement ce qui l'ouvre à l'écran : rien, un champ, une icône
 
