@@ -934,10 +934,11 @@ textarea.input {
   border-radius: calc(var(--r-input) + var(--s-1));
   background: var(--hover);
 }
-/* The segments share the width; a label that does not fit is cut. */
+/* A segment is its label and an equal share of the width left; only when the labels do not fit is one cut. */
 [data-form-tabs="segmented"] .tab {
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-width: 0;
+  padding: 0 var(--s-2);
   overflow: hidden;
   border-radius: var(--r-input);
   color: var(--text);
