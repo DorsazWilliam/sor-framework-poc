@@ -350,6 +350,12 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Gardé tel que l'app l'a : largeurs de colonnes par type, deux boutons précédent / suivant dans la saisie, heatmap sur sa propre rangée (le registry lui donne la rangée entière)
 - Trouvé, non corrigé : labels de groupe de la nav `mac` à ~2.9:1 (valeur de la maquette) ; graduations `craft` 0/20/40/60 au lieu de 0/25/50 ; une légende sur la ligne du titre peut chevaucher un titre long dans une tuile étroite ; en `mac` le texte libre est atténué aussi dans la saisie
 
+### D52. `material` reproduit ses maquettes
+
+- Construit : `07f7607..e181d01`, formes en SPEC §20 Looks ; registry : l'icône d'un groupe (`GroupIcon`) ; `dense` identique au pixel. Les deux maquettes disent la période autrement (trois chips au dashboard, une chip de dates à la liste) : une chip de dates partout
+- Gardé tel que l'app l'a : pas d'aide, pas d'export, pas de vue de refus derrière « Détails », largeurs de colonnes par type, champs de 56 px
+- Trouvé, non corrigé : la rangée de chips passe sur deux lignes feuille ouverte ; icône courante du rail pas remplie ; écart et piste du donut ; cellule « Fin » décalée de 1 px ; `gen/openapi.json` complété à la main (D50)
+
 ### D39. Registres du kernel
 
 - `event`, `run`, `file` sont écrits par le kernel hors pipeline ; toute autre row change par une command. La règle sur les sous-requêtes corrélées (D24) vaut pour une projection agrégée en masse, pas pour un root lu par pages
