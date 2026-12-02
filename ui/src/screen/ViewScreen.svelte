@@ -318,7 +318,7 @@
     </div>
     {#if tbl && !nested && (inspector ? inspecting : detail)}
       <Drawer
-        title={!detail ? t("ui.inspector") : detail.id == null ? t("ui.new_row", { table: t(`t.${tbl.name}`) }) : (lookup(tbl.name, detail.id) ?? `#${detail.id}`)}
+        title={!detail ? t("ui.inspector") : detail.id == null ? t("ui.new_row", { table: t(`t.${tbl.name}`) }) : (lookup(tbl.name, detail.id) ?? "")}
         bind:width={drawerWidth}
         onclose={() => (inspector ? showInspector(false) : (detail = null))}
       >
