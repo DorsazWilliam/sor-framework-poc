@@ -54,6 +54,7 @@
   "ui.look": "Darstellung",
   "ui.look.dense": "Kompakt",
   "ui.look.mac": "Mac",
+  "ui.look.material": "Material",
   "ui.clear_selection": "Auswahl aufheben",
   "ui.look.craft": "Schlicht",
   "ui.search_hint": "Suchen…",

@@ -2,8 +2,9 @@
 import type { LookDef } from "../lookdef";
 import { dense } from "./dense";
 import { mac } from "./mac";
+import { material } from "./material";
 import { craft } from "./craft";
 
-export const looks = { dense, mac, craft } satisfies Record<string, LookDef>;
+export const looks = { dense, mac, material, craft } satisfies Record<string, LookDef>;
 export type Look = keyof typeof looks;
 export const lookNames = Object.keys(looks) as Look[];
