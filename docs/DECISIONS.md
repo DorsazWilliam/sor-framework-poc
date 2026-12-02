@@ -288,7 +288,7 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - 2e ordre : ce qu'un look demandait et qui vaut pour tous devient une feature de l'app : palette Ctrl+K, action principale d'un écran, pagination comme forme de liste
 - Chaque look garde sa densité (24 à 52 px par row) : comprimer un look pour montrer plus de rows lui retire son caractère ; qui veut du dense choisit `dense`
 - Polices et icônes : un look embarque les siennes quand leur licence le permet (Inter, Roboto ; Fluent, Tabler, Material Symbols, Lucide). La police et les icônes système d'une plateforme ne s'embarquent pas : `mac` demande la police du poste, exact sur un Mac, proche ailleurs
-- Écarté : un look « liquid glass » (un navigateur donne un flou, pas une réfraction ; un grid de données blanc ne donne rien à voir au verre) ; un composant qui se ramifie sur le nom du look ; du code par look dans un écran
+- Écarté : un look de verre translucide (un navigateur donne un flou, pas une réfraction ; un grid de données blanc ne donne rien à voir à travers) ; un composant qui se ramifie sur le nom du look ; du code par look dans un écran
 - Trouvé en construisant, non corrigé : après un clic sur une row, le focus est sur l'élément de la row ; quand elle sort de la fenêtre virtuelle il tombe sur `body` et le clavier ne pilote plus le grid. Le smoke test lit le mois courant, vide dès que le mois change après le seed
 
 ### D45. Formes de `craft` précisées en construisant

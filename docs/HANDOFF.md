@@ -9,7 +9,7 @@ The slice is built and runs (see `README.md`). The work in progress is the UI's 
 | Step | State | Where |
 |---|---|---|
 | Spec: a look = values + form | done | `docs/SPEC.md` §20 Looks, `docs/DECISIONS.md` D44 |
-| Foundation: typed look object, `dense` as its only look, earlier `glass` look removed, icon sets by name, palette Ctrl+K, `check-ds` in the build | done, on `main` | `ui/src/ds/lookdef.ts`, `ui/src/ds/looks/`, `ui/src/ds/look.svelte.ts`, `ui/src/ds/icons/`, `ui/dev/check-ds.ts` |
+| Foundation: typed look object, icon sets by name, palette Ctrl+K, `check-ds` in the build | done, on `main` | `ui/src/ds/lookdef.ts`, `ui/src/ds/looks/`, `ui/src/ds/look.svelte.ts`, `ui/src/ds/icons/`, `ui/dev/check-ds.ts` |
 | Time entry header no longer clipped | done, on `main` | `ui/src/entry/` |
 | Look `craft` | done, on `main`, `dense` pixel-identical | `ui/src/ds/looks/craft.ts`, D45 |
 | Look `mac` | done, on `main` | `ui/src/ds/looks/mac.ts`, D46 |
@@ -33,7 +33,7 @@ The mockups invent a few fields the app does not have (a "Facturable" switch, so
 ## Decisions the PM has taken
 
 - Four looks. A look is values plus form; each form is written once in the component of its part; no component reads the look's name (SPEC §20).
-- A "liquid glass" look and a "bold and colourful" look were rejected. Do not bring them back.
+- A translucent look and a "bold and colourful" look were rejected. Do not bring them back.
 - Each look keeps its natural density: `mac` 24 px rows, `craft` 40 px, `material` 52 px (56 px header). No look is compressed to show more rows.
 - Fonts are bundled: Inter for `craft`, Roboto for `material`. `mac` uses the system font of the machine: exact on a Mac, close elsewhere.
 - One icon set per look, open licences only: Fluent (`dense`), Tabler (`mac`), Material Symbols (`material`), Lucide (`craft`).
@@ -78,11 +78,11 @@ Look at the four looks in the running app against the mockups; list what differs
 
 - SPEC §20: the values of `mac`, `material`, `craft` as built, and any form whose definition changed while building.
 - DECISIONS D44: a "Construit" line.
-- README: the status paragraph on looks (it still describes two looks, `dense` and `glass`), the known limits, the bundled third-party assets.
+- README: the status paragraph on looks, the known limits, the bundled third-party assets.
 
 ### 6. History rewrite
 
-Asked for by the PM. On `main`, the commits from `2f95e14` ("Spec: a look is a token set next to the theme, second look glass") onward are replaced by a clean series that never contains `glass`: spec, tokenisation, typed look with forms, one commit per look, the fixes, docs. The final tree must be identical to the tree before the rewrite. Keep a backup branch of the old history, then push with `--force-with-lease`. Do this once, at the end.
+Asked for by the PM: the commits of the looks work are replaced by a clean series (spec, tokenisation, typed look with forms, one commit per look, fixes, docs) whose final tree is identical to the tree before the rewrite. A backup branch keeps the previous history.
 
 ## Running it
 
