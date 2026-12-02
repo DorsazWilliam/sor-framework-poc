@@ -494,10 +494,10 @@
     background: var(--chrome-bar);
   }
   .contextual :global(.commandbar) {
-    height: 100%;
+    height: var(--h-contextual);
     padding: 0 var(--s-4);
     border: 0;
-    border-radius: calc(var(--h-commandbar) / 2);
+    border-radius: calc(var(--h-contextual) / 2);
     background: var(--accent-subtle);
   }
   .contextual :global(.commandbar h1) {

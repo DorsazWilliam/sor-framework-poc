@@ -468,7 +468,10 @@ textarea.input {
   gap: var(--s-4);
   padding: var(--s-5) var(--s-7) var(--s-7);
 }
-/* A dialog's action has its own fill. */
+/* A dialog's actions have their own border width; its action has its own fill. */
+.dialog-footer .btn {
+  border-width: var(--bw-dialog-action);
+}
 .dialog-footer .btn[data-variant="primary"]:enabled {
   background: var(--dialog-fill);
   border-color: var(--dialog-fill);

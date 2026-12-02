@@ -23,6 +23,7 @@ export const dense: LookDef = {
     "fw-button": "var(--fw-semibold)",
     "fw-grid-head": "var(--fw-semibold)",
     "fw-figure": "var(--fw-semibold)",
+    "fw-nav-current": "var(--fw-semibold)",
     lh: "1.4",
     "lh-figure": "1.2",
 
@@ -35,6 +36,7 @@ export const dense: LookDef = {
     "h-compact": "22px",
     "h-option": "var(--h-control)",
     "h-commandbar": "40px",
+    "h-contextual": "calc(var(--h-commandbar) - var(--s-2))",
     "h-tab": "32px",
     "h-nav": "32px",
     "h-params": "36px",
@@ -124,6 +126,7 @@ export const dense: LookDef = {
     "dialog-fill-hover": "var(--accent-fill-hover)",
     "dialog-fill-pressed": "var(--accent-fill-pressed)",
     "text-on-dialog-fill": "var(--text-on-fill)",
+    "bw-dialog-action": "var(--bw)",
     "bg-overlay": "var(--surface)",
     "nav-current": "var(--surface)",
     mark: "var(--accent)",

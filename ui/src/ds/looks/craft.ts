@@ -26,6 +26,7 @@ export const craft: LookDef = {
     "fw-button": "500",
     "fw-grid-head": "500",
     "fw-figure": "300",
+    "fw-nav-current": "var(--fw-semibold)",
     lh: "1.45",
     "lh-figure": "1.05",
 
@@ -38,6 +39,7 @@ export const craft: LookDef = {
     "h-compact": "28px",
     "h-option": "30px",
     "h-commandbar": "84px",
+    "h-contextual": "calc(var(--h-commandbar) - var(--s-2))",
     "h-tab": "36px",
     "h-nav": "30px",
     "h-params": "44px",
@@ -131,6 +133,7 @@ export const craft: LookDef = {
     "dialog-fill-hover": "var(--accent-hover)",
     "dialog-fill-pressed": "var(--accent-pressed)",
     "text-on-dialog-fill": "var(--text-on-accent)",
+    "bw-dialog-action": "var(--bw)",
     "bg-overlay": "var(--surface)",
     "nav-current": "var(--hover)",
     mark: "var(--text)",

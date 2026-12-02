@@ -18,7 +18,7 @@ export const material: LookDef = {
     "fs-body": "14px",
     "fs-section": "16px",
     "fs-drawer-title": "22px",
-    "fs-title": "22px",
+    "fs-title": "24px",
     "fs-figure": "45px",
     "fs-total": "var(--fs-grid)",
     "fs-sup": "11px",
@@ -27,6 +27,8 @@ export const material: LookDef = {
     "fw-button": "500",
     "fw-grid-head": "500",
     "fw-figure": "400",
+    // the current rail destination: label-medium-prominent
+    "fw-nav-current": "700",
     lh: "1.43",
     "lh-figure": "1.15",
 
@@ -40,6 +42,8 @@ export const material: LookDef = {
     "h-compact": "32px",
     "h-option": "48px",
     "h-commandbar": "64px",
+    // the contextual bar: 56 high, fully rounded, 4 below the tabs
+    "h-contextual": "56px",
     "h-tab": "48px",
     // a rail destination: the 32 px indicator, its label, their gap
     "h-nav": "56px",
@@ -136,6 +140,7 @@ export const material: LookDef = {
     "dialog-fill-hover": "var(--hover)",
     "dialog-fill-pressed": "var(--pressed)",
     "text-on-dialog-fill": "var(--accent)",
+    "bw-dialog-action": "0px",
     "bg-overlay": "var(--surface-subtle)",
     "nav-current": "var(--accent-subtle)",
     mark: "var(--accent)",

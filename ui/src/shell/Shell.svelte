@@ -49,8 +49,8 @@
   <nav class="rail" aria-label={t("ui.navigation")}>
     {#if rail}
       {#each groups as { g, screens } (g)}
-        <a class="dest" href="#/{last.get(g) ?? screens[0].id}" aria-current={screen?.group === g ? "page" : undefined}>
-          <span class="indicator"><Icon name={screenIcon(screens[0])} /></span>{t(`g.${g}`)}
+        <a class="dest" href="#/{last.get(g) ?? screens[0].id}" title={t(`g.${g}`)} aria-current={screen?.group === g ? "page" : undefined}>
+          <span class="indicator"><Icon name={screenIcon(screens[0])} /></span><span class="label">{t(`g.${g}`)}</span>
         </a>
       {/each}
     {:else}
@@ -179,7 +179,7 @@
   }
   .item[aria-current="page"] {
     background: var(--nav-current);
-    font-weight: var(--fw-semibold);
+    font-weight: var(--fw-nav-current);
   }
   .item[aria-current="page"] :global(svg) {
     color: var(--mark);
@@ -233,6 +233,15 @@
   }
   .dest[aria-current="page"] {
     color: var(--text);
+    font-weight: var(--fw-nav-current);
+  }
+  /* A label stays on one line; one longer than the rail is cut (the destination's title gives it whole). */
+  .dest .label {
+    max-width: 100%;
+    padding: 0 var(--s-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .dest[aria-current="page"] .indicator {
     background: var(--nav-current);

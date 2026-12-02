@@ -27,6 +27,7 @@ export const mac: LookDef = {
     "fw-button": "400",
     "fw-grid-head": "600",
     "fw-figure": "600",
+    "fw-nav-current": "var(--fw-semibold)",
     lh: "1.4",
     "lh-figure": "1.15",
 
@@ -40,6 +41,7 @@ export const mac: LookDef = {
     "h-compact": "20px",
     "h-option": "22px",
     "h-commandbar": "52px",
+    "h-contextual": "calc(var(--h-commandbar) - var(--s-2))",
     "h-tab": "20px",
     "h-nav": "28px",
     "h-params": "38px",
@@ -132,6 +134,7 @@ export const mac: LookDef = {
     "dialog-fill-hover": "var(--accent-fill-hover)",
     "dialog-fill-pressed": "var(--accent-fill-pressed)",
     "text-on-dialog-fill": "var(--text-on-fill)",
+    "bw-dialog-action": "var(--bw)",
     "bg-overlay": "var(--surface-subtle)",
     "nav-current": "var(--pressed)",
     mark: "var(--accent)",
