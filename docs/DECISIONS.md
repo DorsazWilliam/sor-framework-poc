@@ -344,6 +344,12 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Construit : `4d1db98`. Le label d'une activity est sa description, du texte libre : le registry gagne `Table.subject` (ce dont parle une row, par défaut le label ; `activity` : la task) et `Tile.Target`. Cacher aussi les colonnes dérivées est ce qui fait tenir la liste. En `properties`, une heure suivie d'une durée est une seule propriété « Horaire » ; dupliquer depuis le détail est générique (formulaire de création prérempli)
 - Trouvé, non corrigé : `gen/openapi.json` régénéré depuis la stack perd ~120 descriptions de colonnes, les deux champs sont ajoutés à la main ; `craft`, dashboard : barres 3/4 et donut 1/4, semaine courante en encre, graduations, légende à côté du titre, progress en encre, pas construits ; drawer ouvert, la liste défile en largeur
 
+### D51. `mac` et `craft` reproduisent leurs maquettes
+
+- Construit : `de83c48..1304d7e`, formes et parties listées en SPEC §20 Looks ; `dense` identique au pixel. Une maquette dit 4 presets de période, une autre 3 : une seule liste de six partout
+- Gardé tel que l'app l'a : largeurs de colonnes par type, deux boutons précédent / suivant dans la saisie, heatmap sur sa propre rangée (le registry lui donne la rangée entière)
+- Trouvé, non corrigé : labels de groupe de la nav `mac` à ~2.9:1 (valeur de la maquette) ; graduations `craft` 0/20/40/60 au lieu de 0/25/50 ; une légende sur la ligne du titre peut chevaucher un titre long dans une tuile étroite ; en `mac` le texte libre est atténué aussi dans la saisie
+
 ### D39. Registres du kernel
 
 - `event`, `run`, `file` sont écrits par le kernel hors pipeline ; toute autre row change par une command. La règle sur les sous-requêtes corrélées (D24) vaut pour une projection agrégée en masse, pas pour un root lu par pages
