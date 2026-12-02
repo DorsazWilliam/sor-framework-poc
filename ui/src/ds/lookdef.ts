@@ -51,7 +51,7 @@ export type Forms = {
   list: "scroll" | "sections";
   selection: "check" | "fill" | "lead";
   detail: "drawer";
-  labels: "left" | "properties";
+  labels: "left" | "right" | "properties";
   field: "box" | "bare";
   boolean: "check" | "switch";
   press: "none";

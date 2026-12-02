@@ -893,3 +893,11 @@ textarea.input {
 [data-form-labels="properties"] .field .input.num {
   text-align: left;
 }
+
+/* labels: right: each label right-aligned against its field, in a narrower label column. */
+[data-form-labels="right"] .field {
+  grid-template-columns: 112px minmax(0, 1fr);
+}
+[data-form-labels="right"] .field > label {
+  text-align: right;
+}
