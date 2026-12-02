@@ -6,9 +6,14 @@ import type { Col, Table } from "../api/contract";
 // column, reaches over the empty total cell of the time before it. A column the screen's table does not have (the
 // view derives it) or that no one types in (guarded: who and when validated, invoiced) is hidden by default. The
 // list's free space goes to the first reference after the subject, else to the free text.
-export function reading(cols: Col[], tbl: Table | undefined, main: string | undefined) {
+// A column shown by default: one the screen's table has and someone types in.
+const typedIn = (tbl: Table | undefined) => {
   const own = new Map(tbl?.columns.map((c) => [c.name, c]));
-  const shown = (c: Col) => !tbl || (own.has(c.name) && !own.get(c.name)!.guarded);
+  return (c: Col) => !tbl || (own.has(c.name) && !own.get(c.name)!.guarded);
+};
+
+export function reading(cols: Col[], tbl: Table | undefined, main: string | undefined) {
+  const shown = typedIn(tbl);
   const person = cols.find((c) => c.ref === "user" && shown(c));
   const rank = (c: Col) =>
     c === person ? 0
@@ -27,4 +32,13 @@ export function reading(cols: Col[], tbl: Table | undefined, main: string | unde
     hidden: ordered.filter((c) => !shown(c)),
     fill: (columns.find((c) => rank(c) === 2) ?? columns.find((c) => rank(c) === 3))?.name,
   };
+}
+
+// The columns form `typed`: the view's columns in their declared order, the columns no one types in hidden as in
+// `reading`; the list's free space goes to the last text (a description comes last), else to the last reference.
+export function typed(cols: Col[], tbl: Table | undefined) {
+  const shown = typedIn(tbl);
+  const columns = cols.filter(shown);
+  const free = columns.findLast((c) => c.type === "text" && !c.ref && !c.enum);
+  return { columns, hidden: cols.filter((c) => !shown(c)), fill: (free ?? columns.findLast((c) => c.ref))?.name };
 }

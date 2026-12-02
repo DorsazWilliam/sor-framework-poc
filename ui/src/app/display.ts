@@ -44,3 +44,28 @@ export function defaultWidth(c: Col) {
   if (numericTypes.has(c.type)) return 88;
   return 220;
 }
+
+// Two dates as one span: "01.11.–25.11.2026", the first date's year dropped when it is the second's.
+export function dateSpan(a: string, b: string) {
+  const [x, y] = [fmtDate(a), fmtDate(b)];
+  return `${a.slice(0, 4) === b.slice(0, 4) ? x.slice(0, 6) : x}–${y}`;
+}
+
+// What params say, in a line: their values in order, a date followed by a date read as a span, dates in words
+// (`long`) or in figures.
+export function paramLine(cols: Col[], params: Record<string, unknown>, long?: Intl.DateTimeFormat) {
+  return cols
+    .reduce<string[]>((acc, c, i) => {
+      const v = params[c.name];
+      const prev = cols[i - 1];
+      const pv = prev && params[prev.name];
+      if (c.type === "date" && typeof v === "string" && prev?.type === "date" && typeof pv === "string" && acc.length) {
+        acc[acc.length - 1] = long ? `${acc[acc.length - 1]} – ${long.format(new Date(`${v}T12:00`))}` : dateSpan(pv, v);
+        return acc;
+      }
+      const x = c.type === "date" && typeof v === "string" && long ? long.format(new Date(`${v}T12:00`)) : display(c, v);
+      if (x) acc.push(x);
+      return acc;
+    }, [])
+    .join(" · ");
+}

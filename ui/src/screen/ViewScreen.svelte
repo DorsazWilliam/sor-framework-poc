@@ -19,14 +19,14 @@
   import Callouts from "../ds/Callouts.svelte";
   import FilterPills from "../grid/FilterPills.svelte";
   import Menu, { type MenuItem } from "../ds/Menu.svelte";
-  import { reading } from "../grid/reading";
+  import { reading, typed } from "../grid/reading";
   import BarEnd from "../shell/BarEnd.svelte";
   import { palette } from "../shell/Palette.svelte";
   import { region } from "../ds/feedback.svelte";
   import { look } from "../ds/look.svelte";
   import { evaluate, execute } from "./commands";
   import { colLabel, command, screenIcon, screenLabel, screenView, session, store, stored, table } from "../app/session.svelte";
-  import { display, isNumeric } from "../app/display";
+  import { display, isNumeric, paramLine } from "../app/display";
   import { lookup } from "../app/lookups.svelte";
   import { reads, watch } from "../app/cache.svelte";
   import { defaults, linkWrap } from "../app/params";
@@ -135,7 +135,9 @@
   // The columns the list shows (SPEC §20 Looks, `columns`): the user's choice, else the view's declared order, or the
   // reading order with the columns no one types in hidden (they stay one click away).
   const main = $derived(wrap.agg.find((a) => a.fn !== "count")?.col);
-  const arranged = $derived(look.form.columns === "reading" ? reading(columns, tbl, main) : { columns, hidden: [], fill: undefined });
+  const arranged = $derived(
+    look.form.columns === "reading" ? reading(columns, tbl, main) : look.form.columns === "typed" ? typed(columns, tbl) : { columns, hidden: [], fill: undefined },
+  );
   const all = $derived([...arranged.columns, ...arranged.hidden]);
   const listed = $derived(chosen ? all.filter((c) => chosen!.includes(c.name)) : arranged.columns);
   const columnItems = $derived<MenuItem[]>(
@@ -170,11 +172,12 @@
     if (source.ready || !shown) shown = source;
   });
 
-  // What the list shows, in a line: its rows and the total of its first summed column, in its unit (else after its
-  // label).
+  // What the list shows, in a line: its rows, then (heading `toolbar`) what its params say, or the total of its first
+  // summed column, in its unit (else after its label).
   const subtitle = $derived.by(() => {
     const tot = shown?.totals;
     if (!tot) return undefined;
+    if (look.form.heading === "toolbar") return [tn("ui.rows", (tot.count as number) ?? 0), paramLine(shownParams, params)].filter(Boolean).join(" · ");
     const a = wrap.agg.find((x) => x.fn !== "count");
     const c = a && v.columns.find((x) => x.name === a.col);
     const value = a && c && display({ ...c, ref: undefined, enum: undefined }, tot[`${a.fn}_${a.col}`]);
@@ -283,6 +286,7 @@
 
   // The bar names the screen's table: its CRUD commands show the verb only (full name in the title).
   const crud = new Set(["create", "update", "delete"]);
+  const ownCrud = (c: Command) => crud.has(c.kind) && c.table === tbl?.name;
   function label(c: Command) {
     return t(crud.has(c.kind) && c.table === tbl?.name ? `cmd.${c.kind}` : `cmd.${c.name}`);
   }
@@ -291,8 +295,10 @@
 <svelte:window onkeydown={nested ? undefined : shortcut} />
 
 {#snippet commandButtons()}
-  {#each barCmds as c (c.name)}
+  {#each barCmds as c, i (c.name)}
     {@const s = evaluate(c, rows, parent)}
+    <!-- heading: toolbar: the table's commands and the others are two groups, set apart by a rule. -->
+    {#if look.form.heading === "toolbar" && !nested && i > 0 && ownCrud(c) !== ownCrud(barCmds[i - 1])}<span class="sep" role="separator"></span>{/if}
     <Tooltip text={s.enabled ? "" : s.reasons.join(" · ")}>
       <Button variant="subtle" icon={c.kind} disabled={!s.enabled} data-command={c.name} title={s.enabled ? t(`cmd.${c.name}`) : undefined} onclick={() => invoke(c)}>
         {label(c)}

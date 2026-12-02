@@ -3,8 +3,12 @@
 import type { IconSet } from "./icons/names";
 
 // Lengths in px that code also reads to lay out (grid rows and header, group rows, the total row, chart rows, check
-// column, a donut's ring).
-export const sizeTokens = ["h-row", "h-group", "h-total", "h-grid-header", "h-chart-row", "w-check", "w-ring"] as const;
+// column, a donut's ring; a chart's height, a donut's, the space a value tick takes, a progress track and its bar, the
+// largest heatmap cell).
+export const sizeTokens = ["h-row", "h-group", "h-total", "h-grid-header", "h-chart-row", "w-check", "w-ring", "h-chart", "h-donut", "h-tick", "h-track", "h-track-bar", "w-heat"] as const;
+
+// The weight of a chart's form in a row of tiles (dashboard): numbers code reads, not CSS.
+export const weightTokens = ["grow-bar", "grow-hbar", "grow-line", "grow-donut", "grow-progress", "grow-heatmap", "grow-table"] as const;
 
 // Motion durations: prefers-reduced-motion sets them to 0s.
 export const durationTokens = ["dur", "dur-pulse", "dur-ripple"] as const;
@@ -33,6 +37,13 @@ export const valueTokens = [
   "w-switch", "h-switch", "switch-thumb", "switch-thumb-on", "switch-outline", "switch-track", "switch-thumb-off", "icon-switch",
   "row-bleed", "fw-cell-agg", "cell-text-free", "cell-text-num", "fs-foot", "day-rule", "day-active", "day-off", "line-active", "line-rule", "h-line", "text-derived",
   "float-fill", "float-text", "float-rule", "fs-float", "fw-cell-subject",
+  "h-avatar", "fw-person", "h-tool", "icon-on", "w-param", "w-param-wide", "fs-params", "select-mark", "select-mark-text", "r-select-mark", "pad-select-mark", "input-border", "input-border-hover", "button-border", "button-border-hover", "grid-head-rule", "filter-row", "filter-row-rule", "sort-mark", "icon-filter", "h-filter", "pad-filter", "r-filter", "filter-fill", "fs-filter", "flag-fill", "flag-bar", "flag-text", "warning-on-fill", "cell-text-date", "count-fill", "count-text", "fw-count", "w-field-num", "w-field-date", "chart-grid", "chart-grid-dash", "chart-zero", "chart-current", "progress-track", "progress-track-rule", "progress-bar", "progress-target", "parts-rule", "tile-icon", "r-tile-icon", "tile-rule", "r-tile", "pad-tile", "tiles-fill", "gap-day", "pad-strip", "r-day", "day-fill", "day-ring", "day-active-text", "day-active-name", "day-active-sum", "day-active-figure", "day-active-today", "day-active-meter-track", "day-active-meter", "day-active-full", "day-active-mark", "line-field-rule", "line-field-fill",
+  "combo-mark",
+  "fs-donut",
+  "r-line-field",
+  "w-app-mark",
+  "fs-form",
+  "pad-toast-icon", "r-toast-icon", "toast-icon-fill", "toast-error", "toast-success", "toast-info",
   // the colours of a whole's parts (a donut), in order
   "part-1", "part-2", "part-3", "part-4", "part-5", "part-6",
 ] as const;
@@ -44,6 +55,7 @@ export const themeTokens = [
   "text-on-fill", "inverse", "text-inverse", "control",
   "selection", "hover", "pressed", "positive", "warning", "negative", "negative-subtle", "scrim", "shadow-overlay", "shadow-drawer",
   "chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "chart-6", "heat-0", "heat-1", "heat-2", "heat-3", "heat-4",
+  "avatar", "selection-fill", "control-ring", "warning-bright",
   // identity hues: a person's mark, a screen's icon in the nav
   "hue-1", "hue-2", "hue-3", "hue-4", "hue-5", "hue-6", "hue-7", "hue-8",
 ] as const;
@@ -53,8 +65,8 @@ export type SizeToken = (typeof sizeTokens)[number];
 
 // One named form per part (SPEC §20 Looks, table of forms). A part's union lists the forms its component implements.
 export type Forms = {
-  nav: "sidebar" | "rail" | "flat";
-  heading: "bar" | "title";
+  nav: "sidebar" | "rail" | "flat" | "source";
+  heading: "bar" | "title" | "toolbar";
   primary: "bar" | "header" | "fab";
   actions: "bar" | "contextual" | "floating";
   search: "none" | "field" | "icon";
@@ -66,19 +78,22 @@ export type Forms = {
   field: "box" | "floating" | "bare";
   boolean: "check" | "switch";
   press: "none" | "ripple";
-  menu: "list" | "searchable";
+  menu: "list" | "searchable" | "popup";
   dialog: "dialog" | "alert";
   feedback: "toast" | "alert" | "snackbar" | "inline";
   tabs: "underline" | "segmented";
-  tiles: "cards" | "sections";
-  columns: "declared" | "reading";
-  legend: "inline" | "list";
+  tiles: "cards" | "sections" | "icons";
+  columns: "declared" | "reading" | "typed";
+  legend: "inline" | "list" | "side";
   target: "bar" | "step";
   refs: "text" | "chips";
+  period: "fields" | "presets";
+  ticks: "value" | "number";
+  views: "button" | "icon" | "popup";
 };
 
 export type LookDef = {
-  tokens: Record<SizeToken, number> & Record<(typeof durationTokens)[number] | (typeof valueTokens)[number], string>;
+  tokens: Record<SizeToken | (typeof weightTokens)[number], number> & Record<(typeof durationTokens)[number] | (typeof valueTokens)[number], string>;
   light: Record<(typeof themeTokens)[number], string>;
   dark: Record<(typeof themeTokens)[number], string>;
   form: Forms;

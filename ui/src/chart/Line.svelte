@@ -4,7 +4,7 @@
   import type { Row } from "../api/contract";
   import Frame from "./Frame.svelte";
   import Axis from "./Axis.svelte";
-  import { color, num, textWidth, valueScale, type Axis as AxisT, type Pick, type Series } from "./chart";
+  import { color, num, plainTicks, textWidth, tickCount, valueScale, type Axis as AxisT, type Pick, type Series } from "./chart";
   import { isoDate } from "../ds/format";
 
   // Series over a time axis (ISO dates: a day, the Monday of a week, the first day of a month).
@@ -12,7 +12,7 @@
     $props();
 
   const date = (r: Row) => new Date(`${r[x.key]}T00:00`);
-  const value = $derived(valueScale(rows.flatMap((r) => series.map((s) => num(r, s.key))), series[0]));
+  const value = $derived(valueScale(rows.flatMap((r) => series.map((s) => num(r, s.key))), series[0], tickCount(height), plainTicks()));
 
   function layout(w: number) {
     const [top, right, bottom] = [6, 12, 20];

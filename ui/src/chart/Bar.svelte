@@ -3,7 +3,7 @@
   import type { Row } from "../api/contract";
   import Frame from "./Frame.svelte";
   import Axis from "./Axis.svelte";
-  import { clip, color, num, textWidth, valueScale, type Axis as AxisT, type Pick, type Series } from "./chart";
+  import { clip, color, num, plainTicks, textWidth, tickCount, valueScale, type Axis as AxisT, type Pick, type Series } from "./chart";
   import { look } from "../ds/look.svelte";
 
   // Bars by axis value: one per series side by side, or stacked; vertical, or horizontal (categories on the left).
@@ -15,10 +15,12 @@
     horizontal = false,
     stacked = false,
     target = false,
+    current,
     onpick,
     height = 200,
   }: {
-    rows: Row[]; x: AxisT; series: Series[]; title: string; horizontal?: boolean; stacked?: boolean; target?: boolean; onpick?: Pick; height?: number;
+    rows: Row[]; x: AxisT; series: Series[]; title: string; horizontal?: boolean; stacked?: boolean; target?: boolean; current?: number; onpick?: Pick;
+    height?: number;
   } = $props();
 
   // The target form `step`: a last series that is a target (hours due) is a step line over the bars, not a bar.
@@ -40,7 +42,8 @@
       });
     }),
   );
-  const value = $derived(valueScale(spans.flat(2), series[0]));
+  // `current`: the row of the period that holds today; its first series is drawn in the look's colour for it.
+  const value = $derived(valueScale(spans.flat(2), series[0], horizontal ? 5 : tickCount(height), plainTicks()));
   const labels = $derived(rows.map((r) => x.fmt(r[x.key])));
 
   function layout(w: number) {
@@ -67,7 +70,7 @@
         const text = `${labels[i]} · ${series.length > 1 ? `${s.label} ` : ""}${s.fmt(raw)}`;
         return horizontal
           ? { x: a, y: o, w: len, h: inner.bandwidth(), fill: color(j), text, tx: a + len / 2, ty: o, row: r }
-          : { x: o, y: a, w: inner.bandwidth(), h: len, fill: color(j), text, tx: o + inner.bandwidth() / 2, ty: a, row: r };
+          : { x: o, y: a, w: inner.bandwidth(), h: len, fill: i === current && j === 0 ? "var(--chart-current)" : color(j), text, tx: o + inner.bandwidth() / 2, ty: a, row: r };
       }),
     );
     // category labels: every k-th when they do not all fit
@@ -111,7 +114,7 @@
 
 <style>
   .zero {
-    stroke: var(--border-strong);
+    stroke: var(--chart-zero);
   }
   .step {
     fill: none;

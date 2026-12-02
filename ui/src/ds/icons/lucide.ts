@@ -64,6 +64,7 @@ import Clock3 from "~icons/lucide/clock-3";
 import AlignLeft from "~icons/lucide/align-left";
 
 import Columns3 from "~icons/lucide/columns-3";
+import Funnel from "~icons/lucide/funnel";
 
 export const lucide: IconSet = {
   screen: LayoutList,
@@ -128,6 +129,7 @@ export const lucide: IconSet = {
   details: PanelRight,
   upload: Upload,
   bookmark: Bookmark,
+  filter: Funnel,
   "clear-filters": FunnelX,
   saved: Check,
   locked: Lock,

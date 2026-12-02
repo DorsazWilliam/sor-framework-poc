@@ -109,5 +109,15 @@
   "ui.unit.min": "Stunden",
   "ui.settings": "Einstellungen",
   "ui.columns": "Spalten",
-  "ui.time_span": "Zeit"
+  "ui.time_span": "Zeit",
+  "ui.period": "Zeitraum",
+  "ui.period.day": "Tag",
+  "ui.period.week": "Woche",
+  "ui.period.month": "Monat",
+  "ui.period.quarter": "Quartal",
+  "ui.period.year": "Jahr",
+  "ui.period.custom": "Zeitraum",
+  "ui.view": "Ansicht",
+  "ui.standard_view": "Standard",
+  "ui.ends_at": "Ende {time}"
 }

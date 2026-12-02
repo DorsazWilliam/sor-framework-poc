@@ -38,14 +38,16 @@
   // A column's kind as an icon: a reference shows the icon of its table's screen; a date, a time, an amount, a flag
   // their own. A free text is a note.
   const free = (c: TableCol) => c.type === "text" && !c.ref && !c.enum;
-  // The labels form `properties`: a time of day followed by a duration reads as one span (start → end · duration).
+  // A time of day followed by a duration: in the labels form `properties` it reads as one span (start → end ·
+  // duration); in `right` the time is followed by the end it gives.
   const fields = $derived.by(() => {
-    const out: { c: TableCol; span?: TableCol }[] = [];
+    const out: { c: TableCol; span?: TableCol; end?: TableCol }[] = [];
     for (let i = 0; i < cols.length; i++) {
       const c = cols[i];
       const d = cols[i + 1];
-      const pair = look.form.labels === "properties" && c.format === "tod" && c.type !== "int4range" && d?.format === "min" && !d.type.startsWith("_");
-      out.push(pair ? { c, span: d } : { c });
+      const timed = c.format === "tod" && c.type !== "int4range" && d?.format === "min" && !d.type.startsWith("_");
+      const pair = timed && look.form.labels === "properties";
+      out.push(pair ? { c, span: d } : timed && look.form.labels === "right" ? { c, end: d } : { c });
       if (pair) i++;
     }
     return out;
@@ -128,6 +130,14 @@
             {@render editor(d)}
           </div>
         </Field>
+      {:else if f.end}
+        {@const d = f.end}
+        <Field label={colLabel(f.c.name, tbl.name)} id="f-{f.c.name}" error={errors[f.c.name]}>
+          <div class="span">
+            {@render editor(f.c)}
+            {#if values[f.c.name] != null && values[d.name] != null}<span class="muted end">{t("ui.ends_at", { time: fmtTime(Number(values[f.c.name]) + Number(values[d.name])) })}</span>{/if}
+          </div>
+        </Field>
       {:else}
         <Field label={colLabel(f.c.name, tbl.name)} id="f-{f.c.name}" error={errors[f.c.name]} icon={iconOf(f.c)} free={free(f.c)}>
           {@render editor(f.c)}
@@ -177,6 +187,7 @@
     flex: 1;
     overflow: auto;
     padding: var(--panel-pad);
+    font-size: var(--fs-form);
   }
   .fields :global(.feedback) {
     margin-top: var(--s-5);
@@ -216,5 +227,16 @@
   }
   footer .push {
     flex: 1;
+  }
+  /* labels: right: a time's end in small type beside it; the buttons at the end of the footer, the default last. */
+  .end {
+    margin-left: var(--s-4);
+    font-size: var(--fs-caption);
+  }
+  :global([data-form-labels="right"]) footer {
+    justify-content: flex-end;
+  }
+  :global([data-form-labels="right"]) footer > :global(:first-child) {
+    order: 1;
   }
 </style>

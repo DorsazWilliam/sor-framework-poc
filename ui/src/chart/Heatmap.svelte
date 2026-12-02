@@ -4,6 +4,7 @@
   import { num, type Axis, type Pick, type Series } from "./chart";
   import { fmtDate, isoDate } from "../ds/format";
   import { i18n } from "../labels/i18n.svelte";
+  import { look } from "../ds/look.svelte";
 
   // One cell per day over the year ending on the last day of the rows (or today): weeks as columns, Monday first.
   let { rows, x, value, title, onpick }: { rows: Row[]; x: Axis; value: Series; title: string; onpick?: Pick } = $props();
@@ -18,11 +19,13 @@
   });
   const level = (v: number) => (v <= 0 ? 0 : Math.min(4, 1 + Math.floor((4 * v) / max - 1e-9)));
   const month = $derived(new Intl.DateTimeFormat(`${i18n.lang}-CH`, { month: "short" }));
+  const span = $derived(new Intl.DateTimeFormat(`${i18n.lang}-CH`, { month: "short", year: "numeric" }));
   const weekday = $derived(new Intl.DateTimeFormat(`${i18n.lang}-CH`, { weekday: "short" }));
-  const cellOf = (w: number) => Math.max(4, Math.min(14, Math.floor((w - LEFT) / 53) - GAP));
+  // A cell fills the width over 53 weeks, up to the look's largest cell.
+  const cellOf = (w: number) => Math.max(4, Math.min(look.size.heat, Math.floor((w - LEFT) / 53) - GAP));
 </script>
 
-<Frame {title} height={TOP + 7 * (14 + GAP)}>
+<Frame {title} height={TOP + 7 * (look.size.heat + GAP)} caption={days.length ? `${span.format(days[0])} – ${span.format(days.at(-1)!)}` : undefined}>
   {#snippet children(w, mark)}
     {@const c = cellOf(w)}
     {#each [0, 2, 4] as d (d)}

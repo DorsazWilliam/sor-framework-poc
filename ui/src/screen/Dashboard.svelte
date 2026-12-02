@@ -10,7 +10,8 @@
   import { defaults } from "../app/params";
   import { keep, route, type ScreenState } from "../app/router.svelte";
   import { screenLabel, session, view } from "../app/session.svelte";
-  import { display } from "../app/display";
+  import { paramLine } from "../app/display";
+  import { look } from "../ds/look.svelte";
   import { i18n } from "../labels/i18n.svelte";
 
   // A screen with tiles (SPEC §20 Dashboard): its params bar feeds every tile whose view has a param of the same
@@ -29,28 +30,37 @@
     [...new Map(permitted.flatMap((x) => view(x.view)!.params.filter((p) => !x.params?.[p.name]).map((p): [string, Col] => [p.name, p]))).values()],
   );
   const ready = $derived(permitted.every((x) => shown.has(x)));
-  // What the tiles show, in a line: the params' values, dates in words, a date following a date read as a span.
+  // What the tiles show, in a line: the params' values, a date following a date read as a span, in words (heading
+  // `title`) or in figures.
   const longDate = $derived(new Intl.DateTimeFormat(`${i18n.lang}-CH`, { day: "numeric", month: "long", year: "numeric" }));
-  const subtitle = $derived(
-    cols
-      .reduce<string[]>((acc, c, i) => {
-        const v = params[c.name];
-        const x = c.type === "date" && typeof v === "string" ? longDate.format(new Date(`${v}T12:00`)) : display(c, v);
-        if (x && c.type === "date" && cols[i - 1]?.type === "date" && acc.length) acc[acc.length - 1] += ` – ${x}`;
-        else if (x) acc.push(x);
-        return acc;
-      }, [])
-      .join(" · "),
-  );
-  // Consecutive number tiles make one run, which shares a row; every other tile is a run of its own.
+  const subtitle = $derived(paramLine(cols, params, look.form.heading === "title" ? longDate : undefined));
+  // Tiles in rows: consecutive number tiles share a row; the others fill rows of four columns by their spans, a row
+  // short of four leaving the rest empty. In a row of charts, the twelve columns the row's spans cover are shared by
+  // span times the weight of each tile's form (a look's numbers), so a look may give a chart of many marks more room
+  // than one of few.
+  type Run = { tiles: [TileT, number][]; span: number; figures: boolean };
   const runs = $derived(
-    permitted.reduce<[TileT, number][][]>((acc, x, i) => {
+    permitted.reduce<Run[]>((acc, x, i) => {
       const last = acc.at(-1);
-      if (x.form === "number" && last?.[0][0].form === "number") last.push([x, i]);
-      else acc.push([[x, i]]);
+      const figures = x.form === "number";
+      const span = Math.min(4, x.span ?? 1);
+      if (last && figures && last.figures) last.tiles.push([x, i]);
+      else if (last && !figures && !last.figures && last.span + span <= 4) (last.tiles.push([x, i]), (last.span += span));
+      else acc.push({ tiles: [[x, i]], span, figures });
       return acc;
     }, []),
   );
+  const weightOf = (x: TileT) => look.weight(x.form === "bar" && x.horizontal ? "hbar" : (x.form as Parameters<typeof look.weight>[0]));
+  function columns(run: Run) {
+    const parts = run.tiles.map(([x]) => Math.min(4, x.span ?? 1) * weightOf(x));
+    const sum = parts.reduce((a, b) => a + b, 0);
+    let left = 3 * run.span;
+    return parts.map((p, i) => {
+      const c = i === parts.length - 1 ? left : Math.max(1, Math.round((3 * run.span * p) / sum));
+      left -= c;
+      return c;
+    });
+  }
   const key = ([x, i]: [TileT, number]) => `${i}:${x.title}`;
 
   const current = (): ScreenState => ({ params: $state.snapshot(params), tiles });
@@ -76,12 +86,13 @@
     {#snippet end()}<BarEnd />{/snippet}
   </CommandBar>
   <div class="tiles">
-    {#snippet one([tile]: [TileT, number])}<Tile {tile} {params} onshown={() => shown.add(tile)} />{/snippet}
-    {#each runs as run (key(run[0]))}
-      {#if run[0][0].form === "number"}
-        <div class="row">{#each run as x (key(x))}{@render one(x)}{/each}</div>
+    {#snippet one([tile]: [TileT, number], cols = 12)}<Tile {tile} {params} {cols} onshown={() => shown.add(tile)} />{/snippet}
+    {#each runs as run (key(run.tiles[0]))}
+      {#if run.figures}
+        <div class="row">{#each run.tiles as x (key(x))}{@render one(x)}{/each}</div>
       {:else}
-        {@render one(run[0])}
+        {@const cols = columns(run)}
+        {#each run.tiles as x, i (key(x))}{@render one(x, cols[i])}{/each}
       {/if}
     {/each}
   </div>
@@ -97,13 +108,13 @@
   }
   .tiles {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(12, minmax(0, 1fr));
     align-content: start;
     gap: var(--s-5);
     flex: 1;
     padding: var(--panel-pad);
     overflow: auto;
-    background: var(--bg-app);
+    background: var(--tiles-fill);
   }
   /* Number tiles that follow each other share one row, in equal parts over the full width. */
   .row {
@@ -115,9 +126,6 @@
   }
   :global([data-form-tiles="sections"]) .row {
     gap: 0;
-  }
-  .tiles .row > :global(.tile) {
-    grid-column: auto;
   }
   /* tiles: sections: no cards; numbers share a row edge to edge, separated by hairlines; charts are set apart by
      space. */

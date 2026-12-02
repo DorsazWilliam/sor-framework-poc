@@ -92,7 +92,7 @@ svg {
   height: var(--h-control);
   min-width: 64px;
   padding: 0 var(--s-5);
-  border: var(--bw) solid var(--border);
+  border: var(--bw) solid var(--button-border);
   border-radius: var(--r-button);
   background: var(--control);
   box-shadow: var(--control-shadow);
@@ -104,7 +104,7 @@ svg {
 }
 .btn:hover {
   background: var(--hover);
-  border-color: var(--border-strong);
+  border-color: var(--button-border-hover);
 }
 .btn:active {
   background: var(--pressed);
@@ -172,7 +172,7 @@ svg {
   width: 100%;
   height: var(--h-control);
   padding: 0 var(--s-4);
-  border: var(--bw) solid var(--border);
+  border: var(--bw) solid var(--input-border);
   border-bottom-color: var(--input-border-bottom);
   border-radius: var(--r-input);
   background: var(--control);
@@ -180,7 +180,7 @@ svg {
   outline: none;
 }
 .input:hover {
-  border-color: var(--border-strong);
+  border-color: var(--input-border-hover);
 }
 .input:focus,
 .input:focus-within {
@@ -295,8 +295,16 @@ textarea.input {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.select svg {
-  color: var(--text-muted);
+/* The select's mark: the look may fill it, as a pop-up button's arrows. */
+.select > svg,
+.combo > .field-btn svg {
+  padding: var(--pad-select-mark);
+  border-radius: var(--r-select-mark);
+  background: var(--select-mark);
+  color: var(--select-mark-text);
+}
+.combo > .field-btn svg {
+  color: var(--combo-mark);
 }
 .combo {
   display: flex;
@@ -557,10 +565,10 @@ textarea.input {
   height: var(--h-field);
 }
 .field .input.num {
-  max-width: 128px;
+  max-width: var(--w-field-num);
 }
 .field .date {
-  max-width: 160px;
+  max-width: var(--w-field-date);
 }
 
 /* Tabs */
@@ -741,6 +749,50 @@ textarea.input {
   display: none;
 }
 
+/* heading: toolbar: the title over its line at the start; the commands, after it, at the end; a group of commands
+   (the table's, the others) set apart by a rule. Tools brought up into a toolbar leave their bar's chrome behind. */
+[data-form-heading="toolbar"] .commandbar .heading {
+  flex: none;
+  max-width: 40%;
+  margin-right: var(--s-6);
+  line-height: var(--lh-figure);
+}
+[data-form-heading="toolbar"] .commandbar h1 {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-form-heading="toolbar"] .commandbar .subtitle {
+  margin: 0;
+  font-size: var(--fs-caption);
+}
+[data-form-heading="toolbar"] .commandbar .commands {
+  flex: 0 1 auto;
+  margin-left: auto;
+}
+[data-form-heading="toolbar"] .commandbar .tools {
+  gap: var(--s-4);
+  margin-left: auto;
+}
+[data-form-heading="toolbar"] .commandbar .tools > * {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+[data-form-heading="toolbar"] .commandbar .end {
+  margin-left: 0;
+}
+.commandbar .btn[data-variant="subtle"] {
+  height: var(--h-tool);
+}
+.btn[data-variant="subtle"][aria-pressed="true"] svg {
+  color: var(--icon-on);
+}
+.more-commands .sep {
+  display: none;
+}
+
 /* Toast */
 .toaster {
   position: fixed;
@@ -763,14 +815,22 @@ textarea.input {
   box-shadow: var(--shadow-overlay);
   color: var(--float-text);
 }
+/* A toast's icon, in its kind's colour; a look may set it on a filled square. */
+.toast > svg:first-child {
+  width: calc(var(--icon) + 2 * var(--pad-toast-icon));
+  height: calc(var(--icon) + 2 * var(--pad-toast-icon));
+  padding: var(--pad-toast-icon);
+  border-radius: var(--r-toast-icon);
+  background: var(--toast-icon-fill);
+}
 .toast[data-kind="error"] > svg:first-child {
-  color: var(--negative);
+  color: var(--toast-error);
 }
 .toast[data-kind="success"] > svg:first-child {
-  color: var(--positive);
+  color: var(--toast-success);
 }
 .toast[data-kind="info"] > svg:first-child {
-  color: var(--accent);
+  color: var(--toast-info);
 }
 .toast-title {
   font-weight: var(--fw-semibold);
@@ -807,6 +867,19 @@ textarea.input {
   font-size: var(--fs-drawer-title);
   font-weight: var(--fw-title);
   letter-spacing: var(--tracking-title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drawer-head .heading {
+  flex: 1;
+  min-width: 0;
+  line-height: var(--lh-figure);
+}
+.drawer-head .heading .subtitle {
+  margin: var(--s-1) 0 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1099,6 +1172,29 @@ textarea.input {
 }
 [data-form-tabs="segmented"] .tab[data-state="active"]::after {
   content: none;
+}
+
+/* Segmented control: segments of their label's width on a track; the chosen one raised as a control. */
+.segmented {
+  display: inline-flex;
+  flex: none;
+  padding: var(--s-1);
+  border-radius: calc(var(--r-input) + var(--s-1));
+  background: var(--hover);
+}
+.segmented button {
+  height: var(--h-tab);
+  padding: 0 var(--s-5);
+  border: 0;
+  border-radius: var(--r-input);
+  background: transparent;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.segmented button[aria-checked="true"] {
+  background: var(--control);
+  box-shadow: 0 0 0 var(--bw) var(--hairline), var(--control-shadow);
+  font-weight: var(--fw-semibold);
 }
 
 /* dialog: alert: the dialog's icon above its title; title and text centred; the buttons share the width. */

@@ -62,6 +62,7 @@ import ClockHour3 from "~icons/tabler/clock-hour-3";
 import AlignLeft from "~icons/tabler/align-left";
 
 import Columns3 from "~icons/tabler/columns-3";
+import TablerFilter from "~icons/tabler/filter";
 
 export const tabler: IconSet = {
   screen: LayoutList,
@@ -126,6 +127,7 @@ export const tabler: IconSet = {
   details: LayoutSidebarRight,
   upload: Upload,
   bookmark: Bookmark,
+  filter: TablerFilter,
   "clear-filters": FilterOff,
   saved: Check,
   locked: Lock,

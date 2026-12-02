@@ -69,6 +69,7 @@ import Clock16 from "~icons/fluent/clock-16-regular";
 import TextAlignLeft16 from "~icons/fluent/text-align-left-16-regular";
 
 import ColumnTriple20 from "~icons/fluent/column-triple-20-regular";
+import Filter16Regular from "~icons/fluent/filter-16-regular";
 
 export const fluent: IconSet = {
   screen: TextBulletListSquare20,
@@ -133,6 +134,7 @@ export const fluent: IconSet = {
   details: PanelRight16,
   upload: ArrowUpload16,
   bookmark: Bookmark16,
+  filter: Filter16Regular,
   "clear-filters": DismissCircle16Filled,
   saved: Checkmark16,
   locked: LockClosed16,

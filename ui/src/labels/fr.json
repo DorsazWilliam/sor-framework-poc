@@ -109,5 +109,15 @@
   "ui.unit.min": "heures",
   "ui.settings": "Réglages",
   "ui.columns": "Colonnes",
-  "ui.time_span": "Horaire"
+  "ui.time_span": "Horaire",
+  "ui.period": "Période",
+  "ui.period.day": "Jour",
+  "ui.period.week": "Semaine",
+  "ui.period.month": "Mois",
+  "ui.period.quarter": "Trimestre",
+  "ui.period.year": "Année",
+  "ui.period.custom": "Période",
+  "ui.view": "Vue",
+  "ui.standard_view": "Standard",
+  "ui.ends_at": "fin {time}"
 }

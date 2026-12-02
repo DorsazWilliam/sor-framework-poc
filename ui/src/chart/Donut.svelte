@@ -22,12 +22,15 @@
   const r = $derived(height / 2 - 2);
   // A part's colour, in the look's order of parts.
   const color = (i: number) => `var(--part-${(i % 6) + 1})`;
-  // The legend form `list`: the parts listed under the ring with their shares; the ring's centre names the unit.
-  const list = $derived(look.form.legend === "list");
+  // The legend forms `list` and `side`: the parts listed with their shares, under the ring or beside it; the ring's
+  // centre names the unit.
+  const list = $derived(look.form.legend !== "inline");
+  const side = $derived(look.form.legend === "side");
   const unit = $derived(list && value.unit === 60 ? t("ui.unit.min") : "");
   const shape = $derived(arc<PieArcDatum<Part>>().innerRadius(r - look.size.ring).outerRadius(r).padAngle(0.01));
 </script>
 
+<div class="donut" class:side style:--donut-size="{height}px">
 <Frame {title} {height} legend={list ? [] : parts.map((p, i) => ({ label: `${p.label} ${pct(p.v)}`, color: color(i) }))}>
   {#snippet children(w, mark)}
     <g transform="translate({w / 2},{height / 2})">
@@ -51,6 +54,7 @@
     {/each}
   </ul>
 {/if}
+</div>
 
 <style>
   .unit {
@@ -67,7 +71,28 @@
     align-items: center;
     gap: var(--s-4);
     padding: var(--s-3) 0;
-    border-bottom: var(--bw) solid var(--border);
+    border-bottom: var(--parts-rule);
+  }
+  /* legend: side: the ring at the start, its parts beside it, in small type. */
+  .donut {
+    display: contents;
+  }
+  .donut.side {
+    display: flex;
+    align-items: center;
+    gap: var(--s-6);
+  }
+  .donut.side > :global(.chart) {
+    flex: none;
+    width: var(--donut-size);
+  }
+  .side .parts {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--fs-grid-head);
+  }
+  .side .parts li {
+    white-space: nowrap;
   }
   .parts b {
     margin-left: auto;
@@ -81,7 +106,7 @@
   }
   .total {
     fill: var(--text);
-    font-size: var(--fs-section);
+    font-size: var(--fs-donut);
     font-weight: var(--fw-semibold);
   }
 </style>

@@ -31,8 +31,8 @@
     fill: var(--text-muted);
   }
   .grid {
-    stroke: var(--border);
-    stroke-dasharray: 2 3;
+    stroke: var(--chart-grid);
+    stroke-dasharray: var(--chart-grid-dash);
   }
   .base {
     stroke: var(--border-strong);

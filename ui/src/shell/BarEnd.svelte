@@ -24,8 +24,8 @@
   <kbd class="kbd">{shortcut}</kbd>
 {/if}
 {@render children?.()}
-<!-- nav: flat: the user is at the foot of the nav. -->
-{#if look.form.nav !== "flat"}<UserMenu />{/if}
+<!-- nav: flat, source: the user is at the foot of the nav. -->
+{#if look.form.nav !== "flat" && look.form.nav !== "source"}<UserMenu />{/if}
 
 <style>
   /* search: field: a field in the top bar; it opens the palette. */

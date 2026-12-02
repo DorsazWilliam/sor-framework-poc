@@ -5,8 +5,8 @@
   import { look } from "./look.svelte";
   import type { Item } from "./types";
 
-  // A choice among items, in the look's `menu` form: a list, or the searchable menu (a search field on top of the
-  // items, focused on open) under the same trigger.
+  // A choice among items, in the look's `menu` form: a list; the menu of the choices, the chosen one checked (`popup`);
+  // or the searchable menu (a search field on top of the items, focused on open) under the same trigger.
   let {
     value = $bindable(""),
     items,
@@ -29,7 +29,7 @@
   <Icon name="dropdown" />
 {/snippet}
 
-{#if look.form.menu === "searchable"}
+{#if look.form.menu !== "list"}
   <Menu align="start" fit items={items.map((it) => ({ label: it.label, checked: it.value === value, onselect: () => set(it.value) }))}>
     {#snippet trigger(props)}
       <button {...props} type="button" class="input select" {id}>{@render current()}</button>

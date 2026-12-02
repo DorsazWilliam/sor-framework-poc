@@ -187,6 +187,12 @@
     d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
     return 1 + Math.floor((+d - +new Date(d.getFullYear(), 0, 1)) / 864e5 / 7);
   }
+  // The day shown, in full: the header's line when the week is on the tools' bar.
+  const longDay = $derived.by(() => {
+    const d = new Date(`${store.day}T12:00`);
+    const s = `${dayName(store.day, "long")} ${new Intl.DateTimeFormat(`${i18n.lang}-CH`, { day: "numeric", month: "long", year: "numeric" }).format(d)}`;
+    return s[0].toUpperCase() + s.slice(1);
+  });
   const week = $derived(`${t("ui.entry.week_n", { n: isoWeek(store.monday) })} · ${dm(store.week[0])} – ${fmtDate(store.week[6])}`);
   const linked = (c: Screen) => Object.fromEntries(Object.entries(c.link ?? {}).map(([p, col]) => [p, current!.row![col]]));
 </script>
@@ -194,7 +200,7 @@
 <svelte:window onkeydown={windowKeys} />
 
 <section class="entry" data-screen={screen.id} data-ready={store.ready || undefined} data-fresh={(store.ready && !reads.pending) || undefined}>
-  <CommandBar title={screenLabel(screen)} subtitle={week}>
+  <CommandBar title={screenLabel(screen)} subtitle={(inHeader) => (inHeader ? week : longDay)}>
     <Button variant="subtle" icon="duplicate" title="{t('ui.entry.duplicate')} (Ctrl+D)" disabled={!current || !evaluate(command("activity.create")!, []).enabled} onclick={() => current && duplicate(current)}>
       {t("ui.entry.duplicate")}
     </Button>
@@ -277,7 +283,7 @@
             </div>
           {/if}
           {#each g.lines as l, i (l.uid)}
-            <EntryLine line={l} start={g.starts[i]} active={current === l} onleave={leave} />
+            <EntryLine line={l} start={g.starts[i]} active={current === l} alt={i % 2 === 1} onleave={leave} />
           {/each}
         {/each}
       </div>
@@ -382,7 +388,9 @@
   .strip {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--gap-day);
     margin: var(--inset-content);
+    padding: var(--pad-strip);
     border-bottom: var(--bw) solid var(--border);
     background: var(--surface);
   }
@@ -395,7 +403,9 @@
     padding: var(--s-3) var(--s-5) var(--s-4);
     border: 0;
     border-right: var(--day-rule);
-    background: transparent;
+    border-radius: var(--r-day);
+    background: var(--day-fill);
+    box-shadow: var(--day-ring);
     text-align: left;
     cursor: pointer;
     font-variant-numeric: tabular-nums;
@@ -408,6 +418,7 @@
   }
   .day[aria-pressed="true"] {
     background: var(--day-active);
+    color: var(--day-active-text);
   }
   .day[aria-pressed="true"]::after {
     content: "";
@@ -416,7 +427,7 @@
     right: 0;
     bottom: calc(-1 * var(--bw));
     height: var(--w-mark);
-    background: var(--mark);
+    background: var(--day-active-mark);
   }
   .day.off {
     background: var(--day-off);
@@ -435,6 +446,28 @@
   .day[aria-current="date"] .dname {
     color: var(--accent);
     font-weight: var(--fw-semibold);
+  }
+  /* The chosen day: its name, sum and figure in the look's colours for it (on its fill). */
+  .day[aria-pressed="true"] .dname {
+    color: var(--day-active-name);
+  }
+  .day[aria-pressed="true"][aria-current="date"] .dname {
+    color: var(--day-active-today);
+  }
+  .day[aria-pressed="true"] .dsum {
+    color: var(--day-active-sum);
+  }
+  .day[aria-pressed="true"] .dsum b {
+    color: var(--day-active-figure);
+  }
+  .day[aria-pressed="true"] .meter {
+    background: var(--day-active-meter-track);
+  }
+  .day[aria-pressed="true"] .meter span {
+    background: var(--day-active-meter);
+  }
+  .day[aria-pressed="true"] .meter span.full {
+    background: var(--day-active-full);
   }
   .mark {
     display: flex;

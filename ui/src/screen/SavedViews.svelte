@@ -77,9 +77,15 @@
 
 <Menu {items}>
   {#snippet trigger(props)}
-    <!-- filters: sentence: the views are a quiet icon at the end of the sentence, named by its tooltip. -->
-    {#if look.form.filters === "sentence"}
+    <!-- views: icon: a quiet icon at the end of the params, named by its tooltip; popup: a labelled pop-up button
+         that shows the view applied, the standard one before any. -->
+    {#if look.form.views === "icon"}
       <IconButton icon="bookmark" label={(active?.name as string) ?? t("ui.saved_views")} {...props} />
+    {:else if look.form.views === "popup"}
+      <span class="param views">
+        <span>{t("ui.view")}</span>
+        <button type="button" class="input select" {...props}><span>{(active?.name as string) ?? t("ui.standard_view")}</span><Icon name="dropdown" /></button>
+      </span>
     {:else}
       <Button variant="subtle" icon="bookmark" {...props}>
         {(active?.name as string) ?? t("ui.saved_views")}
@@ -100,3 +106,9 @@
     {/snippet}
   </Dialog>
 {/if}
+
+<style>
+  .views .select {
+    width: auto;
+  }
+</style>

@@ -134,7 +134,13 @@
   // A cell's kind, which a look may weigh: a column with a total, a free text, another number.
   // The main measure: the first summed column.
   const main = $derived(source.q.agg.find((a) => a.fn !== "count")?.col);
-  const kind = (c: Col) => (c.name === subject ? "subject" : c.name === main ? "agg" : isNumeric(c) ? "figure" : c.type === "text" && !c.ref && !c.enum ? "free" : undefined);
+  const kind = (c: Col) =>
+    c.name === subject ? "subject"
+    : c.name === main ? "agg"
+    : isNumeric(c) ? "figure"
+    : c.type === "text" && !c.ref && !c.enum ? "free"
+    : c.type === "date" ? "date"
+    : undefined;
 
   function groupLabel(g: string, v: unknown) {
     const c = given.find((x) => x.name === g) ?? { name: g, type: "text", format: "", nullable: true };
@@ -310,6 +316,7 @@
           <div class="cell check"></div>
           {#each columns as c (c.name)}
             <div class="cell fcell" class:fill={c.name === fill} style:width="{w(c)}px">
+              <span class="ficon" aria-hidden="true"><Icon name="filter" /></span>
               <GridFilter col={c} filter={filter.find((f): f is ColFilter => "col" in f && f.col === c.name)} onchange={(f) => setFilter(c, f)} />
             </div>
           {/each}
@@ -376,7 +383,8 @@
               {@const v = e.row[c.name]}
               <div class="cell" class:fill={c.name === fill} class:num={isNumeric(c)} class:neg={typeof v === "number" && v < 0 && isNumeric(c)} data-kind={kind(c)} style:width="{w(c)}px">
                 {#if cell}{@render cell(e.row, c)}{:else if ci === 0 && flag}
-                  <Tooltip text={flag.join(", ")}><span class="flag">{@render value(c, v)}</span></Tooltip>
+                  <!-- feedback: alert: a refused row leads with the warning sign the sheet shows. -->
+                  <Tooltip text={flag.join(", ")}><span class="flag">{#if look.form.feedback === "alert"}<Icon name="warning" />{/if}{@render value(c, v)}</span></Tooltip>
                 {:else}{@render value(c, v)}{/if}
               </div>
             {/each}
@@ -447,13 +455,13 @@
   }
   .hrow {
     height: var(--h-grid-header);
-    border-bottom: var(--bw) solid var(--border);
+    border-bottom: var(--grid-head-rule);
     font-size: var(--fs-grid-head);
   }
   .frow {
     height: var(--h-grid-header);
-    border-bottom: var(--bw) solid var(--border-strong);
-    background: var(--surface-subtle);
+    border-bottom: var(--filter-row-rule);
+    background: var(--filter-row);
   }
   .cell {
     display: flex;
@@ -521,11 +529,11 @@
   .hbtn :global(svg) {
     width: var(--icon-sm);
     height: var(--icon-sm);
-    color: var(--accent);
+    color: var(--sort-mark);
   }
   .hbtn sup {
     font-size: var(--fs-sup);
-    color: var(--accent);
+    color: var(--sort-mark);
   }
   .grip {
     position: absolute;
@@ -540,15 +548,35 @@
     border-right: var(--w-mark) solid var(--accent);
   }
   .fcell {
+    position: relative;
     padding: 0 var(--s-1);
   }
+  /* A filter field may lead with the filter's icon while it is empty; at rest it has the look's fill. */
+  .ficon {
+    position: absolute;
+    left: calc(var(--s-1) + var(--s-3));
+    display: flex;
+    color: var(--text-disabled);
+    pointer-events: none;
+  }
+  .fcell .ficon :global(svg) {
+    width: var(--icon-filter);
+    height: var(--icon-filter);
+  }
+  .fcell:not(:has(input:placeholder-shown)) .ficon {
+    visibility: hidden;
+  }
   .fcell :global(.input) {
-    height: var(--h-compact);
-    padding: 0 var(--s-3);
+    height: var(--h-filter);
+    padding: 0 var(--s-3) 0 var(--pad-filter);
     border-color: transparent;
-    background: transparent;
+    border-radius: var(--r-filter);
+    background: var(--filter-fill);
     box-shadow: none;
-    font-size: var(--fs-grid);
+    font-size: var(--fs-filter);
+  }
+  .fcell :global(.combo) {
+    padding-left: var(--pad-filter);
   }
   .fcell :global(.input:focus),
   .fcell :global(.input:focus-within) {
@@ -560,9 +588,6 @@
     border-color: var(--border);
     background: var(--control);
   }
-  .fcell :global(.combo) {
-    padding-left: var(--s-3);
-  }
   .fcell :global(.field-btn) {
     width: 18px;
     visibility: hidden;
@@ -570,6 +595,12 @@
   .fcell:hover :global(.field-btn),
   .fcell:focus-within :global(.field-btn) {
     visibility: visible;
+  }
+  /* A choice in the filter row keeps a plain mark. */
+  .fcell :global(.select > svg) {
+    padding: 0;
+    background: transparent;
+    color: var(--text-muted);
   }
   .fcell :global(.select .muted) {
     color: var(--text-disabled);
@@ -615,8 +646,8 @@
     border-top-right-radius: 0;
   }
   .row.flagged {
-    box-shadow: inset var(--w-flag) 0 0 var(--negative);
-    background: var(--negative-subtle);
+    box-shadow: inset var(--w-flag) 0 0 var(--flag-bar);
+    background: var(--flag-fill);
   }
   .row.group {
     height: var(--h-group);
@@ -645,7 +676,16 @@
     height: var(--icon-cell);
   }
   .flag {
-    color: var(--negative);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    color: var(--flag-text);
+  }
+  .flag :global(svg) {
+    color: var(--warning);
+  }
+  :global([data-form-selection="fill"]) .row.selected .flag :global(svg) {
+    color: var(--warning-on-fill);
   }
   /* feedback: inline: the message is in the list's callout; the row keeps a dot of the accent. */
   :global([data-form-feedback="inline"]) .row.flagged {
@@ -683,6 +723,12 @@
     background: var(--surface);
     font-weight: var(--fw-semibold);
   }
+  /* The total row's count, in the look's way. */
+  .total :global(.badge) {
+    background: var(--count-fill);
+    color: var(--count-text);
+    font-weight: var(--fw-count);
+  }
   /* The main total may be wider than its column: it reaches left over the empty cells before it. */
   .total .num.main {
     overflow: visible;
@@ -704,6 +750,9 @@
   }
   .row:not(.group) [data-kind="figure"]:not(.neg) {
     color: var(--cell-text-num);
+  }
+  .row:not(.group) [data-kind="date"] {
+    color: var(--cell-text-date);
   }
 
   /* selection: lead: the row's mark, replaced by a round check box on hover, on the keyboard row and when selected. */
@@ -754,10 +803,11 @@
     inset: 0 var(--s-3) calc(-1 * var(--bw));
     z-index: -1;
     border-radius: inherit;
-    background: var(--accent-fill);
+    background: var(--selection-fill);
   }
   :global([data-form-selection="fill"]) .row.selected .neg,
-  :global([data-form-selection="fill"]) .row.selected .flag {
+  :global([data-form-selection="fill"]) .row.selected .flag,
+  :global([data-form-selection="fill"]) .row.selected [data-kind] {
     color: inherit;
   }
 

@@ -12,13 +12,17 @@
   import { display } from "../app/display";
   import { resolve } from "../app/params";
   import { go } from "../app/router.svelte";
-  import { colLabel, session, view } from "../app/session.svelte";
-  import { fmtDate, fmtNumber } from "../ds/format";
+  import { colLabel, screenIcon, session, view } from "../app/session.svelte";
+  import { fmtDate, fmtNumber, isoDate } from "../ds/format";
+  import Icon from "../ds/Icon.svelte";
+  import { hue } from "../ds/mark";
+  import { look } from "../ds/look.svelte";
   import { has, i18n, t } from "../labels/i18n.svelte";
 
   // A tile (SPEC §20 Dashboard): its view read through the cache with its wrap, drawn. The first group is the axis,
   // the second the series; without a second group, each aggregate is a series.
-  let { tile, params, onshown }: { tile: Tile; params: Record<string, unknown>; onshown: () => void } = $props();
+  // `cols`: the columns of the dashboard's twelve it takes.
+  let { tile, params, cols = 12, onshown }: { tile: Tile; params: Record<string, unknown>; cols?: number; onshown: () => void } = $props();
 
   type Group = NonNullable<NonNullable<Tile["wrap"]>["group"]>[number];
   const v = $derived(view(tile.view)!);
@@ -106,9 +110,19 @@
     target && typeof g0 === "string" ? (r: Row) => open([r[g0] == null ? { col: g0, op: "null" } : { col: g0, op: "eq", value: r[g0] }]) : undefined,
   );
   const title = $derived(has(tile.title) ? t(tile.title) : tile.title);
+  // The row of the period that holds today, on a time axis.
+  const current = $derived.by(() => {
+    if (!data || !g0 || typeof g0 === "string") return undefined;
+    const today = isoDate(new Date());
+    const i = data.rows.findLastIndex((r) => String(r[keyOf(g0)]) <= today);
+    return i < 0 ? undefined : i;
+  });
+  // tiles: icons: a number leads with the icon of the screen it opens, on a filled square of that screen's hue.
+  const iconed = $derived(look.form.tiles === "icons" && tile.form === "number");
 </script>
 
-<article class="tile" class:figure={tile.form === "number"} style:--span={tile.span ?? 1} data-tile={tile.title} data-state={failed ? "error" : !data ? "loading" : data.rows.length ? "shown" : "empty"}>
+<article class="tile" class:figure={tile.form === "number"} class:iconed style:--cols={cols} data-tile={tile.title} data-state={failed ? "error" : !data ? "loading" : data.rows.length ? "shown" : "empty"}>
+  {#if iconed}<span class="tile-icon" style:--hue={hue(target?.id ?? tile.title)}><Icon name={target ? screenIcon(target) : "board"} /></span>{/if}
   <header>
     {#if target}<button class="title link" onclick={() => open()}>{title}</button>{:else}<h3 class="title">{title}</h3>{/if}
   </header>
@@ -124,11 +138,11 @@
   {:else if tile.form === "table" || !axis}
     <Table rows={data.rows} columns={table.map(([c]) => c)} label={(c) => table.find(([x]) => x === c)![1]} {title} onpick={pick} />
   {:else if tile.form === "bar"}
-    <Bar rows={data.rows} x={axis} series={data.series} {title} horizontal={tile.horizontal} stacked={tile.stacked} target={tile.target} onpick={pick} />
+    <Bar rows={data.rows} x={axis} series={data.series} {title} horizontal={tile.horizontal} stacked={tile.stacked} target={tile.target} {current} onpick={pick} height={look.size.chart} />
   {:else if tile.form === "line"}
-    <Line rows={data.rows} x={axis} series={data.series} {title} onpick={pick} />
+    <Line rows={data.rows} x={axis} series={data.series} {title} onpick={pick} height={look.size.chart} />
   {:else if tile.form === "donut"}
-    <Donut rows={data.rows} x={axis} value={data.series[0]} {title} onpick={pick} />
+    <Donut rows={data.rows} x={axis} value={data.series[0]} {title} onpick={pick} height={look.size.donut} />
   {:else if tile.form === "progress"}
     <Progress rows={data.rows} x={axis} actual={data.series[0]} target={data.series[1]} {title} onpick={pick} />
   {:else if tile.form === "heatmap"}
@@ -138,16 +152,61 @@
 
 <style>
   .tile {
-    grid-column: span var(--span);
+    grid-column: span var(--cols);
     display: flex;
     flex-direction: column;
     gap: var(--s-4);
     min-width: 0;
-    padding: var(--panel-pad);
-    border: var(--bw) solid var(--border);
-    border-radius: var(--r-panel);
+    padding: var(--pad-tile);
+    border: var(--tile-rule);
+    border-radius: var(--r-tile);
     background: var(--card);
     box-shadow: var(--shadow-card);
+  }
+  .tile.figure {
+    grid-column: auto;
+  }
+  /* tiles: icons: the icon, then the label over the figure; the secondary figure at the end, on the figure's line. */
+  :global([data-form-tiles="icons"]) .iconed {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--s-5);
+    row-gap: 0;
+  }
+  .tile-icon {
+    display: grid;
+    grid-row: 1 / 3;
+    place-items: center;
+    width: var(--tile-icon);
+    height: var(--tile-icon);
+    border-radius: var(--r-tile-icon);
+    background: var(--hue);
+    color: var(--text-on-fill);
+  }
+  .tile-icon :global(svg) {
+    width: calc(var(--tile-icon) * 0.56);
+    height: calc(var(--tile-icon) * 0.56);
+  }
+  .iconed header {
+    grid-column: 2 / 4;
+  }
+  .iconed .title {
+    color: var(--text-muted);
+    font-size: var(--fs-grid-head);
+    font-weight: var(--fw-button);
+  }
+  .iconed :global(.number) {
+    display: contents;
+  }
+  .iconed :global(.secondary) {
+    align-self: end;
+    font-size: var(--fs-grid-head);
+  }
+  @media (max-width: 1100px) {
+    .tile {
+      grid-column: span min(var(--cols), 2);
+    }
   }
   :global([data-form-tiles="sections"]) .tile {
     padding: var(--s-6) var(--s-7) var(--s-7);
@@ -206,9 +265,5 @@
     border-radius: var(--r-input);
     background: var(--surface-subtle);
   }
-  @media (max-width: 1100px) {
-    .tile {
-      grid-column: span min(var(--span), 2);
-    }
-  }
+
 </style>

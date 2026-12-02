@@ -66,6 +66,7 @@ import SettingsOutline from "~icons/material-symbols/settings-outline";
 import Notes from "~icons/material-symbols/notes";
 
 import ViewColumnOutline from "~icons/material-symbols/view-column-outline";
+import FilterAltOutline from "~icons/material-symbols/filter-alt-outline";
 
 export const material: IconSet = {
   screen: WebAssetOutline,
@@ -130,6 +131,7 @@ export const material: IconSet = {
   details: RightPanelOpenOutline,
   upload: Upload,
   bookmark: BookmarkOutline,
+  filter: FilterAltOutline,
   "clear-filters": FilterAltOffOutline,
   saved: CheckCircleOutline,
   locked: LockOutline,

@@ -17,8 +17,9 @@
     line,
     start,
     active,
+    alt = false,
     onleave,
-  }: { line: Line; start: number; active: boolean; onleave: (l: Line) => void } = $props();
+  }: { line: Line; start: number; active: boolean; alt?: boolean; onleave: (l: Line) => void } = $props();
 
   const r = $derived(line.row ?? {});
   const edit = $derived(line.row ? evaluate(command("activity.update")!, [line.row]) : evaluate(command("activity.create")!, []));
@@ -43,6 +44,7 @@
 
 <div
   class="line"
+  class:alt
   class:ro={!edit.enabled}
   class:refused={line.status === "refused"}
   data-uid={line.uid}
@@ -122,6 +124,9 @@
     border-bottom: var(--line-rule);
     outline: none;
   }
+  .line.alt {
+    background: var(--row-alt);
+  }
   .line:hover {
     background: var(--hover);
   }
@@ -174,6 +179,13 @@
     background: transparent;
     box-shadow: none;
     font-size: var(--fs-grid);
+  }
+  /* The line being edited may frame its fields, as the look says. */
+  .line:focus-within .c > :global(.input:not(:hover, :focus-within)),
+  .line:focus-within .c > :global(* > .input:not(:hover, :focus-within)) {
+    border-color: var(--line-field-rule);
+    border-radius: var(--r-line-field);
+    background: var(--line-field-fill);
   }
   .c :global(.input:hover) {
     border-color: var(--border);

@@ -51,12 +51,32 @@
   // a closed group as one item that opens it; a list screen with defaults shows its count; the user at the foot,
   // with the live state on their mark. There is no status bar: a screen says its rows, its bar its selection.
   const flat = $derived(look.form.nav === "flat");
+  // The nav form `source`: a desktop source list. The app's mark and name on top, by the button that folds the list
+  // to its icons; every group under its label, a closed group as its label and a chevron; the user at the foot, who
+  // opens the user menu. The status bar stays.
+  const source = $derived(look.form.nav === "source");
   const counted = (s: (typeof allowed)[number]) => !!s.table && !s.component && !s.tiles.length && Object.keys(s.defaults).length > 0;
 </script>
 
 <div class="shell" class:collapsed={collapsed && !flat} class:flat>
   <nav class="rail" aria-label={t("ui.navigation")}>
-    {#if flat}
+    {#if source}
+      <div class="brand top">
+        <span class="app"><Icon name="app" /></span><span class="appname">{t("ui.app_name")}</span>
+        <button class="fold" aria-label={t("ui.toggle_nav")} aria-expanded={!collapsed} onclick={() => (collapsed = !collapsed)}><Icon name="nav-toggle" /></button>
+      </div>
+      {#each groups as { g, screens } (g)}
+        <button class="slabel" aria-expanded={isOpen(g)} onclick={() => toggle(g)}>
+          <span>{t(`g.${g}`)}</span>{#if !isOpen(g)}<Icon name="nav-closed" />{/if}
+        </button>
+        {#if isOpen(g)}
+          {#each screens as s (s.id)}
+            <a class="item" href="#/{s.id}" title={collapsed ? screenLabel(s) : undefined} aria-current={s.id === route.screen ? "page" : undefined}><Icon name={screenIcon(s)} /><span>{screenLabel(s)}</span></a>
+          {/each}
+        {/if}
+      {/each}
+      <div class="foot person"><UserMenu as="person" /></div>
+    {:else if flat}
       <div class="brand"><span class="app"><Icon name="app" /></span>{t("ui.app_name")}</div>
       {#each groups as { g, screens }, gi (g)}
         {#if isOpen(g)}
@@ -75,7 +95,7 @@
       <div class="foot">
         <span class="me" data-state={live.state} title={t(`ui.live.${live.state}`)}>{initials(session.me.name)}</span>
         <span class="name">{session.me.name}{session.me.for ? ` → ${session.me.for.name}` : ""}</span>
-        <UserMenu compact />
+        <UserMenu as="gear" />
       </div>
     {:else if rail}
       {#each groups as { g, screens } (g)}
@@ -305,6 +325,72 @@
   main > .tabs .tab[data-state="active"] {
     color: var(--tab-active);
   }
+  /* nav: source: the list's rows reach its edges but for its inset; the mark, name and fold button on the top bar's
+     line; a group's label quiet, a closed one with its chevron; the user under a rule at the foot. */
+  :global([data-form-nav="source"]) .rail {
+    gap: 0;
+  }
+  .brand.top {
+    flex: none;
+    height: var(--h-commandbar);
+    padding: 0 0 0 var(--s-4);
+    font-size: var(--fs-section);
+  }
+  .appname {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fold {
+    display: grid;
+    place-items: center;
+    width: var(--h-control);
+    height: var(--h-control);
+    border: 0;
+    border-radius: var(--r-button);
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .fold:hover {
+    background: var(--hover);
+  }
+  .slabel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--s-5) var(--s-4) var(--s-2);
+    border: 0;
+    background: none;
+    color: var(--text-disabled);
+    font-size: var(--fs-nav-group);
+    font-weight: var(--fw-semibold);
+    text-align: left;
+    cursor: pointer;
+  }
+  .slabel :global(svg) {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+  }
+  :global([data-form-nav="source"]) .item {
+    flex: none;
+    padding: 0 var(--s-4);
+  }
+  .foot.person {
+    margin: auto calc(-1 * var(--s-0)) 0;
+    padding: var(--s-5) 0 var(--s-5);
+    border-top: var(--bw) solid var(--border);
+  }
+  .collapsed .appname,
+  .collapsed .app,
+  .collapsed .slabel,
+  .collapsed .item span,
+  .collapsed .foot.person :global(.who) {
+    display: none;
+  }
+  .collapsed .brand.top {
+    padding: 0;
+  }
   /* nav: flat */
   .brand {
     display: flex;
@@ -318,8 +404,8 @@
   .app {
     display: grid;
     place-items: center;
-    width: var(--w-lead);
-    height: var(--w-lead);
+    width: var(--w-app-mark);
+    height: var(--w-app-mark);
     border-radius: var(--r-button);
     background: var(--text);
     color: var(--surface);

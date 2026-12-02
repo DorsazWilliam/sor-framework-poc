@@ -9,7 +9,7 @@
   // The detail beside the content, in the look's `detail` form: a drawer (its width dragged by a grip, closed by
   // Escape), or an inspector (a column of the window, of the look's width, that stays until it is closed).
   // In the `heading` form `title`, its head is the path to what it shows (`crumb`), its `actions` and close, then the
-  // title over its `subtitle`; in `bar`, the title and close.
+  // title over its `subtitle`; in `toolbar`, the title over its subtitle and close; in `bar`, the title and close.
   let {
     title,
     subtitle,
@@ -60,8 +60,13 @@
       {#if subtitle}<p class="subtitle">{subtitle}</p>{/if}
     </header>
   {:else}
+    <!-- heading: toolbar: the title over its subtitle. -->
     <header class="drawer-head">
-      <h2>{title}</h2>
+      {#if look.form.heading === "toolbar" && subtitle}
+        <div class="heading"><h2>{title}</h2><p class="subtitle">{subtitle}</p></div>
+      {:else}
+        <h2>{title}</h2>
+      {/if}
       <IconButton icon="close" label={t("ui.close")} onclick={onclose} />
     </header>
   {/if}

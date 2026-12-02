@@ -6,11 +6,14 @@
   import { t } from "../labels/i18n.svelte";
 
   // A screen's header, in the look's `heading` form: one bar (title, commands, end), the screen's tools on a bar of
-  // their own under it; or a title over its subtitle, the tools and commands (drawn as icons) at its end.
+  // their own under it; a title over its subtitle, the tools and commands (drawn as icons) at its end; or a desktop
+  // toolbar: the title over its subtitle, the commands (icon and label) at the end before the search, the tools on a
+  // scope bar under it, or in the toolbar when the screen has no commands.
   // Commands keep their full label; those that do not fit go, in order, into the "more" popover.
   // `lead`: what comes before the title (the contextual bar's clear button). `subtitle`: what the screen shows, in a
-  // line (`title` only). `tools`: the screen's own controls (a week's navigation, params); told whether the header
-  // shows the subtitle, so a screen draws that line once.
+  // line (`title`, `toolbar`); given as a function, it is told whether the tools are in the header. `tools`: the
+  // screen's own controls (a week's navigation, params); told whether they are in the header, so a screen draws a
+  // line once.
   let {
     title,
     subtitle,
@@ -18,9 +21,18 @@
     children,
     tools,
     end,
-  }: { title: string; subtitle?: string; lead?: Snippet; children?: Snippet; tools?: Snippet<[boolean]>; end?: Snippet } = $props();
+  }: {
+    title: string;
+    subtitle?: string | ((inHeader: boolean) => string | undefined);
+    lead?: Snippet;
+    children?: Snippet;
+    tools?: Snippet<[boolean]>;
+    end?: Snippet;
+  } = $props();
 
-  const titled = $derived(look.form.heading === "title");
+  const titled = $derived(look.form.heading !== "bar");
+  const inHeader = $derived(look.form.heading === "title" || (look.form.heading === "toolbar" && !children));
+  const line = $derived(typeof subtitle === "function" ? subtitle(inHeader) : subtitle);
 
   let shown = $state(Infinity); // number of commands in the bar
   let open = $state(false);
@@ -50,8 +62,8 @@
 <div class="commandbar" role="toolbar" aria-label={title}>
   {@render lead?.()}
   {#if titled}
-    <div class="heading"><h1>{title}</h1>{#if subtitle}<p class="subtitle">{subtitle}</p>{/if}</div>
-    {#if tools}<div class="tools">{@render tools(true)}</div>{/if}
+    <div class="heading"><h1>{title}</h1>{#if line}<p class="subtitle">{line}</p>{/if}</div>
+    {#if tools && inHeader}<div class="tools">{@render tools(true)}</div>{/if}
   {:else}
     <h1>{title}</h1>
   {/if}
@@ -75,4 +87,4 @@
   {/if}
   {#if end}<div class="end">{@render end()}</div>{/if}
 </div>
-{#if tools && !titled}{@render tools(false)}{/if}
+{#if tools && !inHeader}{@render tools(false)}{/if}
