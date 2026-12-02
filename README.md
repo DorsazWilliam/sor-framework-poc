@@ -46,7 +46,14 @@ Works end to end on a fresh `docker compose up`: keyboard time entry, expenses w
 
 Also: a dashboard made of tiles (a tile is a wrapped view drawn as a number, bars, a donut, progress bars or a calendar heatmap; hand-made SVG), and a client-side view cache invalidated by the live stream, so navigation and page reloads paint at once.
 
+The UI has four looks, chosen in the user menu next to the theme (light, dark): `dense` (default; dense, flat, Fluent icons), `mac` (desktop conventions: accent-filled selection, inspector column, alert sheets; Tabler icons, system font), `material` (Material Design 3: navigation rail, contextual bar, pages, floating labels, ripple, snackbars; Roboto, Material Symbols) and `craft` (sober and typographic: floating command bar with letter shortcuts, filters as a sentence, sections, inline messages; Inter, Lucide). A look is one typed object (`ui/src/ds/looks/`): token values for light and dark, a named form per part of the UI, an icon set; components read tokens and forms, never the look's name. Screenshots of every look in [ui/dev/screenshots](ui/dev/screenshots); the mockups they were built from in [docs/looks](docs/looks). Bundled fonts and icon sets are listed with their licences in [THIRD_PARTY.md](THIRD_PARTY.md). Ctrl+K opens a palette of the screens and of the current screen's commands.
+
+How the project was built, as a method: [docs/APPROACH.md](docs/APPROACH.md).
+
 Known limits:
+
+- The smoke test runs in the look `dense` only. Looks were checked on a 1440 px screen in French; German, English and narrower screens were not looked at. `mac` asks for the machine's system font: exact on a Mac, close elsewhere.
+- The demo seed ends on the day it is loaded: screens that default to the current month are empty the month after, and two smoke steps fail for that reason.
 
 - Analytic screens over the whole history are slow (0.8 to 1.9 s on 600k activities): rows and totals are two full computations, and balances carry over from the first entry. See [docs/PERF.md](docs/PERF.md).
 - Declarative migration of stacked views failed in place a few times during development; a fresh database always applies.

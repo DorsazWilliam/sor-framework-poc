@@ -30,7 +30,7 @@ Aucun Go généré. Un module = SQL + ~100 lignes de déclarations.
 | Object storage | SeaweedFS 4.55 (S3), AWS SDK Go v2 |
 | OIDC | `navikt/mock-oauth2-server` 7.0 ; `coreos/go-oidc` v3 + `x/oauth2` |
 | PDF / OCR | Typst 0.15 (CLI), tesseract 5 (CLI, fra+deu+eng) |
-| UI | Svelte 5 (runes) + TypeScript + Vite 8, bits-ui 2 (primitives headless), CSS tokens maison, `unplugin-icons` + Fluent System Icons |
+| UI | Svelte 5 (runes) + TypeScript + Vite 8, bits-ui 2 (primitives headless), tokens maison, `unplugin-icons` (Fluent System Icons, Tabler, Material Symbols, Lucide), polices Inter et Roboto embarquées |
 | Client TS | `openapi-typescript` 7 (types) + `fetch` |
 | Perf | Playwright 1.65 |
 
@@ -311,7 +311,7 @@ type Wrap = { filter?: ({ col: string; op: string; value?: unknown } | { action:
 type Tile = { title: string /* clé de label, à défaut le texte */; view: string; params?: Record<string, string>; wrap?: Wrap;
               form: "number" | "bar" | "line" | "donut" | "progress" | "heatmap" | "table";
               stacked?: boolean; horizontal?: boolean; span?: 1 | 2 | 3 | 4 /* largeur, sur 4 colonnes */; link?: string /* écran ouvert au clic */ }
-type Screen = { id: string; group: string; icon?: string /* nom Fluent */; views: string[]; defaults: Record<string, string>; table?: string;
+type Screen = { id: string; group: string; icon?: string /* nom d'icône de l'app */; views: string[]; defaults: Record<string, string>; table?: string;
                 commands: string[]; wrap?: Wrap; children: Screen[]; link?: Record<string, string>; component?: string; tiles: Tile[] }
 type Meta = { version: string /* empreinte du registry */; tables: Table[]; views: View[]; commands: Command[]; screens: Screen[];
               enums: Record<string, string[]>; functions: string[]; groups: string[] }
@@ -553,7 +553,7 @@ type Screen struct {
 
 ### Design system
 
-Sérieux, dense, plat ; proche de Fluent. Tokens CSS (`ui/src/ds/tokens.css`), thèmes clair et sombre par `data-theme`.
+Ce qui suit décrit `dense`, le look par défaut : sérieux, dense, plat ; proche de Fluent. Les autres looks et la règle commune sont sous Looks. Chaque look a un thème clair et un thème sombre.
 
 | Token | Clair | Sombre |
 |---|---|---|
@@ -572,14 +572,101 @@ Sérieux, dense, plat ; proche de Fluent. Tokens CSS (`ui/src/ds/tokens.css`), t
 - Radius : 2 (inputs, cellules), 4 (boutons, popovers), 6 (dialogs) ; bordure 1 px ; ombre seulement sur overlays et drawer
 - Grid : pas de zèbre, filet horizontal, nombres à droite, sélection `selection`, négatif en `negative`, totaux en semibold sous un filet fort
 - Icônes : Fluent System Icons 16 px (20 en nav)
-- Composants (`ui/src/ds/`) : Button, IconButton, Input, NumberInput, DurationInput, TimeInput, DateInput, Checkbox, Select, Combobox, Dialog, Drawer, Tabs, Menu, Tooltip, Toast, Badge, Field, CommandBar, Grid
+- Composants (`ui/src/ds/`) : Button, IconButton, Icon, Input, NumberInput, DurationInput, TimeInput, DateInput, Checkbox, Select, Combobox, Dialog, Drawer, Tabs, Menu, Tooltip, Toast, Badge, Field, CommandBar, Grid
+
+### Looks
+
+Un look = des valeurs et une forme. L'app en a quatre ; le look et le thème (clair, sombre) sont deux préférences indépendantes du poste.
+
+| Look | Caractère | Row | Police | Icônes |
+|---|---|---|---|---|
+| `dense` (défaut) | sérieux, dense, plat ; décrit ci-dessus | 24 px | pile système | Fluent System Icons |
+| `mac` | conventions d'une app de bureau macOS, portées au web ; accent `#0a6cf0` clair et sombre (blanc sur `#0a84ff` : 3.65:1) ; mouvement 160 ms | 24 px | pile système | Tabler |
+| `material` | Material Design 3 : schéma tonal tiré de `#3567a8` ; tailles, durées, courbes et opacités d'état de `@material/web` ; en sombre, fenêtre `surface`, cartes `surface-container-low` | 52 px (header 56) | Roboto | Material Symbols |
+| `craft` | sobre, aéré, typographique ; gris neutres et un seul accent (`#c93b26`), texte atténué `#6b6b6b` ; filets plutôt que cartes et ombres ; mouvement court, ease-out ; total en 15 px | 40 px | Inter | Lucide |
+
+Déclaration : un fichier par look, `ui/src/ds/looks/<look>.ts`, un objet typé (`LookDef`) :
+
+- `tokens` : les valeurs qui ne dépendent pas du thème (tailles, espacements, radius, polices, durées, courbes)
+- `light`, `dark` : les couleurs et les ombres
+- `form` : une forme nommée par partie (table plus bas)
+- `icons` : le jeu d'icônes
+
+Règles :
+
+- Le type exige de chaque look la même liste de tokens et une forme permise pour chaque partie : un look incomplet ne compile pas
+- `ds/look.svelte.ts` est le seul à appliquer un look : il pose les tokens en propriétés CSS sur `<html>` et expose le look courant en état réactif (`form`, `size`, `icons`). Changer de look ou de thème ne remonte aucun écran
+- Un composant lit des tokens et des formes, jamais le nom du look. Toute valeur visuelle d'un composant (couleur, taille, radius, ombre, durée, police) est un token
+- Une forme existe quand deux looks diffèrent par l'anatomie d'une partie, pas par ses valeurs. Elle est écrite une fois, dans le composant de sa partie ; le contrat du composant (props, events) est le même pour toutes ses formes
+- Une forme est lue dans `ds/`, `shell/`, `grid/` et les composants génériques de `screen/`. Un écran fait main et un graphique ne lisent aucune forme : ils composent les composants du design system
+- Une taille lue par du code (row, row de groupe et header du grid, row d'un graphique) vient du look courant ; le grid se redispose sans remonter l'écran
+- Tout écran du registry existe dans chaque look sans rien écrire. Un look de plus = un fichier dans `ds/looks/`, une ligne dans la liste des looks, un label ; il choisit parmi les formes existantes
+- Chaque look garde sa densité propre : aucun n'est comprimé pour montrer plus de rows
+- Polices embarquées : Inter et Roboto (variables, `woff2`, `@font-face` dans `ds/fonts.css`) ; le navigateur ne charge que celle du look affiché. `mac` demande la police système du poste : exact sur un Mac, proche ailleurs
+- Icônes : l'UI nomme une icône par un nom de l'app ; `ds/icons/<jeu>.ts` donne à chaque nom l'icône du jeu (`Record<IconName, Icon>` : un jeu incomplet ne compile pas) ; `Icon` rend celle du jeu courant. Jeux à licence libre seulement
+- Mouvement : durées et courbes sont des tokens ; `prefers-reduced-motion: reduce` annule les durées de mouvement. Un temps d'affichage (la coche « sauvé ») n'est pas un mouvement : il a son propre token et reste
+- Texte sur fond plein (bouton, badge, sélection) : contraste ≥ 4.5:1, clair et sombre
+- Préférences du poste : `localStorage` `look` et `theme` ; sélecteurs dans le menu utilisateur
+- Le grid marque ses rows impaires d'une classe, pour tout look (les rows sont virtuelles, `nth-child` changerait au défilement) ; le zèbre est la couleur `row-alt`, transparente quand le look n'en a pas
+- Le nom du look courant n'est lu que par la session (préférence) et par le sélecteur du menu utilisateur
+- `ui/dev/check-ds` (dans le build) refuse : une valeur visuelle écrite dans un composant, un `var(--x)` qui n'est ni un token ni une propriété que le composant déclare lui-même, une lecture du nom du look ailleurs que dans la session et le sélecteur
+- Restent écrites dans les composants les valeurs de mise en page, les mêmes pour tout look : largeurs de formulaire et de dialog, gabarit de colonnes de la saisie, zones de clic, seuils des media queries, géométrie interne des graphiques
+
+Formes :
+
+| Partie | Formes | dense | mac | material | craft |
+|---|---|---|---|---|---|
+| `nav` | `sidebar` : barre latérale à deux niveaux · `rail` : rail du premier niveau (icône, label, indicateur), second niveau en onglets au-dessus du contenu | sidebar | sidebar | rail | sidebar |
+| `primary` (créer) | `bar` : dans la barre de commands · `header` : dans l'en-tête de l'écran, avec son raccourci · `fab` : bouton flottant étendu | bar | bar | fab | header |
+| `actions` (commands sur la sélection) | `bar` : dans la barre de commands · `contextual` : tant qu'il y a une sélection, une barre prend la place du titre et des commands de l'en-tête de l'écran ; recherche et menu utilisateur restent · `floating` : barre flottante en bas, avec raccourcis | bar | bar | contextual | floating |
+| `search` | `none` · `field` : champ dans la barre du haut · `icon` | none | field | field | icon |
+| `filters` | `fields` : barre de params et ligne de filtre · `chips` : puces de filtre · `sentence` : phrase lisible, valeurs en pastilles | fields | fields | chips | sentence |
+| `list` | `scroll` : défilement virtuel · `pages` · `sections` | scroll | scroll | pages | sections |
+| `selection` | `check` : colonne de cases, fond teinté · `fill` : fond d'accent plein, rows contiguës fusionnées, sans case · `lead` : marque en tête de row, remplacée par la case au survol et à la sélection | check | fill | check | lead |
+| `detail` | `drawer` : colonne ouverte par une row, redimensionnable, fermée par Échap · `inspector` : colonne de la fenêtre, largeur fixe, ouverte ou fermée par un bouton de la barre (préférence du poste), montre la row sélectionnée seule ou en création, sinon le nombre de sélectionnées | drawer | inspector | drawer | drawer |
+| `labels` (formulaire) | `left` · `right` : alignés à droite contre le champ · `stacked` · `properties` : liste de propriétés, valeur éditable au clic | left | right | stacked | properties |
+| `field` | `box` : cadre · `floating` : contour et label flottant · `bare` : sans cadre au repos | box | box | floating | bare |
+| `boolean` (champ d'un formulaire) | `check` · `switch` | check | check | switch | switch |
+| `press` | `none` · `ripple` | none | none | ripple | none |
+| `menu` | `list` · `searchable` : recherche intégrée | list | list | list | searchable |
+| `dialog` | `dialog` · `alert` : icône, texte centré | dialog | alert | dialog | dialog |
+| `feedback` (refus ; confirmation sauf en `alert`) | `toast` · `alert` : feuille modale · `snackbar` · `inline` : encart dans la région d'où la command est partie (liste ou détail) | toast | alert | snackbar | inline |
+| `tabs` | `underline` · `segmented` | underline | segmented | underline | underline |
+| `tiles` (dashboard) | `cards` · `sections` : sections séparées par des filets, sans carte | cards | cards | cards | sections |
+
+- `primary` : la création de la Table de l'écran ; un écran sans Table n'a pas d'action principale. Le grid garde le focus du clavier : une row ou une case qui le prend le rend au grid, dans tout look
+- `pages` : la liste montre une page ; pied : plage, taille de page (25, 50, 100 ; préférence du poste), précédent / suivant. Flèche bas sur la dernière row = page suivante. Une row de groupe compte comme une ligne de la page. Totaux et sélection portent sur l'ensemble, comme en `scroll`
+- `pages` (suite) : la page suit la row active (flèches, Début, Fin, Page préc./suiv. traversent les pages) ; un changement du live garde la page, ramenée dans la plage ; un changement de tri, filtre, params ou group revient à la page 1. Le pied appartient à la liste : une liste enfant du détail a le sien ; la barre d'état du shell reste. Taille : `localStorage` `page.size`
+- `rail` : label sur une ligne, « … » s'il dépasse, label entier en infobulle ; label courant en gras. Une destination est un groupe ; elle ouvre le dernier écran montré du groupe, sinon le premier. Les écrans du groupe sont des onglets soulignés en haut du contenu, au-dessus de l'en-tête de l'écran ; le détail garde ses propres onglets
+- `fab` : bouton étendu (verbe court) au-dessus des totaux et du pied ; la taille du bouton de l'action principale est un token (`h-primary`, `r-primary`) dans toute forme ; `N` crée dans toute forme de `primary`, l'infobulle le montre
+- `snackbar` : aucune région ne montre ses messages ; tout message va au toaster, dessiné en snackbars d'une ligne (titre · conditions, le titre seul quand le refus n'a pas de condition) en bas au centre, au-dessus d'un voile ; la snackbar s'élargit jusqu'à la fenêtre, puis « … », texte entier en infobulle ; un dialog refusé reste ouvert
+- `floating` : le label est toujours sur le contour ; switch, case et fichier gardent leur label sur sa ligne, le contrôle en bout
+- `ripple` : `ds/press.ts` écoute la page entière ; aucun composant ne s'inscrit
+- `sections` : défilement virtuel ; une liste dont l'état ne dit rien du group s'ouvre groupée par sa première colonne de date, groupes ouverts, rows de groupe dessinées en titres de section. Le wrap par défaut de l'écran et un choix de l'utilisateur, « aucun » compris, l'emportent
+- `lead` : la marque porte les initiales du premier `ref` vers `user` de la row, à défaut de sa valeur d'affichage
+- `header` : le raccourci de la création est la touche `N` tapée hors d'un champ (Ctrl+N appartient au navigateur) ; le bouton montre `N`
+- `floating` : la barre apparaît dès qu'une row est sélectionnée. Le raccourci d'une command est la première lettre de son label (langue courante) qu'aucune command précédente de la barre n'a prise, dans l'ordre du registry, `N` exclu quand l'écran a une création ; tapée hors d'un champ, elle lance la command ; le bouton montre sa lettre. `Échap` vide la sélection
+- `inline` : un message nomme la région d'où sa command est partie (liste, détail, dialog) ; l'encart s'affiche dans cette région, un dialog refusé reste ouvert. Un message dont la région n'est pas à l'écran (saisie, dialog fermé, formulaire remonté après un create) va au toaster. La règle vaut pour toute forme de `feedback` : la forme dit comment une région montre ses messages, le toaster reçoit les autres
+- `alert` (feedback) : un refus est une feuille modale suspendue sous la barre de sa région (ou sous le dialog d'où il vient, qui reste ouvert), fermée par OK (focus) ou Échap, jamais d'elle-même ; une confirmation va au toaster
+- `alert` (dialog) : `Dialog` reçoit une icône dans toute forme, seul `alert` la dessine ; un dialog destructif (command `delete`) dessine l'avertissement en couleur `warning` ; la palette est un dialog et suit la forme
+- `fill` : fond `accent-fill`, texte `text-on-accent` ; rows sélectionnées contiguës fusionnées en un bloc, une row de groupe le coupe ; ni case ni case « tout » : clic, Ctrl/Cmd, Maj, Espace, Ctrl/Cmd+A
+- `segmented` : chaque segment a la largeur de son label plus une part égale de la place restante ; « … » seulement quand la place manque
+- `searchable` : vaut pour toute liste de choix ouverte par un bouton (Menu, Select) ; le champ de recherche prend le focus à l'ouverture, flèches et Entrée sur les résultats. La Combobox cherche déjà dans tout look
+- `bare` : sans cadre au repos, filet au survol, cadre d'accent au focus. Les maquettes dessinent des champs cadrés au repos dans la feuille de composants : la SPEC l'emporte
+- `filters` est dessiné à trois endroits (barre de params, ligne de filtre du grid, pastilles) : chacun écrit sa forme une fois, dans son composant
+- La table des formes est la liste fermée de ce qui change entre looks. Ce que les maquettes montrent hors de cette table (navigation de semaine dans l'en-tête de la saisie, sous-titre sous le titre d'écran, fil d'Ariane dans le détail, menu utilisateur en bas de la sidebar, icônes teintées par écran) n'est pas construit
+- La case de sélection du grid reste une case dans tout look ; `boolean` ne concerne que les champs
+- Palette (Ctrl+K / Cmd+K, dans tout look) : écrans permis et commands de l'écran courant, depuis le registry ; au clavier et à la souris. `search` dit seulement ce qui l'ouvre à l'écran : rien, un champ, une icône
 
 ### Shell
 
-- Rail de navigation à gauche (240 px, repliable à 48) : groupes Temps, Facturation, Analyse, Données de base, Système ; écrans filtrés par capability
-- Command bar (40 px) : titre, commands de l'écran, à droite utilisateur, langue, thème
-- Contenu : barre de params et filtres (36 px), grid, totaux collants, barre d'état (24 px : rows, sélection, état du live)
-- Drawer de détail à droite (420 px, redimensionnable) : formulaire, onglets enfants, historique
+Les parties sont les mêmes dans tout look ; leur forme vient du look. Dimensions données pour `dense`.
+
+- Navigation : groupes Temps, Facturation, Analyse, Données de base, Système ; écrans filtrés par capability. En `sidebar` : à gauche, 240 px, repliable à 48
+- Barre du haut (40 px) : titre, commands de l'écran, recherche, à droite le menu utilisateur (langue, thème, look, déconnexion)
+- Contenu : params et filtres (36 px), liste, totaux collants, barre d'état (24 px : rows, sélection, état du live ; en `pages`, le pied de pagination)
+- Détail à droite (420 px, redimensionnable) : formulaire, onglets enfants, historique
+- Palette : Ctrl+K / Cmd+K
 - Routage : `/#/<screen>` ; état d'un écran (params, wrap) dans l'URL
 
 ### Écran générique
@@ -599,6 +686,7 @@ Une tuile est une view enveloppée, dessinée. Un dashboard est un écran qui a 
 
 - Déclaration : `Screen.Tiles` ; une tuile = view + params + wrap + forme. Le premier `group` du wrap est l'axe, le second la série ; sans second group, chaque agrégat est une série
 - Formes : `number` (un agrégat, sans group), `bar` (verticale, `horizontal`, groupée, `stacked`), `line` (axe de temps), `donut` (cinq parts au plus, le reste regroupé), `progress` (deux agrégats par row : réalisé, cible), `heatmap` (un agrégat par jour, une année), `table` (les rows du wrap)
+- Les tuiles `number` qui se suivent se partagent une rangée à parts égales, sur toute la largeur, à toute largeur d'écran ; une tuile seule prend la rangée
 - Les params de l'écran (`Defaults`, barre de params) vont à chaque tuile dont la view a un param du même nom ; `Tile.params` les précise
 - Une tuile dont la view n'est pas permise au principal n'existe pas pour lui : le registry servi est déjà filtré. Capability, reach et live s'appliquent sans rien ajouter
 - Clic sur une tuile : l'écran `link` s'ouvre avec les params et le filtre de la tuile ; clic sur une marque : le même, filtré sur sa valeur d'axe
