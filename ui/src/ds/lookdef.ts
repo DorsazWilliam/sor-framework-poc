@@ -50,7 +50,7 @@ export type Forms = {
   filters: "fields" | "sentence";
   list: "scroll" | "sections";
   selection: "check" | "fill" | "lead";
-  detail: "drawer";
+  detail: "drawer" | "inspector";
   labels: "left" | "right" | "properties";
   field: "box" | "bare";
   boolean: "check" | "switch";

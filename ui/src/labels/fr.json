@@ -9,6 +9,8 @@
   "ui.delete": "Supprimer",
   "ui.delete_view": "Supprimer la vue",
   "ui.details": "Détails",
+  "ui.inspector": "Inspecteur",
+  "ui.no_selection": "Aucune sélection",
   "ui.discard": "Annuler les modifications",
   "ui.entry.balance": "Solde",
   "ui.entry.day": "Jour",

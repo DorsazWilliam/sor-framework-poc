@@ -927,3 +927,10 @@ textarea.input {
 [data-form-tabs="segmented"] .tab[data-state="active"]::after {
   content: none;
 }
+
+/* detail: inspector: a column of the window, on its secondary background, of the look's width. */
+.drawer.inspector {
+  width: var(--w-drawer);
+  min-width: 0;
+  background: var(--surface-subtle);
+}

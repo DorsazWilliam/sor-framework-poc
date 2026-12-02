@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import type { Command, Filter, Row, Screen, Sort, Wrap } from "../api/contract";
   import CommandBar from "../ds/CommandBar.svelte";
   import Button from "../ds/Button.svelte";
@@ -14,6 +15,7 @@
   import RunDialog from "./RunDialog.svelte";
   import SavedViews from "./SavedViews.svelte";
   import Icon from "../ds/Icon.svelte";
+  import IconButton from "../ds/IconButton.svelte";
   import Callouts from "../ds/Callouts.svelte";
   import FilterPills from "../grid/FilterPills.svelte";
   import BarEnd from "../shell/BarEnd.svelte";
@@ -21,7 +23,7 @@
   import { region } from "../ds/feedback.svelte";
   import { look } from "../ds/look.svelte";
   import { evaluate, execute } from "./commands";
-  import { colLabel, command, screenLabel, screenView, session, table } from "../app/session.svelte";
+  import { colLabel, command, screenLabel, screenView, session, store, stored, table } from "../app/session.svelte";
   import { isNumeric } from "../app/display";
   import { lookup } from "../app/lookups.svelte";
   import { reads, watch } from "../app/cache.svelte";
@@ -77,6 +79,11 @@
   let flags = $state.raw(new Map<number, string[]>());
   let ready = $state(false);
   let detail = $state<{ id: number | null } | null>(null);
+  // The detail form `inspector`: a column the user shows or hides (a preference of the workstation), showing the row
+  // selected alone or the row being created; `drawer`: opened on a row, following a single selection.
+  const inspector = look.form.detail === "inspector";
+  let inspecting = $state(inspector && stored("inspector") === "open");
+  const showInspector = (on: boolean) => (store("inspector", on ? "open" : "closed"), (inspecting = on));
   let dialog = $state<Command | null>(null);
   let drawerWidth = $state(420);
 
@@ -170,7 +177,10 @@
   });
 
   $effect(() => {
-    if (detail?.id != null && rows.length === 1 && rows[0].id !== detail.id) detail = { id: rows[0].id as number };
+    if (inspector) {
+      const one = rows.length === 1 ? (rows[0].id as number) : null;
+      if (untrack(() => detail?.id !== one)) detail = one == null ? null : { id: one };
+    } else if (detail?.id != null && rows.length === 1 && rows[0].id !== detail.id) detail = { id: rows[0].id as number };
   });
 
   const current = (): ScreenState => $state.snapshot({ params, wrap: { filter, sort, group }, widths });
@@ -184,8 +194,10 @@
 
   function invoke(c: Command) {
     flags = new Map();
-    if (c.kind === "create") detail = { id: null };
-    else if (c.kind === "update") detail = { id: ids[0] };
+    if (c.kind === "create" || c.kind === "update") {
+      detail = { id: c.kind === "create" ? null : ids[0] };
+      if (inspector) showInspector(true);
+    }
     else if (c.kind === "custom" && !c.rootless && !c.input.length) execute(c, { ids }, flag, here);
     else dialog = c;
   }
@@ -204,7 +216,9 @@
   }
 
   function open(r: Row) {
-    if (tbl && r.id != null) detail = { id: r.id as number };
+    if (!tbl || r.id == null) return;
+    detail = { id: r.id as number };
+    if (inspector) showInspector(true);
   }
 
   // The bar names the screen's table: its CRUD commands show the verb only (full name in the title).
@@ -234,6 +248,9 @@
     <CommandBar title={screenLabel(screen)}>
       {@render commandButtons()}
       {#snippet end()}
+        {#if inspector && tbl}
+          <IconButton icon="details" label={t("ui.inspector")} aria-pressed={inspecting} onclick={() => showInspector(!inspecting)} />
+        {/if}
         <BarEnd>
           {#if primary}
             {@const s = evaluate(primary, rows, parent)}
@@ -299,13 +316,17 @@
         onopen={open}
       />
     </div>
-    {#if detail && tbl && !nested}
+    {#if tbl && !nested && (inspector ? inspecting : detail)}
       <Drawer
-        title={detail.id == null ? t("ui.new_row", { table: t(`t.${tbl.name}`) }) : (lookup(tbl.name, detail.id) ?? `#${detail.id}`)}
+        title={!detail ? t("ui.inspector") : detail.id == null ? t("ui.new_row", { table: t(`t.${tbl.name}`) }) : (lookup(tbl.name, detail.id) ?? `#${detail.id}`)}
         bind:width={drawerWidth}
-        onclose={() => (detail = null)}
+        onclose={() => (inspector ? showInspector(false) : (detail = null))}
       >
-        <Detail {screen} {tbl} id={detail.id} {initial} onsaved={(id) => (detail = { id })} />
+        {#if detail}
+          <Detail {screen} {tbl} id={detail.id} {initial} onsaved={(id) => (detail = { id })} />
+        {:else}
+          <p class="none">{selection.size ? tn("ui.selected", selection.size) : t("ui.no_selection")}</p>
+        {/if}
       </Drawer>
     {/if}
   </div>
@@ -349,6 +370,10 @@
     display: flex;
     flex: 1;
     min-width: 0;
+  }
+  .none {
+    margin: auto;
+    color: var(--text-muted);
   }
   .feedback:has(:global(.callout)) {
     padding: var(--inset-content);
