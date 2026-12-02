@@ -47,8 +47,10 @@
 
   const w = (c: Col) => widths[c.name] ?? defaultWidth(c);
   const total = $derived(columns.reduce((s, c) => s + w(c), look.size.check));
-  // Rows show between the two header rows and the total row.
-  const bodyH = $derived(Math.max(0, height - 2 * look.size.head - look.size.group));
+  // The filter row is the grid's in the filter form `fields`; in `sentence` the filters are pills above the list.
+  const filterRow = $derived(look.form.filters === "fields");
+  // Rows show between the header rows and the total row.
+  const bodyH = $derived(Math.max(0, height - (filterRow ? 2 : 1) * look.size.head - look.size.group));
   const first = $derived(source.indexAt(scrollTop));
   const last = $derived(source.indexAt(scrollTop + bodyH));
   const visible = $derived.by(() => {
@@ -239,14 +241,16 @@
           </div>
         {/each}
       </div>
-      <div class="frow" role="row">
-        <div class="cell check"></div>
-        {#each columns as c (c.name)}
-          <div class="cell fcell" style:width="{w(c)}px">
-            <GridFilter col={c} filter={filter.find((f): f is ColFilter => "col" in f && f.col === c.name)} onchange={(f) => setFilter(c, f)} />
-          </div>
-        {/each}
-      </div>
+      {#if filterRow}
+        <div class="frow" role="row">
+          <div class="cell check"></div>
+          {#each columns as c (c.name)}
+            <div class="cell fcell" style:width="{w(c)}px">
+              <GridFilter col={c} filter={filter.find((f): f is ColFilter => "col" in f && f.col === c.name)} onchange={(f) => setFilter(c, f)} />
+            </div>
+          {/each}
+        </div>
+      {/if}
     </div>
 
     <!-- svelte-ignore a11y_mouse_events_have_key_events (a native title only, for truncated cells) -->

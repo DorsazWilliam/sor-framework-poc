@@ -30,12 +30,44 @@
     align-items: center;
     gap: var(--s-5);
     min-height: var(--h-params);
-    padding: var(--s-1) var(--s-4) var(--s-1) var(--s-6);
-    border-bottom: var(--bw) solid var(--border);
+    padding: var(--pad-params);
+    border-bottom: var(--bar-rule);
     background: var(--surface);
   }
+  /* filters: sentence: the params read as a sentence, each value an underlined word edited in place. */
+  :global([data-form-filters="sentence"]) .params {
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-6);
+  }
+  :global([data-form-filters="sentence"]) .params :global(.param) {
+    width: auto;
+    gap: var(--s-2);
+  }
+  :global([data-form-filters="sentence"]) .params :global(.param .input) {
+    width: auto;
+    height: auto;
+    padding: 0 0 var(--s-0);
+    border: 0;
+    border-bottom: var(--bw) dashed var(--text-disabled);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    font-weight: var(--fw-button);
+  }
+  :global([data-form-filters="sentence"]) .params :global(.param .input:focus),
+  :global([data-form-filters="sentence"]) .params :global(.param .input:focus-within) {
+    border-bottom: var(--bw) solid var(--accent);
+  }
+  :global([data-form-filters="sentence"]) .params :global(.param input) {
+    field-sizing: content;
+    min-width: 2ch;
+    padding: 0;
+  }
+  :global([data-form-filters="sentence"]) .params :global(.param .field-btn) {
+    width: var(--icon);
+  }
   .params.nested {
-    padding-left: var(--s-4);
+    padding: var(--s-1) var(--s-4);
   }
   .params :global(.param) {
     display: flex;

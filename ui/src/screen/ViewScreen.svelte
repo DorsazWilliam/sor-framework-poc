@@ -15,6 +15,7 @@
   import SavedViews from "./SavedViews.svelte";
   import Icon from "../ds/Icon.svelte";
   import Callouts from "../ds/Callouts.svelte";
+  import FilterPills from "../grid/FilterPills.svelte";
   import BarEnd from "../shell/BarEnd.svelte";
   import { palette } from "../shell/Palette.svelte";
   import { region } from "../ds/feedback.svelte";
@@ -251,6 +252,9 @@
         </label>
       {/if}
       <div class="spacer"></div>
+      {#if look.form.filters === "sentence"}
+        <FilterPills {columns} label={(c) => colLabel(c.name, tbl?.name)} bind:filter />
+      {/if}
       {#if filter.length}
         <Button variant="subtle" icon="clear-filters" onclick={() => (filter = [])}>{t("ui.clear_filters")}</Button>
       {/if}

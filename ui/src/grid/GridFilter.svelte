@@ -1,18 +1,35 @@
-<script lang="ts">
+<script lang="ts" module>
   import type { Col, ColFilter as Filter, Op } from "../api/contract";
-  import Select from "../ds/Select.svelte";
-  import Combobox from "../ds/Combobox.svelte";
-  import { parseDateText, parseDuration, parseNumber, parseTime } from "../ds/format";
   import { display, isNumeric } from "../app/display";
-  import { lookup, search } from "../app/lookups.svelte";
-  import { session } from "../app/session.svelte";
+  import { lookup } from "../app/lookups.svelte";
   import { t } from "../labels/i18n.svelte";
-
-  let { col, filter, onchange }: { col: Col; filter?: Filter; onchange: (f: Filter | null) => void } = $props();
 
   const ops: Record<string, Op> = { ">=": "ge", "<=": "le", "!=": "ne", ">": "gt", "<": "lt", "=": "eq" };
   const prefix = Object.fromEntries(Object.entries(ops).map(([k, v]) => [v, k]));
-  const typed = $derived(isNumeric(col) || col.type === "date");
+  const typedCol = (c: Col) => isNumeric(c) || c.type === "date";
+
+  // A column filter as text: the operator prefix and the value as typed, or the label of a choice.
+  export function filterText(col: Col, f?: Filter): string {
+    if (!f) return "";
+    if (f.op === "null") return "—";
+    if (col.type === "bool") return t(f.value ? "ui.yes" : "ui.no");
+    if (col.enum) return t(`e.${col.enum}.${f.value}`);
+    if (col.ref) return lookup(col.ref, f.value as number) ?? String(f.value);
+    const typed = typedCol(col);
+    return (f.op === "contains" || (f.op === "eq" && typed) ? "" : prefix[f.op]) + (typed ? display(col, f.value) : String(f.value));
+  }
+</script>
+
+<script lang="ts">
+  import Select from "../ds/Select.svelte";
+  import Combobox from "../ds/Combobox.svelte";
+  import { parseDateText, parseDuration, parseNumber, parseTime } from "../ds/format";
+  import { search } from "../app/lookups.svelte";
+  import { session } from "../app/session.svelte";
+
+  let { col, filter, onchange }: { col: Col; filter?: Filter; onchange: (f: Filter | null) => void } = $props();
+
+  const typed = $derived(typedCol(col));
 
   function parse(text: string): Filter | null | undefined {
     const m = /^(>=|<=|!=|>|<|=)?\s*(.*)$/.exec(text.trim())!;
@@ -30,8 +47,7 @@
     return v == null ? undefined : { col: col.name, op: m[1] ? ops[m[1]] : "eq", value: v };
   }
 
-  const show = (f?: Filter) =>
-    f ? (f.op === "contains" || (f.op === "eq" && typed) ? "" : prefix[f.op]) + (typed ? display(col, f.value) : String(f.value)) : "";
+  const show = (f?: Filter) => filterText(col, f);
 
   let text = $state("");
   let invalid = $state(false);
