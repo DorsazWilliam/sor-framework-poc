@@ -335,6 +335,13 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Décision (PM) : chaque look reproduit ses maquettes, écran par écran ; un écart devient une forme, un token ou une feature pour tout look. Remplace la règle de table fermée de D45 et les listes « non construit » de D45–D48
 - Écarté : choisir dans les maquettes ce qui mérite d'être construit
 
+### D50. Ordre de lecture des colonnes, formes des graphiques
+
+- Constat : la maquette de `craft` montre une autre liste de colonnes, dans un autre ordre, et des graphiques dessinés autrement ; une déclaration par écran changerait `dense`, et la SPEC interdisait toute forme aux graphiques
+- Décision : partie `columns` (`declared`, `reading`), l'ordre de lecture étant déduit du registry, sans rien déclarer par écran ; les graphiques ont des formes (légende en ligne ou en liste, cible en barre ou en ligne en escalier, ordre des couleurs en tokens)
+- 1er ordre : `dense` garde ses colonnes et ses graphiques ; `craft` suit sa maquette
+- Écarté : une liste de colonnes par écran et par look (une donnée par cas)
+
 ### D39. Registres du kernel
 
 - `event`, `run`, `file` sont écrits par le kernel hors pipeline ; toute autre row change par une command. La règle sur les sous-requêtes corrélées (D24) vaut pour une projection agrégée en masse, pas pour un root lu par pages
