@@ -18,7 +18,7 @@ export const valueTokens = [
   "h-control", "h-compact", "h-option", "h-commandbar", "h-tab", "h-nav", "h-params", "h-status", "h-badge", "h-sep", "h-progress",
   "h-meter", "h-skeleton", "w-nav", "w-nav-collapsed", "w-drawer", "w-mark", "w-nav-mark", "w-flag",
   "s-0", "s-1", "s-2", "s-3", "s-4", "s-5", "s-6", "s-7", "s-8", "cell-pad", "panel-pad", "nav-inset", "pad-nav-item", "pad-field-label",
-  "pad-bar", "pad-params", "pad-entry-bar", "inset-content", "tab-inset", "tabs-gap", "pad-tabs",
+  "pad-bar", "pad-params", "pad-entry-bar", "lead-icon-inset", "inset-content", "tab-inset", "tabs-gap", "pad-tabs",
   "r-input", "r-button", "r-panel", "r-dialog", "r-nav", "r-bar", "r-scrollbar", "r-badge", "r-check", "r-row", "bw",
   "icon", "icon-nav", "icon-cell", "icon-sm", "icon-stroke", "icon-action", "checkbox", "checkbox-sm", "dot", "dot-status", "swatch",
   "scrollbar", "scrollbar-inset",

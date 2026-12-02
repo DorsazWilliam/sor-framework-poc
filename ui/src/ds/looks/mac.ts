@@ -73,6 +73,7 @@ export const mac: LookDef = {
     "pad-bar": "0 var(--s-5) 0 var(--s-6)",
     "pad-params": "0 var(--s-6)",
     "pad-entry-bar": "0 var(--s-6)",
+    "lead-icon-inset": "0px",
     "inset-content": "0px",
     "tab-inset": "var(--s-4)",
     "tabs-gap": "0px",

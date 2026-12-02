@@ -331,6 +331,10 @@
     border-bottom: var(--bar-rule);
     background: var(--chrome-params);
   }
+  /* A look may pull the leading arrow out by its button's inset, so its glyph lines up with the title. */
+  .bar > :global(:first-child) {
+    margin-left: var(--lead-icon-inset);
+  }
   .week {
     margin: 0 var(--s-6) 0 var(--s-4);
     font-weight: var(--fw-semibold);

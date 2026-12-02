@@ -68,6 +68,7 @@ export const dense: LookDef = {
     "pad-bar": "0 var(--s-4) 0 var(--s-6)",
     "pad-params": "var(--s-1) var(--s-4) var(--s-1) var(--s-6)",
     "pad-entry-bar": "var(--s-1) var(--s-4) var(--s-1) var(--s-5)",
+    "lead-icon-inset": "0px",
     "inset-content": "0px",
     "tab-inset": "var(--s-5)",
     "tabs-gap": "var(--s-2)",

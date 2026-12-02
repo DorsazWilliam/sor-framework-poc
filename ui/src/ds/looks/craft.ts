@@ -72,6 +72,8 @@ export const craft: LookDef = {
     "pad-params": "var(--s-2) 36px var(--s-4) 40px",
     // The time entry's week bar starts where the title and the params start: its margin is the content inset.
     "pad-entry-bar": "var(--s-1) 0",
+    // The week bar's leading arrow reaches out by its button's inset: its glyph lines up with the title.
+    "lead-icon-inset": "calc((var(--icon) - var(--h-control)) / 2)",
     "inset-content": "0 36px 0 40px",
     "tab-inset": "0px",
     "tabs-gap": "20px",
