@@ -497,7 +497,7 @@
   .fcell :global(.input:focus),
   .fcell :global(.input:focus-within) {
     border-color: var(--border);
-    background: var(--surface);
+    background: var(--control);
   }
   .fcell :global(.combo) {
     padding-left: var(--s-3);

@@ -118,7 +118,7 @@
   .ghead {
     width: 100%;
     color: var(--text-muted);
-    font-size: var(--fs-grid);
+    font-size: var(--fs-nav-group);
     font-weight: var(--fw-semibold);
   }
   .ghead .chev {
@@ -140,7 +140,7 @@
   .item :global(svg) {
     width: var(--icon);
     height: var(--icon);
-    color: var(--text-muted);
+    color: var(--nav-icon);
   }
   .toggle:hover,
   .item:hover,
@@ -177,7 +177,7 @@
     gap: var(--s-7);
     padding: 0 var(--s-6);
     border-top: var(--bw) solid var(--border);
-    background: var(--chrome-nav);
+    background: var(--chrome-status);
     font-size: var(--fs-caption);
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;

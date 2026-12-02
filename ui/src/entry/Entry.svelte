@@ -329,7 +329,7 @@
     margin: var(--inset-content);
     padding: var(--pad-entry-bar);
     border-bottom: var(--bar-rule);
-    background: var(--surface);
+    background: var(--chrome-params);
   }
   .week {
     margin: 0 var(--s-6) 0 var(--s-4);
@@ -367,7 +367,7 @@
     cursor: pointer;
   }
   .seg button[aria-pressed="true"] {
-    background: var(--surface);
+    background: var(--control);
     color: var(--text);
     font-weight: var(--fw-semibold);
     box-shadow: 0 0 0 var(--bw) var(--border);

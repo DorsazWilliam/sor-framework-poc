@@ -32,7 +32,7 @@
     min-height: var(--h-params);
     padding: var(--pad-params);
     border-bottom: var(--bar-rule);
-    background: var(--surface);
+    background: var(--chrome-params);
   }
   /* filters: sentence: the params read as a sentence, each value an underlined word edited in place. */
   :global([data-form-filters="sentence"]) .params {

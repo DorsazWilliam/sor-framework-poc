@@ -94,7 +94,7 @@ svg {
   padding: 0 var(--s-5);
   border: var(--bw) solid var(--border);
   border-radius: var(--r-button);
-  background: var(--surface);
+  background: var(--control);
   box-shadow: var(--control-shadow);
   font-weight: var(--fw-button);
   white-space: nowrap;
@@ -174,7 +174,7 @@ svg {
   border: var(--bw) solid var(--border);
   border-bottom-color: var(--input-border-bottom);
   border-radius: var(--r-input);
-  background: var(--surface);
+  background: var(--control);
   box-shadow: var(--control-shadow);
   outline: none;
 }
@@ -254,7 +254,7 @@ textarea.input {
   padding: 0;
   border: var(--bw) solid var(--border-strong);
   border-radius: var(--r-check);
-  background: var(--surface);
+  background: var(--control);
   color: var(--text-on-accent);
   cursor: pointer;
 }
@@ -326,7 +326,8 @@ textarea.input {
 }
 .option[data-highlighted],
 .menu-item[data-highlighted] {
-  background: var(--hover);
+  background: var(--option-hover);
+  color: var(--option-hover-text);
 }
 .option[data-selected] {
   font-weight: var(--fw-semibold);
@@ -345,6 +346,12 @@ textarea.input {
 .menu-item .check {
   width: var(--icon);
   color: var(--accent);
+}
+.menu-item[data-highlighted] .check {
+  color: var(--option-hover-mark);
+}
+.option[data-highlighted][data-selected]::after {
+  background: var(--option-hover-mark);
 }
 .menu-sep {
   height: var(--bw);
@@ -845,7 +852,7 @@ textarea.input {
 [data-form-field="bare"] .input:focus,
 [data-form-field="bare"] .input:focus-within {
   border-color: var(--accent);
-  background: var(--surface);
+  background: var(--control);
   box-shadow: var(--input-focus-shadow);
 }
 [data-form-field="bare"] .input[aria-invalid="true"] {

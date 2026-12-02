@@ -174,7 +174,7 @@
   .c :global(.input:focus-within) {
     border-color: var(--input-focus-border);
     border-bottom: var(--input-line) solid var(--accent);
-    background: var(--surface);
+    background: var(--control);
     box-shadow: var(--input-focus-shadow);
   }
   .c :global(.combo) {

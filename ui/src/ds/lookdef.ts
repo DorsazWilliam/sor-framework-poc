@@ -26,14 +26,14 @@ export const valueTokens = [
   "focus-w", "focus-offset", "focus-ring", "input-border-bottom", "input-line", "input-focus-border", "input-focus-shadow", "control-shadow", "shadow-card",
   "dialog-fill", "dialog-fill-hover", "dialog-fill-pressed", "text-on-dialog-fill",
   "chrome-nav", "chrome-bar", "bg-overlay", "nav-current", "mark", "row-alt", "grid-head", "grid-head-text", "grid-rule", "col-rule", "bar-rule",
-  "total-rule",
+  "total-rule", "nav-icon", "fs-nav-group", "option-hover", "option-hover-text", "option-hover-mark", "chrome-params", "chrome-status",
 ] as const;
 
 // Colours and shadows, one value per theme.
 export const themeTokens = [
   "bg-app", "surface", "surface-subtle", "header", "border", "border-strong", "hairline", "text", "text-muted", "text-disabled",
   "text-on-accent", "accent", "accent-hover", "accent-pressed", "accent-subtle", "accent-fill", "accent-fill-hover", "accent-fill-pressed",
-  "text-on-fill", "inverse", "text-inverse",
+  "text-on-fill", "inverse", "text-inverse", "control",
   "selection", "hover", "pressed", "positive", "warning", "negative", "negative-subtle", "scrim", "shadow-overlay", "shadow-drawer",
   "chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "chart-6", "heat-0", "heat-1", "heat-2", "heat-3", "heat-4",
 ] as const;
