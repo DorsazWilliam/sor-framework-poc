@@ -1,0 +1,29 @@
+const css = `${fontFace}
+@page{size:1600px 900px;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,sans-serif;color:#1a1a1c;-webkit-font-smoothing:antialiased}
+.pg{width:1600px;height:900px;position:relative;overflow:hidden;page-break-after:always;background:#fff;padding:36px}
+.pg:last-child{page-break-after:auto}
+.foot{position:absolute;left:36px;right:36px;bottom:18px;display:flex;justify-content:space-between;font-size:11px;color:#9a9a9f}
+h1{font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1.15}
+.k{font-size:12px;font-weight:600;color:#8a8a8f;text-transform:uppercase;letter-spacing:.08em}
+img.sh{display:block;border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 10px 30px -12px rgba(0,0,0,.25)}
+.strip{position:absolute;left:1224px;top:36px;right:36px;bottom:50px;display:flex;flex-direction:column}
+.num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#1a1a1c;color:#fff;font-weight:700;font-size:16px}
+.strip h2{font-size:26px;font-weight:700;letter-spacing:-.025em;margin:14px 0 4px;line-height:1.1}
+.strip .scr{font-size:13px;color:#8a8a8f;font-weight:500}
+.strip .idea{font-size:15px;line-height:1.45;margin:16px 0 14px;font-weight:500}
+.strip ul{list-style:none;font-size:13px;line-height:1.4;color:#3a3a3e}
+.strip li{padding:6px 0 6px 16px;position:relative;border-top:1px solid #efefef}
+.strip li:before{content:'';position:absolute;left:2px;top:12.5px;width:5px;height:5px;border-radius:50%;background:#1a1a1c}
+.strip h4{font-size:11px;font-weight:700;color:#8a8a8f;text-transform:uppercase;letter-spacing:.08em;margin:18px 0 6px}
+.strip a{color:#0a5fd8;text-decoration:none;font-size:12.5px;display:block;line-height:1.35;margin-bottom:5px;word-break:break-all}
+.strip a b{color:#1a1a1c;font-weight:600;display:block;word-break:normal}
+.cost{font-size:12.5px;line-height:1.45;background:#f5f5f6;border-radius:10px;padding:12px 14px;margin-top:auto}
+.cost b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#8a8a8f;margin-bottom:4px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.tags span{font-size:11.5px;padding:3px 8px;border-radius:999px;background:#fff;box-shadow:0 0 0 1px #e2e2e4}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#8a8a8f;padding:10px 14px;border-bottom:2px solid #1a1a1c}
+td{padding:16px 14px;border-bottom:1px solid #e6e6e8;vertical-align:middle}
+`;
+const foot = p => `<div class="foot"><span>Pistes de look — même contenu, six lectures de « plus Apple »</span><span>${p}</span></div>`;
