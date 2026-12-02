@@ -16,7 +16,7 @@ The slice is built and runs (see `README.md`). The work in progress is the UI's 
 | Look `material` | done, on `main` | `ui/src/ds/looks/material.ts`, D47 |
 | Review of the four looks in the app | done, fixes on `main` | D48 |
 | Docs as built | done | SPEC §20, D45–D47, README |
-| History rewrite | not started | see below |
+| History rewrite | done | `main` from `808388e`; old history on `backup/pre-rewrite` |
 
 `main` builds and runs with the four looks. The running container serves the UI baked into its image: `docker compose up --build` after a UI change. The PM asked for nothing else on `main` to change in rendering: `dense` was compared pixel by pixel after the foundation and is identical, apart from the time entry header fix.
 
@@ -80,9 +80,9 @@ Look at the four looks in the running app against the mockups; list what differs
 - DECISIONS D44: a "Construit" line.
 - README: the status paragraph on looks, the known limits, the bundled third-party assets.
 
-### 6. History rewrite
+### 6. History rewrite: done
 
-Asked for by the PM: the commits of the looks work are replaced by a clean series (spec, tokenisation, typed look with forms, one commit per look, fixes, docs) whose final tree is identical to the tree before the rewrite. A backup branch keeps the previous history.
+The looks work is seven commits on top of `2fac1ed` (mockups, foundation with `dense`, `craft`, `mac`, `material`, screenshots, docs); the tree is identical to the one before the rewrite. The previous history is on branch `backup/pre-rewrite`. Review fixes are folded into the foundation and look commits.
 
 ## Running it
 
