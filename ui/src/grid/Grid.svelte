@@ -704,7 +704,7 @@
     height: var(--w-lead);
     border-radius: 50%;
     background: color-mix(in srgb, var(--hue) 14%, var(--surface));
-    color: color-mix(in srgb, var(--hue) 75%, var(--text));
+    color: color-mix(in srgb, var(--hue) 60%, var(--text));
     font-size: var(--fs-lead);
     font-weight: var(--fw-title);
     letter-spacing: 0;
