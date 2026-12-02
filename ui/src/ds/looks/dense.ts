@@ -71,6 +71,7 @@ export const dense: LookDef = {
     "inset-content": "0px",
     "tab-inset": "var(--s-5)",
     "tabs-gap": "var(--s-2)",
+    "pad-tabs": "0 var(--s-2)",
 
     "r-input": "2px",
     "r-button": "4px",

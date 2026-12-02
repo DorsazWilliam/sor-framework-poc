@@ -75,6 +75,8 @@ export const craft: LookDef = {
     "inset-content": "0 36px 0 40px",
     "tab-inset": "0px",
     "tabs-gap": "20px",
+    // A drawer's tabs start under its title.
+    "pad-tabs": "0 var(--panel-pad)",
 
     "r-input": "8px",
     "r-button": "9px",

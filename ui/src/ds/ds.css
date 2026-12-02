@@ -529,7 +529,7 @@ textarea.input {
 .tabs {
   display: flex;
   gap: var(--tabs-gap);
-  padding: 0 var(--s-2);
+  padding: var(--pad-tabs);
   border-bottom: var(--bw) solid var(--border);
 }
 .tab {
