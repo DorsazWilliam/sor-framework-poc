@@ -46,7 +46,7 @@ export type Forms = {
   nav: "sidebar";
   primary: "bar" | "header";
   actions: "bar" | "floating";
-  search: "none" | "icon";
+  search: "none" | "field" | "icon";
   filters: "fields" | "sentence";
   list: "scroll" | "sections";
   selection: "check" | "lead";
