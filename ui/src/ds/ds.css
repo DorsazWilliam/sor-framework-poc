@@ -901,3 +901,29 @@ textarea.input {
 [data-form-labels="right"] .field > label {
   text-align: right;
 }
+
+/* tabs: segmented: a segmented control; the active segment is a raised control on the track. */
+[data-form-tabs="segmented"] .tabs {
+  margin: var(--pad-tabs);
+  padding: var(--s-1);
+  border: 0;
+  border-radius: calc(var(--r-input) + var(--s-1));
+  background: var(--hover);
+}
+/* The segments share the width; a label that does not fit is cut. */
+[data-form-tabs="segmented"] .tab {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--r-input);
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-form-tabs="segmented"] .tab[data-state="active"] {
+  background: var(--control);
+  box-shadow: 0 0 0 var(--bw) var(--hairline), var(--control-shadow);
+}
+[data-form-tabs="segmented"] .tab[data-state="active"]::after {
+  content: none;
+}

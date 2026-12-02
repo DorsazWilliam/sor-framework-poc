@@ -58,7 +58,7 @@ export type Forms = {
   menu: "list" | "searchable";
   dialog: "dialog";
   feedback: "toast" | "inline";
-  tabs: "underline";
+  tabs: "underline" | "segmented";
   tiles: "cards" | "sections";
 };
 
