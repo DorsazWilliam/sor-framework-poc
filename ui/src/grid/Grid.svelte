@@ -700,8 +700,9 @@
     color: var(--text-muted);
     font-size: var(--fs-caption);
   }
-  /* The section title starts at the list's left edge. */
-  :global([data-form-list="sections"]) .row.group .lead {
+  /* The section titles and the total row start at the list's left edge. */
+  :global([data-form-list="sections"]) .row.group .lead,
+  :global([data-form-list="sections"]) .total .lead {
     padding-left: 0;
   }
   :global([data-form-list="sections"]) .row.group .lead :global(svg) {
