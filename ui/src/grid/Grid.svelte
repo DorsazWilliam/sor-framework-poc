@@ -87,6 +87,8 @@
   const leadWidth = $derived(columns.slice(0, lead).reduce((s, c) => s + w(c), look.size.check));
 
   const idOf = (r: Row) => r.id as number | undefined;
+  // The selection form `fill` has no check boxes: a click selects, Ctrl/Cmd and Shift add, Ctrl/Cmd+A selects all.
+  const checks = $derived(look.form.selection !== "fill");
 
   // The selection form `lead`: a mark leads each row, the initials of its first column referencing a user, else of its
   // first column; its colour is one of the chart colours, chosen from the initials.
@@ -244,9 +246,9 @@
     <div class="grid-head" style:width="{total}px">
       <div class="hrow" role="row">
         <div class="cell check" role="columnheader">
-          <button class="checkbox" tabindex="-1" aria-label={t("ui.select_all")} data-state={allSelected ? "checked" : selection.size ? "indeterminate" : "unchecked"} onclick={selectAll}>
+          {#if checks}<button class="checkbox" tabindex="-1" aria-label={t("ui.select_all")} data-state={allSelected ? "checked" : selection.size ? "indeterminate" : "unchecked"} onclick={selectAll}>
             {#if allSelected}<Icon name="checked" />{:else if selection.size}<Icon name="indeterminate" />{/if}
-          </button>
+          </button>{/if}
         </div>
         {#each columns as c (c.name)}
           {@const s = sort.findIndex((x) => x.col === c.name)}
@@ -323,9 +325,11 @@
                 {@const m = initials(e.row)}
                 <span class="mark" style:--hue="var(--chart-{hue(m)})" aria-hidden="true">{m}</span>
               {/if}
-              <button class="checkbox" tabindex="-1" aria-label={t("ui.select")} data-state={sel ? "checked" : "unchecked"} onclick={(ev) => { ev.stopPropagation(); select(i, "toggle"); }}>
-                {#if sel}<Icon name="checked" />{/if}
-              </button>
+              {#if checks}
+                <button class="checkbox" tabindex="-1" aria-label={t("ui.select")} data-state={sel ? "checked" : "unchecked"} onclick={(ev) => { ev.stopPropagation(); select(i, "toggle"); }}>
+                  {#if sel}<Icon name="checked" />{/if}
+                </button>
+              {/if}
             </div>
             {#each columns as c, ci (c.name)}
               {@const v = e.row[c.name]}
@@ -624,6 +628,25 @@
   :global([data-form-selection="lead"]) .row.selected .mark,
   :global([data-form-selection="lead"]) .grid:focus-visible .row.active .mark {
     visibility: hidden;
+  }
+
+  /* selection: fill: a selected row is filled like a filled control, inset from the list's edges; contiguous selected
+     rows make one block (the radius rules above). */
+  :global([data-form-selection="fill"]) .row.selected {
+    background: transparent;
+    color: var(--text-on-fill);
+  }
+  :global([data-form-selection="fill"]) .row.selected::before {
+    content: "";
+    position: absolute;
+    inset: 0 var(--s-3) calc(-1 * var(--bw));
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--accent-fill);
+  }
+  :global([data-form-selection="fill"]) .row.selected .neg,
+  :global([data-form-selection="fill"]) .row.selected .flag {
+    color: inherit;
   }
 
   /* list: sections: a group row is a section title, its count and chevron shown on hover. */

@@ -49,7 +49,7 @@ export type Forms = {
   search: "none" | "field" | "icon";
   filters: "fields" | "sentence";
   list: "scroll" | "sections";
-  selection: "check" | "lead";
+  selection: "check" | "fill" | "lead";
   detail: "drawer";
   labels: "left" | "properties";
   field: "box" | "bare";
