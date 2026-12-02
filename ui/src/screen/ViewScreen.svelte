@@ -272,11 +272,13 @@
         <BarEnd>
           {#if primary && look.form.primary === "header"}
             {@const s = evaluate(primary, rows, parent)}
-            <Tooltip text={s.enabled ? "" : s.reasons.join(" · ")}>
-              <Button variant="primary" icon="create" disabled={!s.enabled} data-command={primary.name} title={t(`cmd.${primary.name}`)} onclick={() => invoke(primary!)}>
-                {label(primary)}<kbd class="kbd">N</kbd>
-              </Button>
-            </Tooltip>
+            <span class="create">
+              <Tooltip text={s.enabled ? "" : s.reasons.join(" · ")}>
+                <Button variant="primary" icon="create" disabled={!s.enabled} data-command={primary.name} title={t(`cmd.${primary.name}`)} onclick={() => invoke(primary!)}>
+                  {label(primary)}<kbd class="kbd">N</kbd>
+                </Button>
+              </Tooltip>
+            </span>
           {/if}
         </BarEnd>
       {/snippet}
@@ -448,6 +450,14 @@
     opacity: 0.4;
     cursor: default;
   }
+  /* primary: header: the create button, sized as the primary action. */
+  .create {
+    display: flex;
+  }
+  .create :global(.btn) {
+    height: var(--h-primary);
+    border-radius: var(--r-primary);
+  }
   /* primary: fab: an extended floating button at the bottom right of the list, above its total row (and the page
      footer in the list form pages). */
   .fab {
@@ -463,10 +473,10 @@
     display: flex;
     align-items: center;
     gap: var(--s-5);
-    height: var(--h-fab);
+    height: var(--h-primary);
     padding: 0 var(--s-7) 0 var(--s-6);
     border: 0;
-    border-radius: var(--r-fab);
+    border-radius: var(--r-primary);
     background: var(--accent-subtle);
     box-shadow: var(--shadow-overlay);
     color: var(--accent);

@@ -648,15 +648,15 @@
   /* selection: lead: the row's mark, replaced by a round check box on hover, on the keyboard row and when selected. */
   .mark {
     position: absolute;
-    left: calc((var(--w-check) - var(--checkbox-sm)) / 2);
+    left: calc((var(--w-check) - var(--w-lead)) / 2);
     display: grid;
     place-items: center;
-    width: var(--checkbox-sm);
-    height: var(--checkbox-sm);
+    width: var(--w-lead);
+    height: var(--w-lead);
     border-radius: 50%;
     background: color-mix(in srgb, var(--hue) 16%, var(--surface));
     color: color-mix(in srgb, var(--hue) 45%, var(--text));
-    font-size: var(--fs-sup);
+    font-size: var(--fs-lead);
     font-weight: var(--fw-title);
     letter-spacing: 0;
   }
@@ -699,6 +699,10 @@
     background: var(--surface);
     color: var(--text-muted);
     font-size: var(--fs-caption);
+  }
+  /* The section title starts at the list's left edge. */
+  :global([data-form-list="sections"]) .row.group .lead {
+    padding-left: 0;
   }
   :global([data-form-list="sections"]) .row.group .lead :global(svg) {
     order: 1;

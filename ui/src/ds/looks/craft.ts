@@ -102,6 +102,9 @@ export const craft: LookDef = {
     "icon-action": "currentColor",
     checkbox: "18px",
     "checkbox-sm": "18px",
+    // the lead mark: 24 px, its initials 10 px
+    "w-lead": "24px",
+    "fs-lead": "10px",
     dot: "6px",
     "dot-status": "7px",
     swatch: "8px",
@@ -157,8 +160,9 @@ export const craft: LookDef = {
     "h-search": "var(--h-control)",
     "r-search": "var(--r-input)",
     "search-fill": "var(--hover)",
-    "h-fab": "var(--h-control)",
-    "r-fab": "var(--r-button)",
+    // the create button in the header: a little smaller than the other buttons
+    "h-primary": "32px",
+    "r-primary": "8px",
     "r-option": "var(--r-button)",
     "fs-dialog-title": "var(--fs-section)",
     "text-button": "currentColor",
