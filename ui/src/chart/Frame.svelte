@@ -87,11 +87,11 @@
   .swatch {
     width: var(--swatch);
     height: var(--swatch);
-    border-radius: var(--r-bar);
+    border-radius: var(--r-swatch);
   }
   /* A series drawn as a line is named by a dash. */
   .swatch.line {
-    height: var(--bw);
+    height: var(--h-swatch-line);
   }
   .plot {
     position: relative;

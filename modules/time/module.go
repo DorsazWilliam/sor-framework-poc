@@ -42,6 +42,7 @@ var Module = kernel.Module{Name: "time", Schema: schema, Register: func(r *kerne
 	r.Job("ocr.read", ocrRead, kernel.As("svc-ocr"))
 	r.Reaction("expense.attach_receipt", "ocr.read")
 
+	r.GroupIcon("time", "clock")
 	r.Screen(kernel.Screen{ID: "entry", Group: "time", Icon: "calendar-edit", Component: "entry", Views: []string{"timesheet", "timesheet_day"},
 		Defaults: map[string]string{"user_id": "$self", "date_from": "$today", "date_to": "$today"}, Table: "activity",
 		Commands: []string{"activity.create", "activity.update", "activity.delete"}, Children: []kernel.Screen{expenses, classes}})

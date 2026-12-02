@@ -134,6 +134,11 @@
     font-size: var(--fs-body);
     font-weight: var(--fw-button);
   }
+  :global([data-form-filters="chips"]) :global(.pill-text) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+  }
   :global([data-form-filters="chips"]) .pill.on {
     background: var(--accent-subtle);
     color: var(--text);

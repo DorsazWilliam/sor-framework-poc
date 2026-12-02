@@ -96,6 +96,7 @@ type Meta struct {
 	Enums     map[string][]string `json:"enums"`
 	Functions []string            `json:"functions"`
 	Groups    []string            `json:"groups"`
+	Icons     map[string]string   `json:"group_icons" doc:"Icon of a group, by group"`
 }
 
 // Permitted is the registry served to p (GET /api/meta, MCP): the views and commands its capability permits,
@@ -115,6 +116,12 @@ func (k *Kernel) Permitted(p *Principal) Meta {
 	m.Groups = slices.DeleteFunc(slices.Clone(m.Groups), func(g string) bool {
 		return !slices.ContainsFunc(m.Screens, func(s Screen) bool { return s.Group == g })
 	})
+	m.Icons = map[string]string{}
+	for _, g := range m.Groups {
+		if i, ok := k.Meta.Icons[g]; ok {
+			m.Icons[g] = i
+		}
+	}
 	return m
 }
 

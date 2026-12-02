@@ -67,6 +67,7 @@ import Columns3 from "~icons/lucide/columns-3";
 import Funnel from "~icons/lucide/funnel";
 import ChevronFirst from "~icons/lucide/chevron-first";
 import ChevronLast from "~icons/lucide/chevron-last";
+import Database from "~icons/lucide/database";
 
 export const lucide: IconSet = {
   screen: LayoutList,
@@ -92,6 +93,8 @@ export const lucide: IconSet = {
   "building-bank": Landmark,
   "arrow-sync": RefreshCw,
   board: LayoutGrid,
+  clock: Clock,
+  database: Database,
   "nav-toggle": PanelLeft,
   "nav-open": ChevronDown,
   "nav-closed": ChevronRight,

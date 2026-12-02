@@ -31,6 +31,12 @@ export function screenLabel(s: Screen) {
 // A screen's icon: the app icon it names, else the icon of a screen.
 export const screenIcon = (s: Screen): IconName => (s.icon && s.icon in look.icons ? (s.icon as IconName) : "screen");
 
+// A group's icon: the one it names, else the icon of its first screen.
+export const groupIcon = (g: string, first: Screen): IconName => {
+  const i = session.meta.group_icons[g];
+  return i && i in look.icons ? (i as IconName) : screenIcon(first);
+};
+
 export function colLabel(name: string, tbl?: string) {
   if (tbl && has(`c.${tbl}.${name}`)) return t(`c.${tbl}.${name}`);
   return has(`c.${name}`) ? t(`c.${name}`) : name;

@@ -69,6 +69,7 @@ import ViewColumnOutline from "~icons/material-symbols/view-column-outline";
 import FirstPage from "~icons/material-symbols/first-page";
 import LastPage from "~icons/material-symbols/last-page";
 import Tune from "~icons/material-symbols/tune";
+import DatabaseOutline from "~icons/material-symbols/database-outline";
 
 export const material: IconSet = {
   screen: WebAssetOutline,
@@ -94,6 +95,8 @@ export const material: IconSet = {
   "building-bank": AccountBalanceOutline,
   "arrow-sync": Sync,
   board: DashboardOutline,
+  clock: ScheduleOutline,
+  database: DatabaseOutline,
   "nav-toggle": Menu,
   "nav-open": ExpandMore,
   "nav-closed": ChevronRight,

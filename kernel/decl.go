@@ -219,11 +219,12 @@ type Registry struct {
 	OnInserts map[string][]string // table → job kinds, a job per inserted row
 	Screens   []Screen
 	Refs      map[string]string // column name → referenced table, for columns that are not foreign keys
+	Icons     map[string]string // screen group → its icon
 }
 
 func newRegistry() *Registry {
 	return &Registry{Tables: map[string]*TableDecl{}, Actions: map[string]map[string][]string{}, Reactions: map[string][]string{},
-		OnInserts: map[string][]string{}, Refs: map[string]string{}}
+		OnInserts: map[string][]string{}, Refs: map[string]string{}, Icons: map[string]string{}}
 }
 
 // Ref gives every column named column a reference to table, like a foreign key column (stamps such as
@@ -336,3 +337,6 @@ func (r *Registry) OnInsert(table, jobKind string) {
 
 // Screen declares a screen.
 func (r *Registry) Screen(s Screen) { r.Screens = append(r.Screens, s) }
+
+// GroupIcon gives a group of screens its icon (the destination of a navigation rail, SPEC §20 Looks).
+func (r *Registry) GroupIcon(group, icon string) { r.Icons[group] = icon }

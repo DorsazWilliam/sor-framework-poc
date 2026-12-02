@@ -72,6 +72,7 @@ import ColumnTriple20 from "~icons/fluent/column-triple-20-regular";
 import Filter16Regular from "~icons/fluent/filter-16-regular";
 import ArrowPrevious16 from "~icons/fluent/arrow-previous-16-regular";
 import ArrowNext16 from "~icons/fluent/arrow-next-16-regular";
+import Database20 from "~icons/fluent/database-20-regular";
 
 export const fluent: IconSet = {
   screen: TextBulletListSquare20,
@@ -97,6 +98,8 @@ export const fluent: IconSet = {
   "building-bank": BuildingBank20,
   "arrow-sync": ArrowSync20,
   board: Board20,
+  clock: Clock20,
+  database: Database20,
   "nav-toggle": Navigation20,
   "nav-open": ChevronDown12,
   "nav-closed": ChevronRight12,

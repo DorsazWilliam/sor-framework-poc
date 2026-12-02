@@ -264,7 +264,7 @@ textarea.input {
   width: var(--checkbox);
   height: var(--checkbox);
   padding: 0;
-  border: var(--bw-check) solid var(--border-strong);
+  border: var(--bw-check) solid var(--check-rule);
   border-radius: var(--r-check);
   background: var(--control);
   color: var(--text-on-accent);
@@ -349,8 +349,8 @@ textarea.input {
   max-height: min(360px, var(--bits-select-content-available-height, 360px));
   overflow: auto;
   padding: var(--s-2);
-  border: var(--bw) solid var(--border);
-  border-radius: var(--r-panel);
+  border: var(--popover-rule);
+  border-radius: var(--r-popover);
   background: var(--bg-overlay);
   box-shadow: var(--shadow-overlay);
 }
@@ -416,7 +416,7 @@ textarea.input {
   max-width: 320px;
   padding: var(--s-2) var(--s-4);
   border: var(--float-rule);
-  border-radius: var(--r-panel);
+  border-radius: var(--r-float);
   background: var(--float-fill);
   box-shadow: var(--shadow-overlay);
   color: var(--float-text);
@@ -488,9 +488,9 @@ textarea.input {
   width: min(480px, calc(100vw - 32px));
   max-height: calc(100vh - 64px);
   transform: translate(-50%, -50%);
-  border: var(--bw) solid var(--border);
+  border: var(--dialog-rule);
   border-radius: var(--r-dialog);
-  background: var(--bg-overlay);
+  background: var(--dialog-bg);
   box-shadow: var(--shadow-overlay);
   outline: none;
 }
@@ -822,7 +822,7 @@ textarea.input {
 .toaster {
   position: fixed;
   right: var(--s-6);
-  bottom: calc(var(--h-status) + var(--s-6));
+  bottom: var(--toast-bottom);
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
@@ -1390,7 +1390,7 @@ textarea.input {
   --field-bg: var(--surface);
 }
 .dialog {
-  --field-bg: var(--bg-overlay);
+  --field-bg: var(--dialog-bg);
 }
 [data-form-field="floating"] .input {
   border-color: var(--border-strong);
@@ -1467,4 +1467,7 @@ textarea.input {
 }
 .snackbar .btn[data-variant="subtle"] svg {
   color: var(--text-inverse);
+}
+.snackbar > svg:first-child {
+  color: var(--inverse-accent);
 }

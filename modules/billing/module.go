@@ -37,6 +37,8 @@ var Module = kernel.Module{Name: "billing", Schema: schema, Register: func(r *ke
 	r.Run("invoice.run", "invoice_run_candidates", "invoice.create", kernel.Needs("invoice"))
 	r.Command("delivery.retry", kernel.Needs("invoice"))
 
+	r.GroupIcon("analysis", "data-trending")
+	r.GroupIcon("billing", "document-text")
 	r.Screen(kernel.Screen{ID: "profitability", Group: "analysis", Icon: "data-trending", Views: []string{"profitability_cost", "profitability"},
 		Defaults: map[string]string{"date_from": "$year_start", "date_to": "$today"},
 		Wrap: &kernel.Wrap{Group: []kernel.GroupBy{{Col: "project_id"}}, Agg: kernel.Sum("duration_min", "billed_min", "services_amount", "expense_billed_amount",

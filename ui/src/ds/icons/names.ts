@@ -5,7 +5,9 @@ import type { Icon } from "../types";
 export type ScreenIconName =
   | "screen" | "calendar-edit" | "text-bullet-list-ltr" | "task-list-square-ltr" | "lock-closed" | "document-text" | "scales"
   | "data-trending" | "building" | "briefcase" | "folder" | "tag" | "money" | "person" | "people-team" | "calendar-clock"
-  | "money-calculator" | "calendar-star" | "weather-moon" | "person-money" | "building-bank" | "arrow-sync" | "board";
+  | "money-calculator" | "calendar-star" | "weather-moon" | "person-money" | "building-bank" | "arrow-sync" | "board"
+  // a group's (SPEC §20 Looks, nav rail)
+  | "clock" | "database";
 
 export type IconName =
   | ScreenIconName

@@ -7,7 +7,7 @@
   import UserMenu from "./UserMenu.svelte";
   import BarEnd from "./BarEnd.svelte";
   import { screenComponent } from "../screen/components";
-  import { screenIcon, screenLabel, session, store, stored } from "../app/session.svelte";
+  import { groupIcon, screenIcon, screenLabel, session, store, stored } from "../app/session.svelte";
   import { live } from "../app/live.svelte";
   import { go, route } from "../app/router.svelte";
   import { setSheetHost } from "../ds/feedback.svelte";
@@ -127,7 +127,7 @@
     {:else if rail}
       {#each groups as { g, screens } (g)}
         <a class="dest" href="#/{last.get(g) ?? screens[0].id}" title={t(`g.${g}`)} aria-current={screen?.group === g ? "page" : undefined}>
-          <span class="indicator"><Icon name={screenIcon(screens[0])} /></span><span class="label">{t(`g.${g}`)}</span>
+          <span class="indicator"><Icon name={groupIcon(g, screens[0])} /></span><span class="label">{t(`g.${g}`)}</span>
         </a>
       {/each}
     {:else}

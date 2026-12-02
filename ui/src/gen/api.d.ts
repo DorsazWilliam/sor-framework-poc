@@ -2947,6 +2947,10 @@ export interface components {
                 [key: string]: string[];
             };
             functions: string[];
+            /** @description Icon of a group, by group */
+            group_icons: {
+                [key: string]: string;
+            };
             groups: string[];
             screens: components["schemas"]["Screen"][];
             tables: components["schemas"]["Table"][];

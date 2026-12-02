@@ -258,6 +258,13 @@
             },
             "type": "array"
           },
+          "group_icons": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Icon of a group, by group",
+            "type": "object"
+          },
           "groups": {
             "items": {
               "type": "string"
@@ -295,7 +302,8 @@
           "screens",
           "enums",
           "functions",
-          "groups"
+          "groups",
+          "group_icons"
         ],
         "type": "object"
       },

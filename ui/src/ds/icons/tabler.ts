@@ -65,6 +65,7 @@ import Columns3 from "~icons/tabler/columns-3";
 import TablerFilter from "~icons/tabler/filter";
 import ChevronLeftPipe from "~icons/tabler/chevron-left-pipe";
 import ChevronRightPipe from "~icons/tabler/chevron-right-pipe";
+import Database from "~icons/tabler/database";
 
 export const tabler: IconSet = {
   screen: LayoutList,
@@ -90,6 +91,8 @@ export const tabler: IconSet = {
   "building-bank": BuildingBank,
   "arrow-sync": Refresh,
   board: LayoutDashboard,
+  clock: Clock,
+  database: Database,
   "nav-toggle": LayoutSidebar,
   "nav-open": ChevronDown,
   "nav-closed": ChevronRight,

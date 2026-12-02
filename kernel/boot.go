@@ -629,6 +629,13 @@ func (b *booter) meta() {
 			b.Meta.Groups = append(b.Meta.Groups, s.Group)
 		}
 	}
+	b.Meta.Icons = map[string]string{}
+	for g, i := range b.Icons {
+		if !slices.Contains(b.Meta.Groups, g) {
+			b.fail("icon of group %s, which has no screen", g)
+		}
+		b.Meta.Icons[g] = i
+	}
 	slices.SortFunc(b.Meta.Views, func(x, y *View) int { return strings.Compare(x.Name, y.Name) })
 	slices.SortFunc(b.Meta.Commands, func(x, y *Command) int { return strings.Compare(x.Name, y.Name) })
 	for _, v := range b.Meta.Views {

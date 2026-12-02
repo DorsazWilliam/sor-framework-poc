@@ -16,6 +16,7 @@ var Module = kernel.Module{Name: "base", Schema: schema, Register: func(r *kerne
 	// what time entry needs is read by any principal; groups and rates by master data; costs by cost
 	anyone, mdOnly := kernel.Read(kernel.Any), kernel.Read("master_data")
 	group := kernel.Group("master_data")
+	r.GroupIcon("master_data", "database")
 	r.Table("file", mdOnly, md)
 	r.Table("company", anyone, md, group, kernel.Icon("building-bank"))
 	r.Table("user", anyone, md, group, kernel.Icon("person"))
