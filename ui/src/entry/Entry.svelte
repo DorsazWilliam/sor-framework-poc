@@ -372,7 +372,7 @@
     border: var(--bw) solid var(--seg-rule);
     border-radius: var(--r-button);
     background: var(--seg-fill);
-    overflow: hidden;
+    overflow: var(--seg-clip);
   }
   /* The segments fill the control height inside the group's padding and border; the chosen one is raised, or filled
      and checked, as the look says. */

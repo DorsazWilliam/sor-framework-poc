@@ -144,8 +144,9 @@
   .line.ro {
     color: var(--text-muted);
   }
+  /* A cell anchors its field's label where the look names the fields on their frame. */
   .c {
-    position: relative;
+    position: var(--line-field-anchor);
     display: flex;
     align-items: center;
     min-width: 0;
@@ -153,7 +154,7 @@
   /* The line being edited may name its fields on their frame, as the look says. */
   .flabel {
     position: absolute;
-    left: var(--s-3);
+    left: calc(var(--s-3) + var(--line-field-gap));
     top: calc((var(--h-line) - var(--h-control)) / 2 + var(--bw));
     z-index: 1;
     display: none;
@@ -201,6 +202,8 @@
   }
   .c > :global(.input),
   .c > :global(* > .input) {
+    width: calc(100% - 2 * var(--line-field-gap));
+    margin: 0 var(--line-field-gap);
     height: calc(var(--h-control) - var(--bw));
     padding: 0 var(--s-4);
     border-color: transparent;
@@ -227,7 +230,7 @@
     box-shadow: var(--input-focus-shadow);
   }
   .c :global(.combo) {
-    width: 100%;
+    width: calc(100% - 2 * var(--line-field-gap));
     padding-right: 0;
   }
   .c :global(.field-btn) {
