@@ -1,12 +1,12 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
   import IconButton from "./IconButton.svelte";
-  import { dismiss, toasts } from "./toast.svelte";
+  import { dismiss, inline, messages } from "./feedback.svelte";
   import { t } from "../labels/i18n.svelte";
 </script>
 
 <div class="toaster" role="status" aria-live="polite">
-  {#each toasts as x (x.id)}
+  {#each messages.filter((m) => !inline(m)) as x (x.id)}
     <div class="toast" data-kind={x.kind}>
       <Icon name={x.kind} />
       <div>

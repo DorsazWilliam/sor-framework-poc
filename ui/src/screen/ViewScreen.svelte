@@ -14,7 +14,9 @@
   import RunDialog from "./RunDialog.svelte";
   import SavedViews from "./SavedViews.svelte";
   import UserMenu from "../shell/UserMenu.svelte";
+  import Callouts from "../ds/Callouts.svelte";
   import { palette } from "../shell/Palette.svelte";
+  import { region } from "../ds/feedback.svelte";
   import { evaluate, execute } from "./commands";
   import { colLabel, command, screenLabel, screenView, session, table } from "../app/session.svelte";
   import { isNumeric } from "../app/display";
@@ -86,6 +88,7 @@
       .map(command)
       .filter((c): c is Command => !!c),
   );
+  const here = region();
   // `id` and the conditions of the view's root tables stay in the rows (commands read them) but are not displayed; nor
   // are the columns of a child screen's link, the parent's (SPEC §19).
   const hidden = $derived(new Set(["id", ...v.roots.flatMap((r) => table(r)?.conditions ?? []), ...Object.keys(screen.link ?? {})]));
@@ -156,7 +159,7 @@
     flags = new Map();
     if (c.kind === "create") detail = { id: null };
     else if (c.kind === "update") detail = { id: ids[0] };
-    else if (c.kind === "custom" && !c.rootless && !c.input.length) execute(c, { ids }, flag);
+    else if (c.kind === "custom" && !c.rootless && !c.input.length) execute(c, { ids }, flag, here);
     else dialog = c;
   }
 
@@ -205,6 +208,7 @@
     </Params>
   {/if}
 
+  <div class="feedback"><Callouts region={here} /></div>
   <div class="content">
     <Grid
       source={shown ?? source}
@@ -261,5 +265,9 @@
     display: flex;
     flex: 1;
     min-height: 0;
+  }
+  .feedback:has(:global(.callout)) {
+    padding: var(--inset-content);
+    padding-bottom: var(--s-4);
   }
 </style>

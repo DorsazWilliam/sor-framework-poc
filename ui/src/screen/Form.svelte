@@ -7,7 +7,8 @@
   import Icon from "../ds/Icon.svelte";
   import { evaluate, execute } from "./commands";
   import { colLabel, command } from "../app/session.svelte";
-  import { toast } from "../ds/toast.svelte";
+  import Callouts from "../ds/Callouts.svelte";
+  import { notify, region } from "../ds/feedback.svelte";
   import { t } from "../labels/i18n.svelte";
   import { ApiError } from "../api/client";
 
@@ -33,6 +34,7 @@
   let values = $state<Row>({});
   let errors = $state<Record<string, string>>({});
   let busy = $state(false);
+  const here = region();
 
   $effect(() => {
     values = structuredClone($state.snapshot(base));
@@ -56,7 +58,7 @@
     const sent = row ? changed : cols.filter((c) => !c.guarded && values[c.name] != null);
     const diff = Object.fromEntries(sent.map((c) => [c.name, values[c.name] ?? null]));
     busy = true;
-    const res = await execute(cmd, row ? { ids: [row.id], ...diff } : diff);
+    const res = await execute(cmd, row ? { ids: [row.id], ...diff } : diff, undefined, here);
     busy = false;
     if (res instanceof ApiError) {
       for (const x of (res.problem.errors ?? []) as { location?: string; message?: string }[]) {
@@ -65,7 +67,7 @@
       }
       return;
     }
-    toast("success", t("ui.saved"));
+    notify("success", t("ui.saved"), undefined, here);
     onsaved(res.ids[0] ?? (row?.id as number));
   }
 </script>
@@ -86,6 +88,7 @@
         />
       </Field>
     {/each}
+    <Callouts region={here} />
   </div>
   <footer>
     <Tooltip text={status.enabled ? "" : status.reasons.join(", ")}>
@@ -121,6 +124,9 @@
     flex: 1;
     overflow: auto;
     padding: var(--panel-pad);
+  }
+  .fields :global(.feedback) {
+    margin-top: var(--s-5);
   }
   footer {
     display: flex;

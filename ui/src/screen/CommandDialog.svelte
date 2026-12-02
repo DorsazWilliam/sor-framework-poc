@@ -4,6 +4,8 @@
   import Button from "../ds/Button.svelte";
   import Field from "../ds/Field.svelte";
   import FieldEditor from "./FieldEditor.svelte";
+  import Callouts from "../ds/Callouts.svelte";
+  import { region } from "../ds/feedback.svelte";
   import { execute } from "./commands";
   import { colLabel } from "../app/session.svelte";
   import { t } from "../labels/i18n.svelte";
@@ -19,11 +21,12 @@
   let open = $state(true);
   let busy = $state(false);
   const values = $state<Record<string, unknown>>({});
+  const here = region();
 
   async function submit(e: Event) {
     e.preventDefault();
     busy = true;
-    const res = await execute(cmd, { ...(cmd.ids ? { ids } : {}), ...values }, onRejected);
+    const res = await execute(cmd, { ...(cmd.ids ? { ids } : {}), ...values }, onRejected, here);
     busy = false;
     if (!(res instanceof ApiError)) open = false;
   }
@@ -41,6 +44,7 @@
         <FieldEditor col={c} id="cmd-{c.name}" bind:value={values[c.name]} />
       </Field>
     {/each}
+    <Callouts region={here} />
   </form>
   {#snippet footer()}
     <Button onclick={() => (open = false)}>{t("ui.cancel")}</Button>
