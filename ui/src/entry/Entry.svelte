@@ -7,7 +7,7 @@
   import Select from "../ds/Select.svelte";
   import Drawer from "../ds/Drawer.svelte";
   import Tabs from "../ds/Tabs.svelte";
-  import UserMenu from "../shell/UserMenu.svelte";
+  import BarEnd from "../shell/BarEnd.svelte";
   import { screenComponent } from "../screen/components";
   import History from "../screen/History.svelte";
   import EntryLine from "./EntryLine.svelte";
@@ -202,7 +202,7 @@
     <Button variant="subtle" icon="details" title="{t('ui.entry.details')} (F4)" aria-pressed={drawer} onclick={() => (drawer = !drawer)}>
       {t("ui.entry.details")}
     </Button>
-    {#snippet end()}<UserMenu />{/snippet}
+    {#snippet end()}<BarEnd />{/snippet}
   </CommandBar>
 
   <div class="bar">

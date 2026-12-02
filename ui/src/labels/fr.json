@@ -46,6 +46,8 @@
   "ui.logout": "Se déconnecter",
   "ui.look": "Apparence",
   "ui.look.dense": "Dense",
+  "ui.clear_selection": "Désélectionner",
+  "ui.search": "Rechercher",
   "ui.palette": "Écrans et commandes",
   "ui.palette_hint": "Rechercher un écran ou une commande",
   "ui.more": "Plus",

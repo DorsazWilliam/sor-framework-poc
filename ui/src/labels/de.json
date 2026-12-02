@@ -46,6 +46,8 @@
   "ui.logout": "Abmelden",
   "ui.look": "Darstellung",
   "ui.look.dense": "Kompakt",
+  "ui.clear_selection": "Auswahl aufheben",
+  "ui.search": "Suchen",
   "ui.palette": "Ansichten und Befehle",
   "ui.palette_hint": "Ansicht oder Befehl suchen",
   "ui.more": "Mehr",

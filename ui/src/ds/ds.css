@@ -43,6 +43,17 @@ svg {
   stroke-width: var(--icon-stroke);
 }
 
+/* Shortcut of a command, shown next to it. */
+.kbd {
+  padding: 0 var(--s-2);
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r-bar);
+  font: inherit;
+  font-size: var(--fs-caption);
+  color: var(--text-disabled);
+  white-space: nowrap;
+}
+
 ::-webkit-scrollbar {
   width: var(--scrollbar);
   height: var(--scrollbar);
@@ -122,6 +133,11 @@ svg {
 }
 .btn[data-variant="subtle"] svg {
   color: var(--icon-action);
+}
+.btn .kbd {
+  border-color: transparent;
+  color: inherit;
+  opacity: 0.6;
 }
 .btn:disabled,
 .btn:disabled:hover {

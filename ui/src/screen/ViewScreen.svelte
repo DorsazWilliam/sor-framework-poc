@@ -13,10 +13,12 @@
   import CommandDialog from "./CommandDialog.svelte";
   import RunDialog from "./RunDialog.svelte";
   import SavedViews from "./SavedViews.svelte";
-  import UserMenu from "../shell/UserMenu.svelte";
+  import Icon from "../ds/Icon.svelte";
   import Callouts from "../ds/Callouts.svelte";
+  import BarEnd from "../shell/BarEnd.svelte";
   import { palette } from "../shell/Palette.svelte";
   import { region } from "../ds/feedback.svelte";
+  import { look } from "../ds/look.svelte";
   import { evaluate, execute } from "./commands";
   import { colLabel, command, screenLabel, screenView, session, table } from "../app/session.svelte";
   import { isNumeric } from "../app/display";
@@ -24,7 +26,7 @@
   import { reads, watch } from "../app/cache.svelte";
   import { defaults, linkWrap } from "../app/params";
   import { keep, route, type ScreenState } from "../app/router.svelte";
-  import { t } from "../labels/i18n.svelte";
+  import { t, tn } from "../labels/i18n.svelte";
 
   // Renders any Screen of the meta: params, grid on its first permitted view, commands, detail drawer.
   // A child screen (in a drawer tab) keeps no URL state; its `link` values fill params or filter the view.
@@ -88,6 +90,25 @@
       .map(command)
       .filter((c): c is Command => !!c),
   );
+  // Where a command shows (SPEC §20 Looks): the creation of the screen's table is the primary action, in the bar or
+  // (form `header`) in the screen's header with its shortcut N; the commands on the selection are in the bar or (form
+  // `floating`) in a bar over the list while rows are selected, each with the first letter of its label that no command
+  // before it took (N is the primary action's) as shortcut.
+  const primary = $derived(
+    !nested && look.form.primary === "header" ? cmds.find((c) => c.kind === "create" && c.table === tbl?.name) : undefined,
+  );
+  const floating = $derived.by(() => {
+    if (nested || look.form.actions !== "floating") return [];
+    const used = new Set<string>(primary ? ["n"] : []);
+    return cmds
+      .filter((c) => c.ids && c !== primary)
+      .map((c) => {
+        const key = [...label(c).toLowerCase()].find((ch) => /\p{L}/u.test(ch) && !used.has(ch));
+        if (key) used.add(key);
+        return { c, key };
+      });
+  });
+  const barCmds = $derived(cmds.filter((c) => c !== primary && !floating.some((f) => f.c === c)));
   const here = region();
   // `id` and the conditions of the view's root tables stay in the rows (commands read them) but are not displayed; nor
   // are the columns of a child screen's link, the parent's (SPEC §19).
@@ -163,20 +184,38 @@
     else dialog = c;
   }
 
+  // Shortcuts of the primary action and the floating commands: a plain letter typed outside a field and outside an
+  // open dialog or menu; Escape empties the selection the floating bar acts on.
+  function shortcut(e: KeyboardEvent) {
+    const target = e.target as HTMLElement;
+    if (e.ctrlKey || e.metaKey || e.altKey || target.closest("input, textarea, [contenteditable], [role=dialog], [role=menu], [role=listbox]")) return;
+    if (e.key === "Escape" && floating.length && selection.size) return (selection = new Map());
+    const k = e.key.toLowerCase();
+    const c = k === "n" ? primary : selection.size ? floating.find((f) => f.key === k)?.c : undefined;
+    if (!c || !evaluate(c, rows, parent).enabled) return;
+    e.preventDefault();
+    invoke(c);
+  }
+
   function open(r: Row) {
     if (tbl && r.id != null) detail = { id: r.id as number };
   }
 
   // The bar names the screen's table: its CRUD commands show the verb only (full name in the title).
   const crud = new Set(["create", "update", "delete"]);
+  function label(c: Command) {
+    return t(crud.has(c.kind) && c.table === tbl?.name ? `cmd.${c.kind}` : `cmd.${c.name}`);
+  }
 </script>
 
+<svelte:window onkeydown={nested ? undefined : shortcut} />
+
 {#snippet commandButtons()}
-  {#each cmds as c (c.name)}
+  {#each barCmds as c (c.name)}
     {@const s = evaluate(c, rows, parent)}
     <Tooltip text={s.enabled ? "" : s.reasons.join(" · ")}>
       <Button variant="subtle" icon={c.kind} disabled={!s.enabled} data-command={c.name} title={s.enabled ? t(`cmd.${c.name}`) : undefined} onclick={() => invoke(c)}>
-        {t(crud.has(c.kind) && c.table === tbl?.name ? `cmd.${c.kind}` : `cmd.${c.name}`)}
+        {label(c)}
       </Button>
     </Tooltip>
   {/each}
@@ -188,7 +227,18 @@
   {:else}
     <CommandBar title={screenLabel(screen)}>
       {@render commandButtons()}
-      {#snippet end()}<UserMenu />{/snippet}
+      {#snippet end()}
+        <BarEnd>
+          {#if primary}
+            {@const s = evaluate(primary, rows, parent)}
+            <Tooltip text={s.enabled ? "" : s.reasons.join(" · ")}>
+              <Button variant="primary" icon="create" disabled={!s.enabled} data-command={primary.name} title={t(`cmd.${primary.name}`)} onclick={() => invoke(primary!)}>
+                {label(primary)}<kbd class="kbd">N</kbd>
+              </Button>
+            </Tooltip>
+          {/if}
+        </BarEnd>
+      {/snippet}
     </CommandBar>
   {/if}
 
@@ -210,18 +260,36 @@
 
   <div class="feedback"><Callouts region={here} /></div>
   <div class="content">
-    <Grid
-      source={shown ?? source}
-      {columns}
-      label={(c) => colLabel(c.name, tbl?.name)}
-      bind:widths
-      bind:sort
-      bind:filter
-      bind:selection
-      bind:ready
-      {flags}
-      onopen={open}
-    />
+    <div class="list">
+      {#if floating.length && selection.size}
+        <div class="floating" role="toolbar" aria-label={tn("ui.selected", selection.size)}>
+          <span class="count">{tn("ui.selected", selection.size)}</span>
+          {#each floating as { c, key } (c.name)}
+            {@const s = evaluate(c, rows, parent)}
+            <Tooltip text={s.enabled ? "" : s.reasons.join(" · ")}>
+              <button type="button" class="fbtn" data-command={c.name} disabled={!s.enabled} onclick={() => invoke(c)}>
+                <Icon name={c.kind} />{label(c)}{#if key}<kbd>{key.toUpperCase()}</kbd>{/if}
+              </button>
+            </Tooltip>
+          {/each}
+          <button type="button" class="fbtn" aria-label={t("ui.clear_selection")} title={t("ui.clear_selection")} onclick={() => (selection = new Map())}>
+            <Icon name="close" />
+          </button>
+        </div>
+      {/if}
+      <Grid
+        source={shown ?? source}
+        {columns}
+        label={(c) => colLabel(c.name, tbl?.name)}
+        bind:widths
+        bind:sort
+        bind:filter
+        bind:selection
+        bind:ready
+        {flags}
+        onopen={open}
+      />
+    </div>
     {#if detail && tbl && !nested}
       <Drawer
         title={detail.id == null ? t("ui.new_row", { table: t(`t.${tbl.name}`) }) : (lookup(tbl.name, detail.id) ?? `#${detail.id}`)}
@@ -266,8 +334,62 @@
     flex: 1;
     min-height: 0;
   }
+  /* The list: the grid, and the floating bar centred over it. */
+  .list {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+  }
   .feedback:has(:global(.callout)) {
     padding: var(--inset-content);
     padding-bottom: var(--s-4);
+  }
+  /* actions: floating: an inverse bar centred over the bottom of the list. */
+  .floating {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--h-group) + var(--s-7));
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: var(--s-1);
+    padding: var(--s-2) var(--s-2) var(--s-2) var(--s-5);
+    transform: translateX(-50%);
+    border-radius: var(--r-dialog);
+    background: var(--inverse);
+    box-shadow: var(--shadow-overlay);
+    color: var(--text-inverse);
+    white-space: nowrap;
+  }
+  .count {
+    margin-right: var(--s-4);
+    font-weight: var(--fw-semibold);
+  }
+  .fbtn {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    height: var(--h-control);
+    padding: 0 var(--s-4);
+    border: 0;
+    border-radius: var(--r-button);
+    background: transparent;
+    color: inherit;
+    font-weight: var(--fw-button);
+    cursor: pointer;
+  }
+  .fbtn:hover {
+    background: color-mix(in srgb, var(--text-inverse) 14%, transparent);
+  }
+  .fbtn:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  /* The most a shortcut fades and still reads at 4.5:1 on the bar. */
+  .fbtn kbd {
+    font: inherit;
+    font-size: var(--fs-caption);
+    opacity: 0.6;
   }
 </style>

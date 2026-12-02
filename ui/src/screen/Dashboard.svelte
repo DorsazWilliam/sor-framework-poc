@@ -2,7 +2,7 @@
   import { SvelteSet } from "svelte/reactivity";
   import type { Col, Screen, Tile as TileT } from "../api/contract";
   import CommandBar from "../ds/CommandBar.svelte";
-  import UserMenu from "../shell/UserMenu.svelte";
+  import BarEnd from "../shell/BarEnd.svelte";
   import Params from "./Params.svelte";
   import SavedViews from "./SavedViews.svelte";
   import Tile from "./Tile.svelte";
@@ -41,7 +41,7 @@
 
 <section class="dashboard" data-screen={screen.id} data-ready={ready || undefined} data-fresh={(ready && !reads.pending) || undefined}>
   <CommandBar title={screenLabel(screen)}>
-    {#snippet end()}<UserMenu />{/snippet}
+    {#snippet end()}<BarEnd />{/snippet}
   </CommandBar>
   <Params {cols} bind:params id={screen.id}>
     <div class="spacer"></div>
