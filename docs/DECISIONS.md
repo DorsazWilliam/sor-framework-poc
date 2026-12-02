@@ -291,6 +291,15 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Écarté : un look « liquid glass » (un navigateur donne un flou, pas une réfraction ; un grid de données blanc ne donne rien à voir au verre) ; un composant qui se ramifie sur le nom du look ; du code par look dans un écran
 - Trouvé en construisant, non corrigé : après un clic sur une row, le focus est sur l'élément de la row ; quand elle sort de la fenêtre virtuelle il tombe sur `body` et le clavier ne pilote plus le grid. Le smoke test lit le mois courant, vide dès que le mois change après le seed
 
+### D45. Formes de `craft` précisées en construisant
+
+- Constat : la branche `wip/craft` a dû choisir là où la SPEC ne disait rien : raccourci de la création et des commands flottantes, message sans région à l'écran, portée de `searchable`, forme répartie sur plusieurs composants, détails des maquettes hors de la table des formes
+- Décision : `N` hors d'un champ pour créer ; pour une command flottante, la première lettre libre de son label dans l'ordre du registry ; un message va à sa région si elle est à l'écran, sinon au toaster, pour toute forme de `feedback` ; `searchable` couvre Menu et Select ; une forme dessinée à plusieurs endroits est écrite une fois par endroit ; la table des formes est fermée, le reste des maquettes n'est pas construit (SPEC §20 Looks)
+- Pourquoi : Ctrl+N est pris par le navigateur ; une lettre tirée du label se lit sur le bouton et ne demande rien au registry ; le toaster est le seul endroit toujours à l'écran ; un Select et un Menu sont la même partie pour l'utilisateur ; la table a été validée par le PM, les maquettes inventent des détails
+- 1er ordre : aucun champ ajouté au registry, aucun cas particulier par écran
+- 2e ordre : la lettre d'une command change avec la langue ; elle se lit toujours sur le bouton
+- Écarté : un raccourci déclaré par command dans le registry (une donnée de plus pour un seul look) ; les chiffres 1–9 (ne se lisent pas dans le label)
+
 ### D39. Registres du kernel
 
 - `event`, `run`, `file` sont écrits par le kernel hors pipeline ; toute autre row change par une command. La règle sur les sous-requêtes corrélées (D24) vaut pour une projection agrégée en masse, pas pour un root lu par pages

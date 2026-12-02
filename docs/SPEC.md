@@ -638,6 +638,13 @@ Formes :
 - `pages` : la liste montre une page ; pied : plage, taille de page (25, 50, 100 ; préférence du poste), précédent / suivant. Flèche bas sur la dernière row = page suivante. Une row de groupe compte comme une ligne de la page. Totaux et sélection portent sur l'ensemble, comme en `scroll`
 - `sections` : défilement virtuel ; une liste dont l'état ne dit rien du group s'ouvre groupée par sa première colonne de date, groupes ouverts, rows de groupe dessinées en titres de section. Le wrap par défaut de l'écran et un choix de l'utilisateur, « aucun » compris, l'emportent
 - `lead` : la marque porte les initiales du premier `ref` vers `user` de la row, à défaut de sa valeur d'affichage
+- `header` : le raccourci de la création est la touche `N` tapée hors d'un champ (Ctrl+N appartient au navigateur) ; le bouton montre `N`
+- `floating` : la barre apparaît dès qu'une row est sélectionnée. Le raccourci d'une command est la première lettre de son label (langue courante) qu'aucune command précédente de la barre n'a prise, dans l'ordre du registry ; tapée hors d'un champ, elle lance la command ; le bouton montre sa lettre. `Échap` vide la sélection
+- `inline` : un message nomme la région d'où sa command est partie (liste, détail) ; l'encart s'affiche dans cette région. Un message dont la région n'est pas à l'écran (saisie, dialog de run, formulaire remonté après un create) va au toaster. La règle vaut pour toute forme de `feedback` : la forme dit comment une région montre ses messages, le toaster reçoit les autres
+- `searchable` : vaut pour toute liste de choix ouverte par un bouton (Menu, Select) ; le champ de recherche prend le focus à l'ouverture, flèches et Entrée sur les résultats. La Combobox cherche déjà dans tout look
+- `bare` : sans cadre au repos, filet au survol, cadre d'accent au focus. Les maquettes dessinent des champs cadrés au repos dans la feuille de composants : la SPEC l'emporte
+- `filters` est dessiné à trois endroits (barre de params, ligne de filtre du grid, pastilles) : chacun écrit sa forme une fois, dans son composant
+- La table des formes est la liste fermée de ce qui change entre looks. Ce que les maquettes montrent hors de cette table (navigation de semaine dans l'en-tête de la saisie, sous-titre sous le titre d'écran, fil d'Ariane dans le détail, menu utilisateur en bas de la sidebar, icônes teintées par écran) n'est pas construit
 - La case de sélection du grid reste une case dans tout look ; `boolean` ne concerne que les champs
 - Palette (Ctrl+K / Cmd+K, dans tout look) : écrans permis et commands de l'écran courant, depuis le registry ; au clavier et à la souris. `search` dit seulement ce qui l'ouvre à l'écran : rien, un champ, une icône
 
