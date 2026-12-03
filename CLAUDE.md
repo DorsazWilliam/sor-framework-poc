@@ -15,7 +15,7 @@ Read `docs/HANDOFF.md` first: it says where the work stands and what comes next.
 - No patches. A problem is designed away; when it is structural, the spec is rethought and the change is journaled in `docs/DECISIONS.md`. Least code, one source of truth, positive and precise statements.
 - Everything is local: one `docker compose up`. No server, cloud service, DNS or CI. Never run `docker login` or `docker logout`; never touch containers that belong to other projects.
 - A question from the PM gets an answer and nothing is changed. A change happens only when the message asks for one.
-- The look `dense` is approved as it is: its rendering does not change.
+- The look `graphite` is approved as it is: its rendering does not change.
 - Budgets are guides. A clean model matters more than a number or than coverage; verification stays light.
 - The size of a change is never a reason to refuse, trim or hedge a design.
 - Answers to the PM: short, result first, in French with English technical terms.

@@ -553,7 +553,7 @@ type Screen struct {
 
 ### Design system
 
-Ce qui suit décrit `dense`, le look par défaut : sérieux, dense, plat ; proche de Fluent. Les autres looks et la règle commune sont sous Looks. Chaque look a un thème clair et un thème sombre.
+Ce qui suit décrit `graphite`, le look par défaut : sérieux, dense, plat ; proche de Fluent. Les autres looks et la règle commune sont sous Looks. Chaque look a un thème clair et un thème sombre.
 
 | Token | Clair | Sombre |
 |---|---|---|
@@ -580,10 +580,10 @@ Un look = des valeurs et une forme. L'app en a quatre ; le look et le thème (cl
 
 | Look | Caractère | Row | Police | Icônes |
 |---|---|---|---|---|
-| `dense` (défaut) | sérieux, dense, plat ; décrit ci-dessus | 24 px | pile système | Fluent System Icons |
-| `mac` | conventions d'une app de bureau macOS, portées au web ; accent `#0a6cf0` clair et sombre (blanc sur `#0a84ff` : 3.65:1) ; mouvement 160 ms | 24 px | pile système | Tabler |
-| `material` | Material Design 3 : schéma tonal tiré de `#3567a8` ; tailles, durées, courbes et opacités d'état de `@material/web` ; en sombre, fenêtre `surface`, cartes `surface-container-low` | 52 px (header 56) | Roboto | Material Symbols |
-| `craft` | sobre, aéré, typographique ; gris neutres et un seul accent (`#c93b26`), texte atténué `#6b6b6b` ; filets plutôt que cartes et ombres ; mouvement court, ease-out ; total en 15 px | 40 px | Inter | Lucide |
+| `graphite` (défaut) | sérieux, dense, plat ; décrit ci-dessus | 24 px | pile système | Fluent System Icons |
+| `aluminium` | conventions d'une app de bureau macOS, portées au web ; accent `#0a6cf0` clair et sombre (blanc sur `#0a84ff` : 3.65:1) ; mouvement 160 ms | 24 px | pile système | Tabler |
+| `ceramic` | Material Design 3 : schéma tonal tiré de `#3567a8` ; tailles, durées, courbes et opacités d'état de `@material/web` ; en sombre, fenêtre `surface`, cartes `surface-container-low` | 52 px (header 56) | Roboto | Material Symbols |
+| `linen` | sobre, aéré, typographique ; gris neutres et un seul accent (`#c93b26`), texte atténué `#6b6b6b` ; filets plutôt que cartes et ombres ; mouvement court, ease-out ; total en 15 px | 40 px | Inter | Lucide |
 
 Déclaration : un fichier par look, `ui/src/ds/looks/<look>.ts`, un objet typé (`LookDef`) :
 
@@ -602,7 +602,7 @@ Règles :
 - Une taille lue par du code (row, row de groupe et header du grid, row d'un graphique) vient du look courant ; le grid se redispose sans remonter l'écran
 - Tout écran du registry existe dans chaque look sans rien écrire. Un look de plus = un fichier dans `ds/looks/`, une ligne dans la liste des looks, un label ; il choisit parmi les formes existantes
 - Chaque look garde sa densité propre : aucun n'est comprimé pour montrer plus de rows
-- Polices embarquées : Inter et Roboto (variables, `woff2`, `@font-face` dans `ds/fonts.css`) ; le navigateur ne charge que celle du look affiché. `mac` demande la police système du poste : exact sur un Mac, proche ailleurs
+- Polices embarquées : Inter et Roboto (variables, `woff2`, `@font-face` dans `ds/fonts.css`) ; le navigateur ne charge que celle du look affiché. `aluminium` demande la police système du poste : exact sur un Mac, proche ailleurs
 - Icônes : l'UI nomme une icône par un nom de l'app ; `ds/icons/<jeu>.ts` donne à chaque nom l'icône du jeu (`Record<IconName, Icon>` : un jeu incomplet ne compile pas) ; `Icon` rend celle du jeu courant. Jeux à licence libre seulement
 - Mouvement : durées et courbes sont des tokens ; `prefers-reduced-motion: reduce` annule les durées de mouvement. Un temps d'affichage (la coche « sauvé ») n'est pas un mouvement : il a son propre token et reste
 - Texte sur fond plein (bouton, badge, sélection) : contraste ≥ 4.5:1, clair et sombre
@@ -614,7 +614,7 @@ Règles :
 
 Formes :
 
-| Partie | Formes | dense | mac | material | craft |
+| Partie | Formes | graphite | aluminium | ceramic | linen |
 |---|---|---|---|---|---|
 | `nav` | `sidebar` : barre latérale à deux niveaux · `rail` : rail du premier niveau (icône, label, indicateur), second niveau en onglets au-dessus du contenu | sidebar | sidebar | rail | sidebar |
 | `primary` (créer) | `bar` : dans la barre de commands · `header` : dans l'en-tête de l'écran, avec son raccourci · `fab` : bouton flottant étendu | bar | bar | fab | header |
@@ -652,20 +652,20 @@ Formes :
 - `fill` : fond `accent-fill`, texte `text-on-accent` ; rows sélectionnées contiguës fusionnées en un bloc, une row de groupe le coupe ; ni case ni case « tout » : clic, Ctrl/Cmd, Maj, Espace, Ctrl/Cmd+A
 - `segmented` : chaque segment a la largeur de son label plus une part égale de la place restante ; « … » seulement quand la place manque
 - `searchable` : vaut pour toute liste de choix ouverte par un bouton (Menu, Select) ; le champ de recherche prend le focus à l'ouverture, flèches et Entrée sur les résultats. La Combobox cherche déjà dans tout look
-- `bare` : sans cadre au repos, filet au survol, cadre d'accent au focus. Là où une maquette de `craft` dessine un champ cadré au repos (feuille de composants, formulaires), la maquette l'emporte
+- `bare` : sans cadre au repos, filet au survol, cadre d'accent au focus. Là où une maquette de `linen` dessine un champ cadré au repos (feuille de composants, formulaires), la maquette l'emporte
 - `filters` est dessiné à trois endroits (barre de params, ligne de filtre du grid, pastilles) : chacun écrit sa forme une fois, dans son composant
-- Formes ajoutées en reproduisant les maquettes (D49–D51) : `nav` `flat` (`craft` : nom de l'app en tête, groupes en labels discrets, compteurs, utilisateur en pied, sans barre d'état) et `source` (`mac` : nom de l'app et repli sur la ligne de la barre d'outils, utilisateur en pied, barre d'état gardée) ; partie `heading` (`bar` : `dense`, `material` · `title` : titre sur un sous-titre, `craft` · `toolbar` : titre sur un sous-titre, commands avec icône et label en bout, `mac`) ; partie `period` (`fields` · `presets` : Jour, Semaine, Mois, Trimestre, Année, Période, chaque preset du début de sa période à aujourd'hui, `mac`) ; partie `views` (`button` · `icon` : `craft` · `popup` : `mac`) ; `menu` `popup` (`mac` : coche à gauche) ; `tiles` `icons` (`mac`) ; `columns` `typed` (`mac` : ordre déclaré, colonnes dérivées et gardées cachées) ; `legend` `side` (`mac`) ; partie `ticks` (`value` · `number` : graduations en nombres simples, `craft`, `mac`) ; `refs` `chips` (`craft`)
-- `material` (D52) : `heading` `tab` (pas de titre ; outils et commands en icônes, titre seulement sans commands) ; `period` `range` (une chip des dates) ; `detail` `sheet` (carte latérale de 400 px à côté de la liste) ; `tiles` `inline` ; partie `meter` (`track` · `over` : nom et chiffres au-dessus d'une jauge linéaire, excédent en `negative`) ; `rail` avec barre d'app (nom de l'app, grand champ de recherche, réglages, avatar portant l'état du live), sans barre d'état ; `pages` avec totaux dans le pied, première et dernière page ; `contextual` avec la command principale pleine et un menu « plus » ; `chips` : une chip par colonne ref affichée et une chip par condition de la command principale ; `stacked` : champs courts deux par deux. Un groupe a son icône dans le registry (`GroupIcon`, `group_icons` dans la meta). La snackbar se pose au-dessus du pied de la liste, sans voile ; le FAB porte le label entier de la création
+- Formes ajoutées en reproduisant les maquettes (D49–D51) : `nav` `flat` (`linen` : nom de l'app en tête, groupes en labels discrets, compteurs, utilisateur en pied, sans barre d'état) et `source` (`aluminium` : nom de l'app et repli sur la ligne de la barre d'outils, utilisateur en pied, barre d'état gardée) ; partie `heading` (`bar` : `graphite`, `ceramic` · `title` : titre sur un sous-titre, `linen` · `toolbar` : titre sur un sous-titre, commands avec icône et label en bout, `aluminium`) ; partie `period` (`fields` · `presets` : Jour, Semaine, Mois, Trimestre, Année, Période, chaque preset du début de sa période à aujourd'hui, `aluminium`) ; partie `views` (`button` · `icon` : `linen` · `popup` : `aluminium`) ; `menu` `popup` (`aluminium` : coche à gauche) ; `tiles` `icons` (`aluminium`) ; `columns` `typed` (`aluminium` : ordre déclaré, colonnes dérivées et gardées cachées) ; `legend` `side` (`aluminium`) ; partie `ticks` (`value` · `number` : graduations en nombres simples, `linen`, `aluminium`) ; `refs` `chips` (`linen`)
+- `ceramic` (D52) : `heading` `tab` (pas de titre ; outils et commands en icônes, titre seulement sans commands) ; `period` `range` (une chip des dates) ; `detail` `sheet` (carte latérale de 400 px à côté de la liste) ; `tiles` `inline` ; partie `meter` (`track` · `over` : nom et chiffres au-dessus d'une jauge linéaire, excédent en `negative`) ; `rail` avec barre d'app (nom de l'app, grand champ de recherche, réglages, avatar portant l'état du live), sans barre d'état ; `pages` avec totaux dans le pied, première et dernière page ; `contextual` avec la command principale pleine et un menu « plus » ; `chips` : une chip par colonne ref affichée et une chip par condition de la command principale ; `stacked` : champs courts deux par deux. Un groupe a son icône dans le registry (`GroupIcon`, `group_icons` dans la meta). La snackbar se pose au-dessus du pied de la liste, sans voile ; le FAB porte le label entier de la création
 - Sous-titre d'un écran (feature de tout look, dessiné par `title` et `toolbar`) : liste = rows · premier total sommé dans son unité (`title`) ou rows · période (`toolbar`) ; dashboard = valeurs des params ; saisie = la semaine ou le jour. Compteur d'écran dans la nav : rows de l'écran pour la période affichée
-- Dashboard : grille de 12 colonnes ; une rangée vient des spans du registry, la largeur d'une tuile dans sa rangée = son span × le poids de sa forme de graphique, un nombre donné par le look (`dense` : 1 partout)
-- `columns` : `declared` : colonnes de la view dans l'ordre déclaré · `reading` : colonnes ordonnées pour la lecture, déduites du registry : la personne (ref vers `user`) d'abord, le sujet de la row (`Table.subject`, déclaré par `kernel.Subject(col)`, par défaut le label) en gras, les autres refs, le texte libre atténué, puis drapeaux, dates, mesures, heures, la mesure principale en dernier en gras ; cachées par défaut : les colonnes que la table de l'écran n'a pas (dérivées par la view) et les colonnes gardées (validation, facture). Un menu Colonnes, montré seulement quand la forme cache des colonnes, rend le choix à l'utilisateur ; il est gardé dans l'état de l'écran et la saved view. `dense`, `mac`, `material` : `declared` ; `craft` : `reading`
+- Dashboard : grille de 12 colonnes ; une rangée vient des spans du registry, la largeur d'une tuile dans sa rangée = son span × le poids de sa forme de graphique, un nombre donné par le look (`graphite` : 1 partout)
+- `columns` : `declared` : colonnes de la view dans l'ordre déclaré · `reading` : colonnes ordonnées pour la lecture, déduites du registry : la personne (ref vers `user`) d'abord, le sujet de la row (`Table.subject`, déclaré par `kernel.Subject(col)`, par défaut le label) en gras, les autres refs, le texte libre atténué, puis drapeaux, dates, mesures, heures, la mesure principale en dernier en gras ; cachées par défaut : les colonnes que la table de l'écran n'a pas (dérivées par la view) et les colonnes gardées (validation, facture). Un menu Colonnes, montré seulement quand la forme cache des colonnes, rend le choix à l'utilisateur ; il est gardé dans l'état de l'écran et la saved view. `graphite`, `aluminium`, `ceramic` : `declared` ; `linen` : `reading`
 - Les maquettes (`docs/looks/`) sont la cible de chaque look, écran par écran : tout ce qu'elles montrent est construit, comme forme, token ou feature de l'app pour tout look. Seuls les champs que l'app n'a pas restent dehors ; ses vraies données l'emportent
 - La case de sélection du grid reste une case dans tout look ; `boolean` ne concerne que les champs
 - Palette (Ctrl+K / Cmd+K, dans tout look) : écrans permis et commands de l'écran courant, depuis le registry ; au clavier et à la souris. `search` dit seulement ce qui l'ouvre à l'écran : rien, un champ, une icône
 
 ### Shell
 
-Les parties sont les mêmes dans tout look ; leur forme vient du look. Dimensions données pour `dense`.
+Les parties sont les mêmes dans tout look ; leur forme vient du look. Dimensions données pour `graphite`.
 
 - Navigation : groupes Temps, Facturation, Analyse, Données de base, Système ; écrans filtrés par capability. En `sidebar` : à gauche, 240 px, repliable à 48
 - Barre du haut (40 px) : titre, commands de l'écran, recherche, à droite le menu utilisateur (langue, thème, look, déconnexion)

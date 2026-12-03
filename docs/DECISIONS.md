@@ -280,18 +280,18 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 ### D44. Look = valeurs + forme, un objet typé par look
 
 - Constat : les couleurs passaient déjà par des tokens, mais ~120 valeurs visuelles étaient écrites dans les composants, et la hauteur de row du grid existait deux fois (token CSS et constante du code)
-- Décision : un look est un objet typé, un fichier : les valeurs des tokens (clair, sombre), une forme nommée par partie, un jeu d'icônes. Un composant lit des tokens et des formes, jamais le nom du look. Quatre looks : `dense`, `mac`, `material`, `craft`
+- Décision : un look est un objet typé, un fichier : les valeurs des tokens (clair, sombre), une forme nommée par partie, un jeu d'icônes. Un composant lit des tokens et des formes, jamais le nom du look. Quatre looks : `graphite`, `aluminium`, `ceramic`, `linen`
 - Pourquoi la forme : ce qui distingue un style est l'anatomie de ses parties (rail ou sidebar, label flottant, snackbar, pagination), pas ses couleurs. Un look fait de valeurs seules donne la même app recolorée
 - Pourquoi un objet typé plutôt que des blocs CSS par attribut : le compilateur exige de chaque look tous les tokens et une forme permise par partie ; les formes et les tailles lues par du code n'ont pas à être relues depuis le CSS
-- 1er ordre : toute valeur visuelle d'un composant est un token ; chaque partie dont l'anatomie diffère a ses formes, écrites une fois dans son composant ; `dense`, validé, garde ses valeurs et son rendu
+- 1er ordre : toute valeur visuelle d'un composant est un token ; chaque partie dont l'anatomie diffère a ses formes, écrites une fois dans son composant ; `graphite`, validé, garde ses valeurs et son rendu
 - 2e ordre : un écran généré depuis le registry existe dans tous les looks sans rien écrire ; un écran fait main ne compose que les composants du design system, donc suit aussi. Un look de plus, ou la charte d'un client = un fichier
 - 2e ordre : ce qu'un look demandait et qui vaut pour tous devient une feature de l'app : palette Ctrl+K, action principale d'un écran, pagination comme forme de liste
-- Chaque look garde sa densité (24 à 52 px par row) : comprimer un look pour montrer plus de rows lui retire son caractère ; qui veut du dense choisit `dense`
-- Polices et icônes : un look embarque les siennes quand leur licence le permet (Inter, Roboto ; Fluent, Tabler, Material Symbols, Lucide). La police et les icônes système d'une plateforme ne s'embarquent pas : `mac` demande la police du poste, exact sur un Mac, proche ailleurs
+- Chaque look garde sa densité (24 à 52 px par row) : comprimer un look pour montrer plus de rows lui retire son caractère ; qui veut du dense choisit `graphite`
+- Polices et icônes : un look embarque les siennes quand leur licence le permet (Inter, Roboto ; Fluent, Tabler, Material Symbols, Lucide). La police et les icônes système d'une plateforme ne s'embarquent pas : `aluminium` demande la police du poste, exact sur un Mac, proche ailleurs
 - Écarté : un look de verre translucide (un navigateur donne un flou, pas une réfraction ; un grid de données blanc ne donne rien à voir à travers) ; un composant qui se ramifie sur le nom du look ; du code par look dans un écran
 - Trouvé en construisant, non corrigé : après un clic sur une row, le focus est sur l'élément de la row ; quand elle sort de la fenêtre virtuelle il tombe sur `body` et le clavier ne pilote plus le grid. Le smoke test lit le mois courant, vide dès que le mois change après le seed
 
-### D45. Formes de `craft` précisées en construisant
+### D45. Formes de `linen` précisées en construisant
 
 - Constat : la branche `wip/craft` a dû choisir là où la SPEC ne disait rien : raccourci de la création et des commands flottantes, message sans région à l'écran, portée de `searchable`, forme répartie sur plusieurs composants, détails des maquettes hors de la table des formes
 - Décision : `N` hors d'un champ pour créer ; pour une command flottante, la première lettre libre de son label dans l'ordre du registry ; un message va à sa région si elle est à l'écran, sinon au toaster, pour toute forme de `feedback` ; `searchable` couvre Menu et Select ; une forme dessinée à plusieurs endroits est écrite une fois par endroit ; la table des formes est fermée, le reste des maquettes n'est pas construit (SPEC §20 Looks)
@@ -299,35 +299,35 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - 1er ordre : aucun champ ajouté au registry, aucun cas particulier par écran
 - 2e ordre : la lettre d'une command change avec la langue ; elle se lit toujours sur le bouton
 - Écarté : un raccourci déclaré par command dans le registry (une donnée de plus pour un seul look) ; les chiffres 1–9 (ne se lisent pas dans le label)
-- Construit : `craft` sur `main` (75152b8..4e3c9fd), `dense` identique au pixel. Précisé en construisant : `N` exclu des lettres du floating quand l'écran a une création ; un dialog est une région, refusé il reste ouvert ; total en 15 px (20 px de la maquette ne tient pas dans une colonne de durée) ; texte atténué `#6b6b6b` pour tenir 4.5:1 sur un badge
+- Construit : `linen` sur `main` (75152b8..4e3c9fd), `graphite` identique au pixel. Précisé en construisant : `N` exclu des lettres du floating quand l'écran a une création ; un dialog est une région, refusé il reste ouvert ; total en 15 px (20 px de la maquette ne tient pas dans une colonne de durée) ; texte atténué `#6b6b6b` pour tenir 4.5:1 sur un badge
 - Trouvé, non corrigé : popover plafonné à 360 px, « Se déconnecter » demande un défilement dans le menu utilisateur `searchable` ; saisie : barre de semaine décalée de 12 px par rapport au titre ; drawer : onglets décalés d'environ 20 px par rapport au titre
 
-### D46. `mac` : inspecteur, sélection pleine, feuille d'alerte
+### D46. `aluminium` : inspecteur, sélection pleine, feuille d'alerte
 
-- Constat : la SPEC décrivait `drawer` « par-dessus le contenu » alors que le détail est déjà une colonne à côté de la liste dans `dense` et `craft` ; `inspector` n'en différait donc pas par la place
+- Constat : la SPEC décrivait `drawer` « par-dessus le contenu » alors que le détail est déjà une colonne à côté de la liste dans `graphite` et `linen` ; `inspector` n'en différait donc pas par la place
 - Décision : `inspector` se distingue par sa vie : une colonne de la fenêtre, basculée par un bouton, toujours présente, qui suit la sélection ; `drawer` s'ouvre par une row et se ferme. En `feedback: alert`, seuls les refus sont une feuille modale ; une confirmation ne bloque pas une fenêtre et va au toaster. `fill` peint avec `accent-fill` : `selection` reste une teinte, que la saisie utilise
 - Pourquoi : ce sont les conventions d'une app de bureau ; une feuille modale pour un succès interromprait le travail
 - Écarté : accent `#0a84ff` de la maquette en sombre (blanc dessus à 3.65:1)
-- Construit : `mac` sur `main` (bee7ae7..26c61a1), `dense` identique au pixel, `craft` changé seulement par les trois défauts corrigés (menu à la hauteur de la fenêtre, barre de semaine de la saisie et onglets du drawer alignés sur leur titre, par tokens)
-- Trouvé, non corrigé : `mac` sombre, fond du dashboard plus clair que ses cartes ; titre du détail « #id » avant le chargement de son label ; `craft` : flèche de la barre de semaine 9 px à droite du titre
+- Construit : `aluminium` sur `main` (bee7ae7..26c61a1), `graphite` identique au pixel, `linen` changé seulement par les trois défauts corrigés (menu à la hauteur de la fenêtre, barre de semaine de la saisie et onglets du drawer alignés sur leur titre, par tokens)
+- Trouvé, non corrigé : `aluminium` sombre, fond du dashboard plus clair que ses cartes ; titre du détail « #id » avant le chargement de son label ; `linen` : flèche de la barre de semaine 9 px à droite du titre
 
-### D47. `material` : rail, barre contextuelle, pages, snackbar
+### D47. `ceramic` : rail, barre contextuelle, pages, snackbar
 
 - Constat : la SPEC plaçait la barre contextuelle sur l'en-tête de la liste et ne disait pas comment le rail, la page et le clavier vivent ensemble
 - Décision : la barre contextuelle remplace titre et commands de l'en-tête de l'écran, recherche et menu utilisateur restent (sinon le menu disparaît à chaque sélection) ; une destination du rail est un groupe, ses écrans sont des onglets au-dessus de l'écran ; la page suit la row active, le live garde la page ; `N` appartient à l'action principale, pas à sa forme ; en `snackbar` tout message va au toaster
 - 2e ordre : le focus du clavier perdu après un clic (D44) est corrigé à sa cause pour tout look : un élément d'une row qui prend le focus le rend au grid, sans changer le rendu
 - Écarté : le pied de pagination à la place de la barre d'état (une liste enfant du détail a aussi des pages)
-- Construit : `material` sur `main` (99d457a..237aef5), `dense` identique au pixel, `craft` et `mac` changés seulement par les défauts corrigés (cartes du dashboard `mac` sombre au-dessus du fond, flèche de la barre de semaine `craft`, titre du détail jamais « #id »)
-- Trouvé, non corrigé : `dense` : la case d'une row est 6 px à gauche de celle de l'en-tête (laissé, `dense` ne change pas) ; champ de recherche `material` de 320 px (720 dans la maquette) ; saisie : cellule « Fin » décalée de 1 px
+- Construit : `ceramic` sur `main` (99d457a..237aef5), `graphite` identique au pixel, `linen` et `aluminium` changés seulement par les défauts corrigés (cartes du dashboard `aluminium` sombre au-dessus du fond, flèche de la barre de semaine `linen`, titre du détail jamais « #id »)
+- Trouvé, non corrigé : `graphite` : la case d'une row est 6 px à gauche de celle de l'en-tête (laissé, `graphite` ne change pas) ; champ de recherche `ceramic` de 320 px (720 dans la maquette) ; saisie : cellule « Fin » décalée de 1 px
 
 ### D48. Revue des looks dans l'app
 
-- Constat : revue de `mac`, `material`, `craft` contre les maquettes et la table des formes : aucune forme fausse ; valeurs fausses : icône du dialog de suppression `mac`, titre, barre contextuelle, boutons de dialog et rail `material`, marque de tête et bouton de création `craft`
+- Constat : revue de `aluminium`, `ceramic`, `linen` contre les maquettes et la table des formes : aucune forme fausse ; valeurs fausses : icône du dialog de suppression `aluminium`, titre, barre contextuelle, boutons de dialog et rail `ceramic`, marque de tête et bouton de création `linen`
 - Décision : corrigées par des valeurs de tokens (`fs-title`, `h-contextual`, `bw-dialog-action`, `fw-nav-current`, `w-lead`, `fs-lead`, `h-primary`, `r-primary`, `w-ring`), un dialog destructif dit par la command ; segments à la largeur de leur label ; épaisseur du donut lue par le code depuis le look
-- Construit : `b293cf6..beee00c`, `dense` identique au pixel
-- Trouvé : le dashboard posait trois tuiles nombre dans une grille de quatre colonnes, une case restait vide dans tout look. Décidé par le PM sur un avant / après : les tuiles nombre qui se suivent se partagent la rangée ; `dense` change là, et seulement là
-- Trouvé : « remplies : · Contient… » dans la snackbar. Le « : » du label `ui.rejected` est juste en `dense`, où les conditions suivent en liste ; c'est la snackbar qui les joint sur une ligne, elle les joint sans le « : »
-- Trouvé, non corrigé : `craft`, la ligne Total est à 10 px du bord de la liste
+- Construit : `b293cf6..beee00c`, `graphite` identique au pixel
+- Trouvé : le dashboard posait trois tuiles nombre dans une grille de quatre colonnes, une case restait vide dans tout look. Décidé par le PM sur un avant / après : les tuiles nombre qui se suivent se partagent la rangée ; `graphite` change là, et seulement là
+- Trouvé : « remplies : · Contient… » dans la snackbar. Le « : » du label `ui.rejected` est juste en `graphite`, où les conditions suivent en liste ; c'est la snackbar qui les joint sur une ligne, elle les joint sans le « : »
+- Trouvé, non corrigé : `linen`, la ligne Total est à 10 px du bord de la liste
 
 ### D49. Les maquettes sont la cible entière
 
@@ -337,24 +337,29 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 
 ### D50. Ordre de lecture des colonnes, formes des graphiques
 
-- Constat : la maquette de `craft` montre une autre liste de colonnes, dans un autre ordre, et des graphiques dessinés autrement ; une déclaration par écran changerait `dense`, et la SPEC interdisait toute forme aux graphiques
+- Constat : la maquette de `linen` montre une autre liste de colonnes, dans un autre ordre, et des graphiques dessinés autrement ; une déclaration par écran changerait `graphite`, et la SPEC interdisait toute forme aux graphiques
 - Décision : partie `columns` (`declared`, `reading`), l'ordre de lecture étant déduit du registry, sans rien déclarer par écran ; les graphiques ont des formes (légende en ligne ou en liste, cible en barre ou en ligne en escalier, ordre des couleurs en tokens)
-- 1er ordre : `dense` garde ses colonnes et ses graphiques ; `craft` suit sa maquette
+- 1er ordre : `graphite` garde ses colonnes et ses graphiques ; `linen` suit sa maquette
 - Écarté : une liste de colonnes par écran et par look (une donnée par cas)
 - Construit : `4d1db98`. Le label d'une activity est sa description, du texte libre : le registry gagne `Table.subject` (ce dont parle une row, par défaut le label ; `activity` : la task) et `Tile.Target`. Cacher aussi les colonnes dérivées est ce qui fait tenir la liste. En `properties`, une heure suivie d'une durée est une seule propriété « Horaire » ; dupliquer depuis le détail est générique (formulaire de création prérempli)
-- Trouvé, non corrigé : `gen/openapi.json` régénéré depuis la stack perd ~120 descriptions de colonnes, les deux champs sont ajoutés à la main ; `craft`, dashboard : barres 3/4 et donut 1/4, semaine courante en encre, graduations, légende à côté du titre, progress en encre, pas construits ; drawer ouvert, la liste défile en largeur
+- Trouvé, non corrigé : `gen/openapi.json` régénéré depuis la stack perd ~120 descriptions de colonnes, les deux champs sont ajoutés à la main ; `linen`, dashboard : barres 3/4 et donut 1/4, semaine courante en encre, graduations, légende à côté du titre, progress en encre, pas construits ; drawer ouvert, la liste défile en largeur
 
-### D51. `mac` et `craft` reproduisent leurs maquettes
+### D51. `aluminium` et `linen` reproduisent leurs maquettes
 
-- Construit : `de83c48..1304d7e`, formes et parties listées en SPEC §20 Looks ; `dense` identique au pixel. Une maquette dit 4 presets de période, une autre 3 : une seule liste de six partout
+- Construit : `de83c48..1304d7e`, formes et parties listées en SPEC §20 Looks ; `graphite` identique au pixel. Une maquette dit 4 presets de période, une autre 3 : une seule liste de six partout
 - Gardé tel que l'app l'a : largeurs de colonnes par type, deux boutons précédent / suivant dans la saisie, heatmap sur sa propre rangée (le registry lui donne la rangée entière)
-- Trouvé, non corrigé : labels de groupe de la nav `mac` à ~2.9:1 (valeur de la maquette) ; graduations `craft` 0/20/40/60 au lieu de 0/25/50 ; une légende sur la ligne du titre peut chevaucher un titre long dans une tuile étroite ; en `mac` le texte libre est atténué aussi dans la saisie
+- Trouvé, non corrigé : labels de groupe de la nav `aluminium` à ~2.9:1 (valeur de la maquette) ; graduations `linen` 0/20/40/60 au lieu de 0/25/50 ; une légende sur la ligne du titre peut chevaucher un titre long dans une tuile étroite ; en `aluminium` le texte libre est atténué aussi dans la saisie
 
-### D52. `material` reproduit ses maquettes
+### D52. `ceramic` reproduit ses maquettes
 
-- Construit : `07f7607..e181d01`, formes en SPEC §20 Looks ; registry : l'icône d'un groupe (`GroupIcon`) ; `dense` identique au pixel. Les deux maquettes disent la période autrement (trois chips au dashboard, une chip de dates à la liste) : une chip de dates partout
+- Construit : `07f7607..e181d01`, formes en SPEC §20 Looks ; registry : l'icône d'un groupe (`GroupIcon`) ; `graphite` identique au pixel. Les deux maquettes disent la période autrement (trois chips au dashboard, une chip de dates à la liste) : une chip de dates partout
 - Gardé tel que l'app l'a : pas d'aide, pas d'export, pas de vue de refus derrière « Détails », largeurs de colonnes par type, champs de 56 px
 - Trouvé, non corrigé : la rangée de chips passe sur deux lignes feuille ouverte ; icône courante du rail pas remplie ; écart et piste du donut ; cellule « Fin » décalée de 1 px ; `gen/openapi.json` complété à la main (D50)
+
+### D53. Noms des looks
+
+- Décision (PM) : `graphite` (ex-dense), `aluminium` (ex-mac), `ceramic` (ex-material), `linen` (ex-craft) ; le label est le même nom propre en fr, de, en. Construit : `8da2354`, rendu inchangé
+- 2e ordre : un poste qui avait gardé un ancien nom reçoit le look par défaut. Les maquettes (`docs/looks/`) gardent leurs préfixes de fichier
 
 ### D39. Registres du kernel
 
