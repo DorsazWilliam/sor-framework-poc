@@ -62,7 +62,7 @@
   const columns = $derived(sections ? given.filter((c) => !source.q.group.includes(c.name)) : given);
   // A column's width (SPEC §20 Looks): the user's, else its type's, widened to hold its header label on the lines the
   // look gives it; the fill columns share the list's free width, each up to what its widest value on the list shown
-  // needs. What is left stays after the last column: no band opens between two columns.
+  // needs; what is left goes to the row's subject column (else the first fill column).
   let viewWidth = $state(0);
   let headNeed = $state.raw<Record<string, number>>({});
   let valueNeed = $state.raw<Record<string, number>>({});
@@ -70,10 +70,17 @@
     widths[c.name] ?? Math.max(defaultWidth(c), headNeed[c.name] ?? 0, fill?.includes(c.name) || !look.size.headLines ? 0 : (valueNeed[c.name] ?? 0));
   const extra = $derived.by(() => {
     const free = viewWidth - columns.reduce((s, c) => s + base(c), look.size.check);
-    const want = new Map(columns.filter((c) => fill?.includes(c.name) && widths[c.name] == null).map((c) => [c.name, Math.max(0, (valueNeed[c.name] ?? 0) - base(c))]));
+    const grow = columns.filter((c) => fill?.includes(c.name) && widths[c.name] == null);
+    if (free <= 0 || !grow.length) return new Map<string, number>();
+    const want = new Map(grow.map((c) => [c.name, Math.max(0, (valueNeed[c.name] ?? 0) - base(c))]));
     const sum = [...want.values()].reduce((a, b) => a + b, 0);
-    if (free <= 0 || sum === 0) return new Map<string, number>();
-    return new Map([...want].map(([k, v]) => [k, Math.floor(v * Math.min(1, free / sum))]));
+    const out = new Map([...want].map(([k, v]) => [k, sum ? Math.floor(v * Math.min(1, free / sum)) : 0]));
+    // What is left goes to the row's subject, else to the first fill column: no empty band, numbers and dates at
+    // their own width at the end.
+    const rest = free - [...out.values()].reduce((a, b) => a + b, 0);
+    const to = (grow.find((c) => c.name === subject) ?? grow[0]).name;
+    out.set(to, out.get(to)! + rest);
+    return out;
   });
   const w = (c: Col) => base(c) + (extra.get(c.name) ?? 0);
   const total = $derived(columns.reduce((s, c) => s + w(c), look.size.check));
