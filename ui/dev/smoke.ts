@@ -14,20 +14,27 @@ async function login(user: string, viewport = { width: 1440, height: 900 }) {
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(`${user}: ${e.message}`));
   page.on("console", (m) => m.type() === "error" && !/\b(401|403|409|422)\b/.test(m.text()) && errors.push(`${user}: ${m.text()}`));
-  // The IdP returns to the stack's public URL, which may not be the URL under test: its callback is replayed here.
+  await page.goto(`${base}/`);
+  await signIn(page, user);
+  return { ctx, page };
+}
+
+// The IdP's login form, filled. The IdP returns to the stack's public URL, which may not be the URL under test: its
+// callback is then replayed here.
+async function signIn(page: Page, user: string) {
   const origin = new URL(base).origin;
   let callback = "";
-  page.on("request", (r) => {
+  const seen = (r: { url(): string }) => {
     const u = new URL(r.url());
     if (u.pathname === "/auth/callback" && u.origin !== origin) callback = `${origin}${u.pathname}${u.search}`;
-  });
-  await page.goto(`${base}/`);
+  };
+  page.on("request", seen);
   await page.fill('input[name="username"]', user);
   await page.click('input[type="submit"]');
   await until(page, async () => !!callback || new URL(page.url()).origin === origin, "back from the IdP");
+  page.off("request", seen);
   if (callback) await page.goto(callback);
   await page.waitForURL((u) => u.pathname === "/" && u.origin === origin);
-  return { ctx, page };
 }
 
 // A failed step is reported (with a screenshot in SMOKE_FAIL, if set) and the next one runs.
@@ -378,8 +385,7 @@ await step("cache: a return without requests, a change from another session, a r
   check(!(await p.evaluate(() => Object.keys(sessionStorage).length)), "sessionStorage empty after logout");
   await p.unroute("**/auth/login");
   await p.goto(`${base}/auth/login`);
-  await p.fill('input[name="username"]', "user");
-  await p.click('input[type="submit"]');
+  await signIn(p, "user");
   const name = await p.getByTestId("user-menu").innerText();
   const me = await (await ctx.request.get(`${base}/api/me`)).json();
   const keys = await p.evaluate(() => Object.keys(sessionStorage));
