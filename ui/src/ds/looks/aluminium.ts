@@ -1,11 +1,11 @@
-// mac: the conventions of a macOS desktop app, brought to the web (SPEC §20 Looks): the machine's system font, Tabler
-// icons at stroke 1.5, 24 px rows on a zebra, the selection a full accent fill, a segmented control for tabs, an
+// aluminium: the conventions of a macOS desktop app, brought to the web (SPEC §20 Looks): the machine's system font,
+// Tabler icons at stroke 1.5, 24 px rows on a zebra, the selection a full accent fill, a segmented control for tabs, an
 // inspector beside the list, alerts with an icon and centred text, a refusal as a sheet. No window buttons, no
 // translucency.
 import type { LookDef } from "../lookdef";
 import { tabler } from "../icons/tabler";
 
-export const mac: LookDef = {
+export const aluminium: LookDef = {
   tokens: {
     // The system font: San Francisco on a Mac, the machine's UI font elsewhere.
     font: '-apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',

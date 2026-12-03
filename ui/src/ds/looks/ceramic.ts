@@ -1,11 +1,11 @@
-// material: Material Design 3 (SPEC §20 Looks). Roboto, Material Symbols outlined; the tonal scheme generated from the
+// ceramic: Material Design 3 (SPEC §20 Looks). Roboto, Material Symbols outlined; the tonal scheme generated from the
 // seed colour #3567a8 (docs/looks/src/m3b.json, material-color-utilities, tonal spot); sizes, durations, easing and
 // state-layer opacities from the tokens of @material/web (md.sys.motion, md.sys.state, md.sys.shape, md.comp.*):
 // 52 px rows under a 56 px header, 40 px buttons, 56 px outlined fields, a rail of 80 px, ripple on press.
 import type { LookDef } from "../lookdef";
 import { material as icons } from "../icons/material";
 
-export const material: LookDef = {
+export const ceramic: LookDef = {
   tokens: {
     font: '"Roboto Variable", Roboto, system-ui, -apple-system, "Segoe UI", Arial, sans-serif',
     "font-features": "normal",

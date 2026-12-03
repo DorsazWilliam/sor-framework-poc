@@ -1,15 +1,15 @@
 # Third-party assets
 
-Fonts and icon sets bundled into the UI (SPEC §20 Looks). Each is installed from npm and embedded in the build; its licence travels with its package. The look `mac` bundles no font: it asks for the machine's system font.
+Fonts and icon sets bundled into the UI (SPEC §20 Looks). Each is installed from npm and embedded in the build; its licence travels with its package. The look `aluminium` bundles no font: it asks for the machine's system font.
 
 | Asset | Used by | Package | Licence | Copyright | Source |
 |---|---|---|---|---|---|
-| Inter (variable, `woff2`) | look `craft` | `@fontsource-variable/inter` | SIL Open Font License 1.1 | 2016 The Inter Project Authors | https://github.com/rsms/inter |
-| Roboto (variable, `woff2`) | look `material` | `@fontsource-variable/roboto` | SIL Open Font License 1.1 | 2011 The Roboto Project Authors | https://github.com/googlefonts/roboto-classic |
-| Lucide icons | look `craft` | `@iconify-json/lucide` | ISC | Lucide Contributors; portions 2013–2022 Cole Bemis, as part of Feather (MIT) | https://github.com/lucide-icons/lucide |
-| Tabler Icons | look `mac` | `@iconify-json/tabler` | MIT | 2020–2024 Paweł Kuna | https://github.com/tabler/tabler-icons |
-| Material Symbols (outlined) | look `material` | `@iconify-json/material-symbols` | Apache License 2.0 | Google LLC | https://github.com/google/material-design-icons |
-| Fluent UI System Icons | look `dense` | `@iconify-json/fluent` | MIT | Microsoft Corporation | https://github.com/microsoft/fluentui-system-icons |
+| Inter (variable, `woff2`) | look `linen` | `@fontsource-variable/inter` | SIL Open Font License 1.1 | 2016 The Inter Project Authors | https://github.com/rsms/inter |
+| Roboto (variable, `woff2`) | look `ceramic` | `@fontsource-variable/roboto` | SIL Open Font License 1.1 | 2011 The Roboto Project Authors | https://github.com/googlefonts/roboto-classic |
+| Lucide icons | look `linen` | `@iconify-json/lucide` | ISC | Lucide Contributors; portions 2013–2022 Cole Bemis, as part of Feather (MIT) | https://github.com/lucide-icons/lucide |
+| Tabler Icons | look `aluminium` | `@iconify-json/tabler` | MIT | 2020–2024 Paweł Kuna | https://github.com/tabler/tabler-icons |
+| Material Symbols (outlined) | look `ceramic` | `@iconify-json/material-symbols` | Apache License 2.0 | Google LLC | https://github.com/google/material-design-icons |
+| Fluent UI System Icons | look `graphite` | `@iconify-json/fluent` | MIT | Microsoft Corporation | https://github.com/microsoft/fluentui-system-icons |
 
 - The SIL Open Font License lets the font be bundled and redistributed with software; the font itself is not sold on its own and keeps its name and licence. Full text: https://openfontlicense.org/open-font-license-official-text/
 - ISC and MIT let the icons be used, copied, modified and distributed, with the copyright and licence notice kept. Full texts: https://github.com/lucide-icons/lucide/blob/main/LICENSE, https://github.com/tabler/tabler-icons/blob/main/LICENSE, https://github.com/microsoft/fluentui-system-icons/blob/main/LICENSE

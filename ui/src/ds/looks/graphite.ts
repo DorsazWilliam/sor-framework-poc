@@ -1,8 +1,8 @@
-// dense: serious, dense, flat; close to Fluent (SPEC §20 Design system).
+// graphite: serious, dense, flat; close to Fluent (SPEC §20 Design system).
 import type { LookDef } from "../lookdef";
 import { fluent } from "../icons/fluent";
 
-export const dense: LookDef = {
+export const graphite: LookDef = {
   tokens: {
     font: '"Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans", Arial, sans-serif',
     "font-features": "normal",

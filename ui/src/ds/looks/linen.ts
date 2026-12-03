@@ -1,10 +1,10 @@
-// craft: sober, airy, typographic; neutral greys and one accent; Inter, Lucide; hairlines instead of cards and shadows;
+// linen: sober, airy, typographic; neutral greys and one accent; Inter, Lucide; hairlines instead of cards and shadows;
 // short ease-out motion without bounce (SPEC §20 Looks). The filled control is ink; the accent marks selection, focus
 // and refusal.
 import type { LookDef } from "../lookdef";
 import { lucide } from "../icons/lucide";
 
-export const craft: LookDef = {
+export const linen: LookDef = {
   tokens: {
     font: '"Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif',
     "font-features": '"cv11", "ss01"',
