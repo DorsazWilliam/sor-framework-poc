@@ -6,7 +6,7 @@
   import CalPane from "./CalPane.svelte";
   import CalWeek from "./CalWeek.svelte";
   import Primary, { type PrimaryAction } from "../Primary.svelte";
-  import type { CalBlock, CalDay, CalLabels, CalPerson, CalSummary } from "./calendar";
+  import type { CalBlock, CalDay, CalHue, CalLabels, CalPerson, CalSummary } from "./calendar";
 
   // The design system's calendar (SPEC §20 Calendrier): its pane or margin, the week or the month, the legend where the
   // look puts it (`calLegend`: the screen hands it to the status bar, or it sits in a corner or in the margin). The
@@ -56,7 +56,7 @@
     others: { id: number; name: string }[];
     summary: CalSummary;
     labels: CalLabels;
-    hues: { label: string; hue: string }[];
+    hues: CalHue[];
     selected?: string | null;
     cursor?: Cursor | null;
     nav: { prev: string; next: string };

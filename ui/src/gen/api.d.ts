@@ -2434,7 +2434,7 @@ export interface paths {
         put?: never;
         /**
          * project.lookup
-         * @description Projects for choices, labelled "client / project", with whether activities can be entered.
+         * @description Projects for choices, labelled "client / project", with their own name and whether activities can be entered.
          */
         post: operations["view_project.lookup"];
         delete?: never;
@@ -10623,20 +10623,20 @@ export interface operations {
                 "application/json": {
                     agg?: {
                         /** @enum {string} */
-                        col?: "id" | "label" | "account_id" | "entry_open";
+                        col?: "id" | "label" | "name" | "account_id" | "entry_open";
                         /** @enum {string} */
                         fn: "sum" | "count" | "min" | "max" | "avg";
                     }[];
                     filter?: ({
                         /** @enum {string} */
-                        col: "id" | "label" | "account_id" | "entry_open";
+                        col: "id" | "label" | "name" | "account_id" | "entry_open";
                         /** @enum {string} */
                         op: "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "in" | "contains" | "null" | "notnull";
                         value?: unknown;
                     } | {
                         action: string;
                     })[];
-                    group?: ("id" | "label" | "account_id" | "entry_open")[];
+                    group?: ("id" | "label" | "name" | "account_id" | "entry_open")[];
                     limit?: number;
                     offset?: number;
                     params?: Record<string, never>;
@@ -10663,6 +10663,7 @@ export interface operations {
                         /** Format: int64 */
                         id: number;
                         label: string | null;
+                        name: string;
                     }[];
                 };
             };

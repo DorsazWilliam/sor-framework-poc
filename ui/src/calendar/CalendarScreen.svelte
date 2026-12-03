@@ -25,7 +25,7 @@
   import { colLabel, command, screenLabel, session, table, view } from "../app/session.svelte";
   import { fmtDate, fmtDuration, fmtTime, isoDate } from "../ds/format";
   import { i18n, t, tn } from "../labels/i18n.svelte";
-  import { Act, Cal, allowedTasks, billing, folderItems, folderProject, forgetAllowed, taskLabel } from "./store.svelte";
+  import { Act, Cal, allowedTasks, billing, folderItems, folderProject, forgetAllowed, projectName, taskLabel } from "./store.svelte";
 
   // Hand-made entry screen (SPEC §20 Calendrier): the design system's calendar, fed with the timesheet of the person
   // entries are made for and of the people shown over them; every gesture and key is a command on activity.
@@ -90,6 +90,12 @@
     r?.is_validated === true ? "validated" : r?.to_validate && r?.not_validated !== false ? "open" : "settled";
   const readOnly = (r: Row | null) => (r && update ? evaluate(update, [r]) : { enabled: !!create, reasons: [] as string[] });
 
+  // An activity of an absence task (its kind is not a service) that takes the whole time due on its day.
+  const fullDay = (r: Row | null, date: string, user: number, dur: number) => {
+    const due = (store.dayRow(date, user)?.due_min as number) ?? 0;
+    return !!r && r.kind != null && r.kind !== "service" && due > 0 && dur >= due;
+  };
+
   function actBlock(a: Act): CalBlock {
     const r = a.row;
     const edit = readOnly(r);
@@ -110,6 +116,7 @@
       editable: edit.enabled,
       movable: edit.enabled && store.open(a.draft.date),
       why: edit.enabled ? "" : edit.reasons.join(", "),
+      allDay: fullDay(r, a.draft.date, store.chosen, a.draft.duration_min ?? 0),
     };
   }
   const rowBlock = (r: Row): CalBlock => ({
@@ -128,6 +135,7 @@
     editable: false,
     movable: false,
     why: name(r.user_id as number),
+    allDay: fullDay(r, r.date as string, r.user_id as number, r.duration_min as number),
   });
   const blocks = $derived([...store.acts.filter((a) => store.dates.includes(a.draft.date)).map(actBlock), ...store.others.map(rowBlock)]);
   const actOf = (key: string) => store.acts.find((a) => `a${a.uid}` === key);
@@ -171,13 +179,13 @@
       openDays: new Intl.ListFormat(`${i18n.lang}-CH`, { type: "conjunction" }).format(openDays.slice(0, 4)),
       projects: [...byProject]
         .sort((a, b) => b[1] - a[1])
-        .map(([p, min]) => ({ label: p < 0 ? "" : (lookup("project", p) ?? ""), hue: projectHue(p < 0 ? undefined : p), min })),
+        .map(([p, min]) => ({ label: p < 0 ? "" : (projectName(p) ?? ""), title: p < 0 ? "" : (lookup("project", p) ?? ""), hue: projectHue(p < 0 ? undefined : p), min })),
     };
   });
   const hues = $derived(
     multi
       ? people.filter((p) => p.shown).map((p) => ({ label: p.name, hue: `var(--cal-person-${p.hue})` }))
-      : summary.projects.slice(0, 6).map((p) => ({ label: p.label, hue: `var(--cal-hue-${p.hue})` })),
+      : summary.projects.slice(0, 6).map((p) => ({ label: p.label, title: p.title, hue: `var(--cal-hue-${p.hue})` })),
   );
 
   const labels: CalLabels = {
@@ -196,6 +204,7 @@
     get locked() { return t("ui.cal.locked"); },
     get noon() { return t("ui.cal.noon"); },
     more: (n) => t("ui.cal.more", { n }),
+    days: (n) => tn("ui.cal.days", n),
     get validateWeek() { return t("ui.cal.validate_week"); },
   };
 

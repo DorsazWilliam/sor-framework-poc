@@ -3,13 +3,14 @@
   import { fmtDuration, fmtTime } from "../format";
   import { look } from "../look.svelte";
   import { i18n } from "../../labels/i18n.svelte";
-  import { isoWeek, weekday, type CalBlock, type CalDay, type CalLabels } from "./calendar";
+  import { isoWeek, spans, weekday, type CalBlock, type CalDay, type CalLabels } from "./calendar";
 
   // The month: a cell per day, Monday first, the weekend as wide as the look's `weekend` form allows. A day's activities
   // summed up in the look's `calMonth` form: lines with time and task on a bar of the project's hue (`lines`); a dot
   // (ring: to validate), the task, the time at the end (`dots`); dot, time and task under a centred head (`chips`); a
   // strip of segments as long as each activity, its first two tasks (`strip`). As many lines as the cell holds, then
-  // "n more". A click on a day opens its week.
+  // "n more". Full days of absence in a row are one bar across their days, over the first line. A click on a day opens
+  // its week.
   let { days, blocks, today, labels, onday }: { days: CalDay[]; blocks: CalBlock[]; today: string; labels: CalLabels; onday: (date: string) => void } =
     $props();
 
@@ -17,8 +18,11 @@
   const narrow = $derived(look.form.weekend === "narrow" || look.form.weekend === "folded");
   const weeks = $derived(Array.from({ length: days.length / 7 }, (_, w) => days.slice(w * 7, w * 7 + 7)));
   const byDay = $derived(
-    new Map(days.map((d) => [d.date, blocks.filter((b) => b.date === d.date).sort((a, b) => a.start - b.start)])),
+    new Map(days.map((d) => [d.date, blocks.filter((b) => b.date === d.date && !b.allDay).sort((a, b) => a.start - b.start)])),
   );
+  const bars = $derived(weeks.map((w) => spans(blocks, w.map((d) => d.date))));
+  const spanned = $derived(new Set(bars.flat().flatMap((s) => days.slice(days.findIndex((d) => d.date === s.from)).slice(0, s.days).map((d) => d.date))));
+  const lead = $derived(form === "strip" ? 1 : 0);
   const fmt = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(`${i18n.lang}-CH`, o).format(new Date(`${iso}T12:00`));
   const head = (iso: string) =>
     form === "lines" ? fmt(iso, { weekday: "long" }) : form === "chips" ? fmt(iso, { weekday: "short" }).toUpperCase() : fmt(iso, { weekday: "short" });
@@ -26,16 +30,20 @@
   const num = (iso: string) => (iso.endsWith("-01") && form !== "strip" ? fmt(iso, { day: "numeric", month: "short" }) : String(+iso.slice(8)));
   const sums = (d: CalDay) => (d.due || d.done ? `${fmtDuration(d.done)} / ${fmtDuration(d.due)}` : "");
 
-  // How many lines a cell holds: measured on the first cell (its head, a line).
+  // How many lines a cell holds, and where its lines start: measured on the first cell (its head, a line), again when
+  // the days or their activities change.
   let fit = $state(4);
+  let itemsTop = $state(0);
   let gridEl = $state<HTMLDivElement>();
   $effect(() => {
     if (!gridEl) return;
+    void byDay;
     const measure = () => {
       const cell = gridEl!.querySelector<HTMLElement>(".cell");
       const line = gridEl!.querySelector<HTMLElement>(".item");
       if (!cell || !line) return;
       const top = cell.querySelector<HTMLElement>(".items")?.offsetTop ?? 0;
+      itemsTop = top;
       fit = Math.max(1, Math.floor((cell.clientHeight - top) / line.offsetHeight));
     };
     const ro = new ResizeObserver(measure);
@@ -43,7 +51,11 @@
     measure();
     return () => ro.disconnect();
   });
-  const shown = (list: CalBlock[]) => (form === "strip" ? list.slice(0, 2) : list.length > fit ? list.slice(0, fit - 1) : list);
+  // A day under a bar has a line less.
+  const shown = (list: CalBlock[], date: string) => {
+    const n = fit - (spanned.has(date) ? 1 : 0);
+    return form === "strip" ? list.slice(0, 2) : list.length > n ? list.slice(0, Math.max(0, n - 1)) : list;
+  };
 </script>
 
 <div class="month" class:narrow style:--lead={form === "strip" ? "var(--w-cal-weeknum)" : ""}>
@@ -52,9 +64,9 @@
     {#each days.slice(0, 7) as d (d.date)}<span class:weekend={weekday(d.date) >= 5}>{head(d.date)}</span>{/each}
   </div>
   <div class="weeks" bind:this={gridEl} style:--weeks={weeks.length}>
-    {#each weeks as w (w[0].date)}
-      {#if form === "strip"}<span class="wn">S{isoWeek(w[0].date)}</span>{/if}
-      {#each w as d (d.date)}
+    {#each weeks as w, wi (w[0].date)}
+      {#if form === "strip"}<span class="wn" style:grid-area="{wi + 1} / 1">S{isoWeek(w[0].date)}</span>{/if}
+      {#each w as d, k (d.date)}
         {@const list = byDay.get(d.date) ?? []}
         {@const we = weekday(d.date) >= 5}
         <button
@@ -66,6 +78,8 @@
           class:locked={d.locked}
           class:holiday={!!d.holiday}
           class:short={d.due > 0 && d.done < d.due && d.date <= today}
+          class:spanned={spanned.has(d.date)}
+          style:grid-area="{wi + 1} / {lead + k + 1}"
           data-date={d.date}
           onclick={() => onday(d.date)}
         >
@@ -80,7 +94,7 @@
             <span class="strip">{#each list as b (b.key)}<i data-state={b.state} style:--hue="var(--cal-hue-{b.hue})" style:flex={b.dur}></i>{/each}</span>
           {/if}
           <span class="items">
-            {#each shown(list) as b (b.key)}
+            {#each shown(list, d.date) as b (b.key)}
               <span class="item" data-state={b.state} style:--hue={b.person ? `var(--cal-person-${b.person.hue})` : `var(--cal-hue-${b.hue})`}>
                 {#if form === "strip"}
                   <span class="task">{b.title}</span>
@@ -91,10 +105,24 @@
                 {/if}
               </span>
             {/each}
-            {#if list.length > shown(list).length}<span class="more">{labels.more(list.length - shown(list).length)}</span>{/if}
+            {#if list.length > shown(list, d.date).length}<span class="more">{labels.more(list.length - shown(list, d.date).length)}</span>{/if}
           </span>
           {#if form === "strip" && d.locked}<span class="foot"><Icon name="day-locked" />{labels.locked}</span>{/if}
           {#if form === "strip" && d.open}<i class="open-dot"></i>{/if}
+        </button>
+      {/each}
+      {#each bars[wi] as s (s.key)}
+        <button
+          type="button"
+          class="span"
+          data-state={s.state}
+          style:grid-area="{wi + 1} / {lead + weekday(s.from) + 1} / {wi + 2} / span {s.days}"
+          style:margin-top="{itemsTop}px"
+          style:--hue={s.person ? `var(--cal-person-${s.person.hue})` : `var(--cal-hue-${s.hue})`}
+          title={[s.title, s.sub, labels.days(s.days)].filter(Boolean).join("\n")}
+          onclick={() => onday(s.from)}
+        >
+          <i class="bar"></i><span class="label">{s.title}{#if s.days > 1}<span class="count">{` · ${labels.days(s.days)}`}</span>{/if}</span>
         </button>
       {/each}
     {/each}
@@ -244,6 +272,69 @@
   }
   .holiday-band :global(svg) {
     display: var(--cal-band-icon);
+  }
+  /* A bar of full days of absence: over the first line of its days, the label on the hue's tint (in `strip` a thin bar
+     with the label under it, as the strip of the day's activities). */
+  .span {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    align-self: start;
+    min-width: 0;
+    height: var(--h-cal-item);
+    margin: 0 var(--s-2);
+    padding: var(--pad-cal-item);
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--r-cal-item);
+    background: color-mix(in srgb, var(--hue) var(--cal-tint), var(--cal-tint-base));
+    color: color-mix(in srgb, var(--hue) var(--cal-ink), var(--cal-ink-base));
+    font: inherit;
+    font-size: var(--fs-cal-item);
+    font-weight: var(--fw-cal-band);
+    white-space: nowrap;
+    text-align: left;
+    cursor: pointer;
+  }
+  .span[data-state="open"] {
+    background: transparent;
+    box-shadow: inset 0 0 0 var(--bw) var(--hue);
+  }
+  .span .bar {
+    display: none;
+  }
+  .span .label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .span .count {
+    font-weight: normal;
+  }
+  .spanned .items {
+    padding-top: calc(var(--h-cal-item) + var(--cal-item-gap));
+  }
+  :global([data-form-calmonth="strip"]) .span {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--s-2);
+    height: auto;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
+    font-weight: normal;
+  }
+  :global([data-form-calmonth="strip"]) .span .bar {
+    display: block;
+    height: var(--h-cal-strip);
+    border-radius: var(--r-cal-dot);
+    background: var(--hue);
+  }
+  :global([data-form-calmonth="strip"]) .span[data-state="open"] .bar {
+    background: transparent;
+    box-shadow: inset 0 0 0 var(--bw) var(--hue);
   }
   .items {
     display: flex;

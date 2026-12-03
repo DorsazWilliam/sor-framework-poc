@@ -22,6 +22,8 @@
   "ui.cal.create": "Create",
   "ui.cal.day_validated": "Validated",
   "ui.cal.done_due": "Done / due",
+  "ui.cal.days.one": "{n} day",
+  "ui.cal.days.other": "{n} days",
   "ui.cal.duplicate": "Duplicate",
   "ui.cal.edit": "Edit",
   "ui.cal.end": "End",

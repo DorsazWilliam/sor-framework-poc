@@ -1,19 +1,24 @@
 <script lang="ts">
+  import type { CalHue } from "./calendar";
   // What the calendar's colours and outlines mean: validated, to validate, and the hues shown (projects, or people when
   // several are shown). Drawn in the status bar, a corner of the calendar or its margin, as the look's `calLegend` says.
-  let { validated, toValidate, hues }: { validated: string; toValidate: string; hues: { label: string; hue: string }[] } = $props();
+  // A hue's key is its short label, the full one in its tooltip. On a line, the keys that do not fit whole are left out,
+  // never cut; in a column, a long key wraps between words.
+  let { validated, toValidate, hues }: { validated: string; toValidate: string; hues: CalHue[] } = $props();
 </script>
 
 <span class="legend">
   <span class="key"><i class="sw settled"></i>{validated}</span>
   <span class="key"><i class="sw open"></i>{toValidate}</span>
-  {#each hues as h, i (i)}<span class="key"><i class="sw hue" style:--hue={h.hue}></i>{h.label}</span>{/each}
+  {#each hues as h, i (i)}<span class="key" title={h.title}><i class="sw hue" style:--hue={h.hue}></i>{h.label}</span>{/each}
 </span>
 
 <style>
   .legend {
     display: inline-flex;
     flex: 1;
+    flex-wrap: wrap;
+    height: max(1lh, var(--h-cal-swatch), var(--dot-cal-key));
     overflow: hidden;
     align-items: center;
     column-gap: var(--cal-legend-gap);

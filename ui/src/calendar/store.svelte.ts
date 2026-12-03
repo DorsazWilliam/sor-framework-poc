@@ -32,16 +32,20 @@ const same = (a: unknown, b: unknown) => (a ?? "") === (b ?? "");
 // tasks allowed in a folder are fetched once per folder. A task's billing comes from those rows and the timesheet's.
 const picks = { folders: [] as Item[], loading: null as Promise<void> | null };
 const projectOf = new SvelteMap<number, number>();
+const projectNames = new SvelteMap<number, string>();
 const allowed = new SvelteMap<number, Item[]>();
 const billings = new SvelteMap<number, unknown>();
 const asking = new Set<number>();
 
 export function loadPicks() {
-  return (picks.loading ??= all("folder").then((f) => {
+  return (picks.loading ??= Promise.all([all("folder"), all("project")]).then(([f, p]) => {
     for (const r of f) projectOf.set(r.id as number, r.project_id as number);
+    for (const r of p) projectNames.set(r.id as number, String(r.name));
     picks.folders = f.filter((r) => r.entry_open !== false).map((r) => ({ value: String(r.id), label: String(r.label) }));
   }));
 }
+// A project's own name (its lookup label is "client / project").
+export const projectName = (id: number) => projectNames.get(id);
 export const folderItems = () => picks.folders;
 export const folderProject = (folder: number | null) => (folder == null ? undefined : projectOf.get(folder));
 export const taskLabel = (id: number | null) => (id == null ? "" : (lookup("task", id) ?? ""));

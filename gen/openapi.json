@@ -18760,7 +18760,7 @@
     },
     "/api/v/project.lookup": {
       "post": {
-        "description": "Projects for choices, labelled \"client / project\", with whether activities can be entered.",
+        "description": "Projects for choices, labelled \"client / project\", with their own name and whether activities can be entered.",
         "operationId": "view_project.lookup",
         "requestBody": {
           "content": {
@@ -18776,6 +18776,7 @@
                           "enum": [
                             "id",
                             "label",
+                            "name",
                             "account_id",
                             "entry_open"
                           ],
@@ -18809,6 +18810,7 @@
                               "enum": [
                                 "id",
                                 "label",
+                                "name",
                                 "account_id",
                                 "entry_open"
                               ],
@@ -18858,6 +18860,7 @@
                       "enum": [
                         "id",
                         "label",
+                        "name",
                         "account_id",
                         "entry_open"
                       ],
@@ -18934,11 +18937,15 @@
                           "string",
                           "null"
                         ]
+                      },
+                      "name": {
+                        "type": "string"
                       }
                     },
                     "required": [
                       "id",
                       "label",
+                      "name",
                       "account_id",
                       "entry_open"
                     ],

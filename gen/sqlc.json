@@ -75064,7 +75064,7 @@
       "insert_into_table": null
     },
     {
-      "text": "select p.id, a.name || ' / ' || p.name as label, p.account_id, p.entry_open\nfrom project_p p\njoin account a on a.id = p.account_id\norder by label",
+      "text": "select p.id, a.name || ' / ' || p.name as label, p.name, p.account_id, p.entry_open\nfrom project_p p\njoin account a on a.id = p.account_id\norder by label",
       "name": "ProjectLookup",
       "cmd": ":many",
       "columns": [
@@ -75113,6 +75113,32 @@
           "is_sqlc_slice": false,
           "embed_table": null,
           "original_name": "",
+          "unsigned": false,
+          "array_dims": 0
+        },
+        {
+          "name": "name",
+          "not_null": true,
+          "is_array": false,
+          "comment": "",
+          "length": -1,
+          "is_named_param": false,
+          "is_func_call": false,
+          "scope": "",
+          "table": {
+            "catalog": "",
+            "schema": "",
+            "name": "project_p"
+          },
+          "table_alias": "",
+          "type": {
+            "catalog": "",
+            "schema": "",
+            "name": "text"
+          },
+          "is_sqlc_slice": false,
+          "embed_table": null,
+          "original_name": "name",
           "unsigned": false,
           "array_dims": 0
         },
@@ -75171,7 +75197,7 @@
       ],
       "params": [],
       "comments": [
-        " Projects for choices, labelled \"client / project\", with whether activities can be entered.",
+        " Projects for choices, labelled \"client / project\", with their own name and whether activities can be entered.",
         " @anchor none",
         " @needs any"
       ],

@@ -7,9 +7,10 @@
   import { i18n } from "../../labels/i18n.svelte";
   import CalBlock from "./CalBlock.svelte";
   import DayHead from "./DayHead.svelte";
-  import { addDays, lanes, weekday, type CalBlock as Block, type CalDay, type CalLabels } from "./calendar";
+  import { addDays, lanes, spans, weekday, type CalBlock as Block, type CalDay, type CalLabels } from "./calendar";
 
-  // The week: a head per day, the all-day row, the hours of the day in columns, blocks in their lanes, the current time.
+  // The week: a head per day, the all-day row (public holidays, and full days of absence as one bar across their days),
+  // the hours of the day in columns, blocks in their lanes, the current time.
   // The weekend in the look's `weekend` form: hidden or folded in one slim column while it holds nothing, narrow, or
   // as wide as a weekday. Gestures in 15-minute steps: drag on free slots to create, drag a block to move it (across
   // days), drag its bottom edge to resize it; a click on a slot creates, on a block opens it. The keyboard moves a slot
@@ -73,8 +74,10 @@
     cols.map((d) => (weekday(d.date) >= 5 && weekendForm === "narrow" ? "minmax(0, var(--cal-weekend-fr))" : "minmax(0, 1fr)")).join(" ") +
       (folded ? " var(--w-cal-fold)" : ""),
   );
-  const holidayRow = $derived(band && cols.some((d) => d.holiday));
-  const laid = $derived(new Map(cols.map((d) => [d.date, lanes(blocks.filter((b) => b.date === d.date))])));
+  const timed = $derived(blocks.filter((b) => !b.allDay));
+  const bars = $derived(spans(blocks, cols.map((d) => d.date)));
+  const holidayRow = $derived((band && cols.some((d) => d.holiday)) || bars.length > 0);
+  const laid = $derived(new Map(cols.map((d) => [d.date, lanes(timed.filter((b) => b.date === d.date))])));
 
   const hourLabel = (h: number) => (hoursForm === "bare" ? String(h) : hoursForm === "plain" ? `${h}:00` : fmtTime(h * 60));
   const dayLabel = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(`${i18n.lang}-CH`, o).format(new Date(`${iso}T12:00`));
@@ -176,7 +179,7 @@
   });
 
   // ---- keyboard ----
-  const inDay = (date: string) => blocks.filter((b) => b.date === date).sort((a, b) => a.start - b.start);
+  const inDay = (date: string) => timed.filter((b) => b.date === date).sort((a, b) => a.start - b.start);
   const colDates = $derived(cols.map((c) => c.date));
 
   async function focusBlock(key: string) {
@@ -258,7 +261,7 @@
     tick().then(position);
   });
   function position() {
-    const el = selected && grid?.querySelector<HTMLElement>(`.block[data-key="${CSS.escape(selected)}"]:not(.ghost)`);
+    const el = selected && scroller?.querySelector<HTMLElement>(`[data-key="${CSS.escape(selected)}"]:not(.ghost)`);
     if (!el || !grid || !scroller || !cardEl) return (place = null);
     const g = grid.getBoundingClientRect();
     const r = el.getBoundingClientRect();
@@ -291,11 +294,27 @@
         </div>
       {/if}
       {#if holidayRow}
-        <div class="allday-label">{labels.allDay}</div>
-        {#each cols as d (d.date)}
-          <div class="allday">{#if d.holiday}<span class="holiday-band"><Icon name="holiday" />{d.holiday}</span>{/if}</div>
+        <div class="allday-label" style:grid-area="2 / 1">{labels.allDay}</div>
+        {#each cols as d, i (d.date)}
+          <div class="allday" style:grid-area="2 / {i + 2}">{#if d.holiday && band}<span class="holiday-band"><Icon name="holiday" />{d.holiday}</span>{/if}</div>
         {/each}
-        {#if folded}<div class="allday"></div>{/if}
+        {#if folded}<div class="allday" style:grid-area="2 / {cols.length + 2}"></div>{/if}
+        {#each bars as s (s.key)}
+          {@const label = s.days > 1 ? `${s.title} · ${labels.days(s.days)}` : s.title}
+          <button
+            type="button"
+            class="span"
+            class:selected={s.key === selected}
+            data-key={s.key}
+            data-state={s.state}
+            style:grid-area="2 / {colDates.indexOf(s.from) + 2} / 3 / span {s.days}"
+            style:--hue={s.person ? `var(--cal-person-${s.person.hue})` : `var(--cal-hue-${s.hue})`}
+            title={[label, s.sub].filter(Boolean).join("\n")}
+            onclick={() => onopen(s.key)}
+          >
+            {#if s.person}<b class="who">{s.person.initials}</b>{/if}<span>{label}</span>
+          </button>
+        {/each}
       {/if}
     </div>
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
@@ -428,6 +447,38 @@
     display: var(--cal-band-icon);
     width: var(--icon-sm);
     height: var(--icon-sm);
+  }
+  /* A full day of absence, or several in a row: one bar in its hue's tint across its days. */
+  .span {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    min-width: 0;
+    height: calc(var(--h-cal-allday) - 2 * var(--s-1));
+    margin: var(--s-1) var(--cal-inset-r) var(--s-1) var(--cal-inset-l);
+    padding: 0 var(--s-3);
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--r-cal-band);
+    background: color-mix(in srgb, var(--hue) var(--cal-tint), var(--cal-tint-base));
+    color: color-mix(in srgb, var(--hue) var(--cal-ink), var(--cal-ink-base));
+    font: inherit;
+    font-size: var(--fs-caption);
+    font-weight: var(--fw-cal-band);
+    white-space: nowrap;
+    text-align: left;
+    cursor: pointer;
+  }
+  .span[data-state="open"] {
+    background: transparent;
+    box-shadow: inset 0 0 0 var(--bw) var(--hue);
+  }
+  .span.selected {
+    box-shadow: inset 0 0 0 var(--focus-w) var(--hue);
+  }
+  .span > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .fold-head {
     display: flex;

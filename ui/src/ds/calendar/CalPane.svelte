@@ -100,7 +100,7 @@
     <ul class="projects">
       {#each summary.projects as p, i (i)}
         <li style:--hue="var(--cal-hue-{p.hue})" style:--share="{(100 * p.min) / max}%">
-          <i class="dot"></i><span class="label">{p.label}</span><span class="tn">{fmtDuration(p.min)}</span>
+          <i class="dot"></i><span class="label" title={p.title}>{p.label}</span><span class="tn">{fmtDuration(p.min)}</span>
         </li>
       {/each}
     </ul>
@@ -384,6 +384,11 @@
   }
   .legend :global(.legend) {
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: flex-start;
+    height: auto;
+  }
+  .legend :global(.key) {
+    white-space: normal;
   }
 </style>
