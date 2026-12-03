@@ -216,6 +216,8 @@
 
   $effect(() => {
     session.status = { rows: blocks.length, selected: 0, note: legend };
+  });
+  $effect(() => {
     const params = { user_id: store.chosen, date_from: store.dates[0], date_to: store.dates[store.dates.length - 1] };
     session.shown = { screen: screen.id, params, filter: [] };
     keep({ params });

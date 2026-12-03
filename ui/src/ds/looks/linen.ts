@@ -346,7 +346,7 @@ export const linen: LookDef = {
     "cal-band-inset": "3px",
     "r-cal-band": "3px",
     "fw-cal-band": "var(--fw-semibold)",
-    "cal-band-icon": "block",
+    "cal-band-icon": "none",
     "cal-weekend-fr": "1fr",
     "w-cal-fold": "54px",
     "cal-grid-end": "0px",
