@@ -32,8 +32,9 @@ export type Row = Record<string, unknown>;
 
 export type ViewBody<P = Record<string, unknown>> = { params?: P } & Wrap;
 
-// A key of the live stream (SSE, outside the OpenAPI document).
+// A key of the live stream, and one read of it (GET /api/live?after=<cursor>, outside the OpenAPI document).
 export type LiveKey = { t: string; ids?: number[]; c: string; e: string };
+export type LivePage = { cursor: string; keys: LiveKey[]; reset: boolean };
 
 export type Labels = Record<string, string>;
 

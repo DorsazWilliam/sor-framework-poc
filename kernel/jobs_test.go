@@ -137,9 +137,8 @@ func TestRunCall(t *testing.T) {
 	defer cancel()
 	go k.Listen(ctx)
 	start(t, k)
-	keys, stop := k.Subscribe(principal(t, k, "boss"))
-	defer stop()
 	time.Sleep(200 * time.Millisecond) // LISTEN in place
+	keys := follow(k, principal(t, k, "boss"))
 	res := call(t, k, principal(t, k, "boss"), "entry.run", `{"day":"2026-11-12","n":3,"split":3,"bad":-1}`)
 	sent := res.Call
 	if res.Run == nil {
@@ -148,9 +147,8 @@ func TestRunCall(t *testing.T) {
 	eventually(t, 10*time.Second, "run done", func() bool { return readRun(t, k, *res.Run).State == "done" })
 	var started, progress int
 	calls := map[string]bool{}
-	for drained := false; !drained; {
-		select {
-		case msg := <-keys:
+	for page, _ := keys.read(300 * time.Millisecond); len(page) > 0; page, _ = keys.read(300 * time.Millisecond) {
+		for _, msg := range page {
 			var key struct{ T, E string }
 			json.Unmarshal(msg, &key)
 			switch {
@@ -160,8 +158,6 @@ func TestRunCall(t *testing.T) {
 				progress++
 				calls[key.E] = true
 			}
-		case <-time.After(300 * time.Millisecond):
-			drained = true
 		}
 	}
 	if started != 1 || progress < 2 || len(calls) != 1 {

@@ -379,36 +379,50 @@ func TestUnderLock(t *testing.T) {
 	}
 }
 
+// reader follows the live keys visible to p, from the moment it is made.
+type reader struct {
+	k      *kernel.Kernel
+	p      *kernel.Principal
+	cursor string
+}
+
+func follow(k *kernel.Kernel, p *kernel.Principal) *reader {
+	return &reader{k: k, p: p, cursor: k.Live(context.Background(), p, "").Cursor}
+}
+
+// read returns the keys after the reader's cursor, waiting up to d for one, and whether the read reset.
+func (r *reader) read(d time.Duration) ([]json.RawMessage, bool) {
+	ctx, cancel := context.WithTimeout(context.Background(), d)
+	defer cancel()
+	page := r.k.Live(ctx, r.p, r.cursor)
+	r.cursor = page.Cursor
+	return page.Keys, page.Reset
+}
+
 func TestLive(t *testing.T) {
 	k := setup(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go k.Listen(ctx)
 	alice, boss, bob := principal(t, k, "user"), principal(t, k, "boss"), principal(t, k, "bob")
-	bossCh, stop := k.Subscribe(boss)
-	defer stop()
-	bobCh, stop2 := k.Subscribe(bob)
-	defer stop2()
 	time.Sleep(200 * time.Millisecond) // LISTEN in place
+	bossR, bobR := follow(k, boss), follow(k, bob)
 	res := call(t, k, alice, "entry.update", `{"ids":[1],"note":"live"}`)
-	select {
-	case msg := <-bossCh:
-		var key map[string]any
-		json.Unmarshal(msg, &key)
-		if key["t"] != "entry" || key["c"] != "entry.update" || key["ids"].([]any)[0].(float64) != float64(res.IDs[0]) || key["a"] != nil {
-			t.Fatalf("key: %s", msg)
-		}
-	case <-time.After(2 * time.Second):
-		t.Fatal("no live key for the manager")
+	keys, reset := bossR.read(2 * time.Second)
+	if reset || len(keys) != 1 {
+		t.Fatalf("manager: %d keys, reset %v", len(keys), reset)
 	}
-	select {
-	case msg := <-bobCh:
-		t.Fatalf("bob got a key out of his reach: %s", msg)
-	case <-time.After(200 * time.Millisecond):
+	var key map[string]any
+	json.Unmarshal(keys[0], &key)
+	if key["t"] != "entry" || key["c"] != "entry.update" || key["ids"].([]any)[0].(float64) != float64(res.IDs[0]) || key["a"] != nil {
+		t.Fatalf("key: %s", keys[0])
+	}
+	if keys, _ := bobR.read(200 * time.Millisecond); len(keys) > 0 {
+		t.Fatalf("bob got a key out of his reach: %s", keys[0])
 	}
 }
 
-// notify sends n distinct live keys of an unanchored table, visible to every stream.
+// notify sends n distinct live keys of an unanchored table, visible to every reader.
 func notify(t *testing.T, k *kernel.Kernel, n int) {
 	t.Helper()
 	if _, err := k.Pool.Exec(context.Background(), `select pg_notify('sor_live', '{"t":"x","c":"c","e":"'||i||'"}') from generate_series(1, $1::int) i`, n); err != nil {
@@ -416,90 +430,57 @@ func notify(t *testing.T, k *kernel.Kernel, n int) {
 	}
 }
 
-// closed reports whether ch is closed once its buffered keys are drained.
-func closed(ch <-chan []byte) bool {
-	for {
-		select {
-		case _, ok := <-ch:
-			if !ok {
-				return true
-			}
-		case <-time.After(3 * time.Second):
-			return false
-		}
-	}
-}
-
-// TestLiveOverflow: a stream that cannot take a key is closed, never left open having missed it.
-func TestLiveOverflow(t *testing.T) {
+// TestLiveBehind: a reader that keeps up reads every key; one further behind than the hub keeps reads a reset,
+// never a page that silently misses keys.
+func TestLiveBehind(t *testing.T) {
 	k := setup(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go k.Listen(ctx)
 	boss := principal(t, k, "boss")
-	lazy, stop := k.Subscribe(boss)
-	defer stop()
-	reader, stop2 := k.Subscribe(boss)
-	defer stop2()
 	time.Sleep(200 * time.Millisecond) // LISTEN in place
-	got := make(chan int)
-	go func() {
-		n := 0
-		for n < 80 {
-			select {
-			case _, ok := <-reader:
-				if !ok {
-					got <- -1
-					return
-				}
-				n++
-			case <-time.After(3 * time.Second):
-				got <- n
-				return
+	lazy, along := follow(k, boss), follow(k, boss)
+	n := 0
+	for i := 0; i < 3; i++ {
+		notify(t, k, 400)
+		for got := 0; got < 400; {
+			keys, reset := along.read(3 * time.Second)
+			if reset || len(keys) == 0 {
+				t.Fatalf("reader along: reset %v after %d keys", reset, n)
 			}
+			got += len(keys)
+			n += len(keys)
 		}
-		got <- n
-	}()
-	notify(t, k, 80)
-	if n := <-got; n != 80 {
-		t.Fatalf("reader got %d keys of 80", n)
 	}
-	if !closed(lazy) {
-		t.Fatal("the stream that did not read is still open")
+	if n != 1200 {
+		t.Fatalf("reader along got %d keys of 1200", n)
+	}
+	if _, reset := lazy.read(time.Second); !reset {
+		t.Fatal("the reader 1200 keys behind did not reset")
 	}
 }
 
-// TestLiveRelisten: when the hub's LISTEN connection is lost and re-established, every stream is closed, and a
-// new stream receives keys again.
+// TestLiveRelisten: when the hub's LISTEN connection is lost and re-established, every reader resets, and then
+// reads keys again.
 func TestLiveRelisten(t *testing.T) {
 	k := setup(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go k.Listen(ctx)
 	boss := principal(t, k, "boss")
-	old, stop := k.Subscribe(boss)
-	defer stop()
 	time.Sleep(200 * time.Millisecond) // LISTEN in place
+	r := follow(k, boss)
 	if n := count(t, k, `select count(pg_terminate_backend(pid))::int from pg_stat_activity
 where datname = current_database() and query = 'listen sor_live' and pid <> pg_backend_pid()`); n != 1 {
 		t.Fatalf("listen connections terminated: %d", n)
 	}
-	if !closed(old) {
-		t.Fatal("the stream is still open after the re-listen")
+	if _, reset := r.read(3 * time.Second); !reset {
+		t.Fatal("the reader did not reset after the re-listen")
 	}
-	fresh, stop2 := k.Subscribe(boss)
-	defer stop2()
 	notify(t, k, 1)
-	select {
-	case msg, ok := <-fresh:
-		if !ok {
-			t.Fatal("the new stream is closed")
-		}
-		if !strings.Contains(string(msg), `"t":"x"`) {
-			t.Fatalf("key: %s", msg)
-		}
-	case <-time.After(2 * time.Second):
-		t.Fatal("no live key after the re-listen")
+	keys, reset := r.read(2 * time.Second)
+	if reset || len(keys) != 1 || !strings.Contains(string(keys[0]), `"t":"x"`) {
+		t.Fatalf("after the re-listen: %d keys, reset %v", len(keys), reset)
 	}
 }
 

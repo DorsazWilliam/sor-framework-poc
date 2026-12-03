@@ -173,6 +173,8 @@ func writeProblem(w http.ResponseWriter, err error) {
 	json.NewEncoder(w).Encode(p)
 }
 
+// live answers one read of the live keys (SPEC §9): at once when keys follow the cursor, else when one comes or
+// after livePoll. Each answer is a whole response, so it passes any proxy, buffering or not.
 func (k *Kernel) live(w http.ResponseWriter, r *http.Request) {
 	info(r.Context()).name = "live"
 	p, err := k.authenticate(r)
@@ -180,32 +182,16 @@ func (k *Kernel) live(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, err)
 		return
 	}
-	ch, cancel := k.Subscribe(p)
+	ctx, cancel := context.WithTimeout(r.Context(), livePoll)
 	defer cancel()
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-cache")
-	rc := http.NewResponseController(w)
-	io.WriteString(w, ": live\n\n")
-	rc.Flush()
-	tick := time.NewTicker(25 * time.Second)
-	defer tick.Stop()
-	for {
-		select {
-		case <-r.Context().Done():
-			return
-		case msg, ok := <-ch:
-			if !ok { // the hub closed the stream: the client reconnects and revalidates
-				return
-			}
-			fmt.Fprintf(w, "data: %s\n\n", msg)
-		case <-tick.C:
-			io.WriteString(w, ": ping\n\n")
-		}
-		if rc.Flush() != nil {
-			return
-		}
-	}
+	page := k.Live(ctx, p, r.URL.Query().Get("after"))
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	json.NewEncoder(w).Encode(page)
 }
+
+// livePoll is how long a read of the live keys waits for one: below the idle timeout of common proxies.
+const livePoll = 25 * time.Second
 
 func spa(ui fs.FS) http.Handler {
 	if ui == nil {

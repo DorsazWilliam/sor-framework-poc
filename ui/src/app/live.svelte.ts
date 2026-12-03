@@ -1,4 +1,4 @@
-import type { Changed, LiveKey } from "../api/contract";
+import type { Changed, LiveKey, LivePage } from "../api/contract";
 import { online, touch } from "./cache.svelte";
 import { table } from "./session.svelte";
 
@@ -38,20 +38,33 @@ export async function own(command: () => Promise<Changed>): Promise<Changed> {
   }
 }
 
+// connect starts reading the live keys for as long as the page lives.
 export function connect() {
-  const es = new EventSource("/api/live");
-  es.onopen = () => {
-    online(true);
-    live.state = "live";
-  };
-  es.onerror = () => {
-    online(false);
-    live.state = "offline";
-    if (es.readyState === EventSource.CLOSED) setTimeout(connect, 3000);
-  };
-  es.onmessage = (e) => {
-    const key = JSON.parse(e.data) as LiveKey;
-    if (inflight) held.push(key);
-    else receive(key);
-  };
+  void follow();
+}
+
+// follow reads the live keys (SPEC §9): each read is one whole response, answered when keys follow its cursor or
+// after a wait, so it passes any proxy. A read that resets, or the first one after a failure, revalidates everything.
+async function follow() {
+  let cursor = "";
+  for (;;) {
+    try {
+      const res = await fetch(`/api/live?after=${encodeURIComponent(cursor)}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(res.statusText);
+      const page = (await res.json()) as LivePage;
+      if (page.reset || live.state !== "live") {
+        online(true);
+        live.state = "live";
+      }
+      cursor = page.cursor;
+      for (const key of page.keys) {
+        if (inflight) held.push(key);
+        else receive(key);
+      }
+    } catch {
+      online(false);
+      live.state = "offline";
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+  }
 }
