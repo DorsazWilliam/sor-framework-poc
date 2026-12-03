@@ -19,6 +19,7 @@
   import { screenComponent } from "../screen/components";
   import { evaluate } from "../screen/commands";
   import { reads, watch } from "../app/cache.svelte";
+  import { keep, route } from "../app/router.svelte";
   import { lookup } from "../app/lookups.svelte";
   import { colLabel, command, screenLabel, session, table, view } from "../app/session.svelte";
   import { fmtDate, fmtDuration, fmtTime, isoDate } from "../ds/format";
@@ -30,6 +31,19 @@
   let { screen }: { screen: Screen } = $props();
 
   const store = new Cal();
+  // The screen's state in the URL (SPEC §20 Shell): the person and the period; a period longer than a week is a month.
+  {
+    const p = untrack(() => route.state.params) ?? {};
+    if (typeof p.user_id === "number") {
+      store.chosen = p.user_id;
+      store.shown = [p.user_id];
+      store.listed = [p.user_id];
+    }
+    if (typeof p.date_from === "string" && typeof p.date_to === "string") {
+      store.view = p.date_to > addDays(p.date_from, 6) ? "month" : "week";
+      store.day = store.view === "month" ? addDays(p.date_from, 10) : p.date_from;
+    }
+  }
   const today = isoDate(new Date());
   const minutes = () => new Date().getHours() * 60 + new Date().getMinutes();
   let now = $state(minutes());
@@ -202,7 +216,9 @@
 
   $effect(() => {
     session.status = { rows: blocks.length, selected: 0, note: legend };
-    session.shown = { screen: screen.id, params: { date_from: store.dates[0], date_to: store.dates[store.dates.length - 1] }, filter: [] };
+    const params = { user_id: store.chosen, date_from: store.dates[0], date_to: store.dates[store.dates.length - 1] };
+    session.shown = { screen: screen.id, params, filter: [] };
+    keep({ params });
   });
 
   // ---- people ----
