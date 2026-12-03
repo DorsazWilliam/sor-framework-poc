@@ -739,17 +739,23 @@ Un seul module (`ui/src/app/cache.svelte.ts`) ; toute lecture de view y passe (g
 - `history` lit le journal, pas la table dont elle rend l'historique : l'appelant passe le root concerné au cache
 - Mesuré (seed de démo) : retour sur un écran déjà visité 25 ms, sans requête ; rechargement de la page → shell et écran affichés en 130 ms (p95)
 
-### Écran de saisie (fait main)
+### Calendrier (écran de saisie)
 
-- En haut : semaine (7 jours : date, fait / dû, férié, verrou), navigation, aujourd'hui, choix du user si le reach en contient plusieurs, bascule jour / semaine
-- Grid d'édition : une ligne par activity, groupée par jour ; colonnes début, durée, fin, folder, task, durée facturée (si la task est « parfois »), description, état, montant ; une ligne vide en fin de jour
-- Clavier : Tab / Maj+Tab entre cellules ; Entrée = sauver la ligne et descendre ; Échap = annuler la ligne ; Ctrl+D = dupliquer ; Ctrl+Suppr = supprimer ; Alt+← / → = jour ; Alt+↑ / ↓ = semaine
-- Saisie : durée `1.5`, `1:30`, `90m` ; début `8`, `830`, `8:30`, défaut = fin de la ligne précédente ; folder par sous-chaînes de « project / folder » ; task parmi celles permises dans le folder
-- Sauvegarde par ligne : create puis update des champs changés ; indicateur par ligne (en cours, sauvé, refusé + conditions)
-- Pied : total du jour / dû, total de la semaine, solde
-- Drawer de l'activity : frais (upload du ticket, montant pré-rempli par l'OCR en live), classes d'heures, historique
+Le calendrier est l'écran où l'on saisit ses heures ; il remplace la grille de saisie. Écran `calendar`, premier du groupe Temps, écran d'accueil. Cible de chaque look : `docs/looks/calendar.pdf` et `docs/looks/screens/cal-*`.
 
-Repères de mesure : `data-ready` sur la racine d'un écran quand ses données sont affichées ; `data-saved="<n>"` sur une ligne à chaque confirmation.
+- Vues : semaine (défaut) et mois. Pas de vue jour (elle servira au mobile). La semaine montre 7 jours ; le week-end est masqué, étroit ou replié selon le look
+- En-tête de jour : date, fait / dû, férié, verrou, état de validation du jour. Pied ou marge : total de la semaine / dû, solde, heures par project, activities à valider
+- Une activity = un bloc à son heure et sa durée : tâche, heure, « project / folder ». Validée et à valider se distinguent ; un bloc refusé montre son refus. Activities qui se chevauchent : côte à côte. Ligne de l'heure courante
+- Personnes : soi par défaut ; le reach permet d'en superposer plusieurs, une couleur chacune. On crée et modifie pour une seule personne, celle choisie
+- Créer : glisser sur des créneaux, ou cliquer un créneau ; le bloc s'ouvre en édition sur place. Déplacer : glisser le bloc (pas de 15 min, d'un jour à l'autre) ; redimensionner : glisser son bord bas. Chaque geste est une command `update`, refusée comme toute command
+- Édition d'un bloc : début, durée, fin, folder, task, durée facturée (si la task est « parfois »), description. Saisie : durée `1.5`, `1:30`, `90m` ; début `8`, `830`, `8:30`, défaut = fin de l'activity précédente du jour ; folder par sous-chaînes de « project / folder » ; task parmi celles permises dans le folder
+- Clavier : flèches = curseur de créneau (30 min, jour) ou bloc suivant ; taper un chiffre sur un créneau ouvre un bloc avec ce début ; Entrée = ouvrir / sauver ; Tab / Maj+Tab entre champs ; Échap = annuler ; Ctrl+D = dupliquer (même heure le jour suivant libre) ; Ctrl+Suppr = supprimer ; Alt+← / → = semaine ; `T` = aujourd'hui
+- Détail d'un bloc (clic) : le popover ou le panneau du look, avec frais (upload du ticket, montant pré-rempli par l'OCR en live), classes d'heures, historique
+- Sauvegarde : create puis update des champs changés ; indicateur par bloc (en cours, sauvé, refusé + conditions)
+- Jours verrouillés ou fériés : pas de création ni de déplacement dedans ; un bloc validé ne se déplace pas
+- Le calendrier est un composant du design system (`ds/`), il lit les formes de son look (panneau latéral, marge, en-tête de jour, bloc) ; l'écran compose ce composant et ne lit aucune forme
+
+Repères de mesure : `data-ready` sur la racine de l'écran quand ses données sont affichées ; `data-saved="<n>"` sur un bloc à chaque confirmation. B1 et B3 valent pour le calendrier.
 
 ### Labels
 
@@ -781,7 +787,7 @@ Fixés avant toute mesure, depuis ce qu'un utilisateur perçoit comme immédiat.
 
 | # | Scénario | Budget |
 |---|---|---|
-| B1 | clic → écran de saisie affiché | 100 ms |
+| B1 | clic → calendrier affiché | 100 ms |
 | B2 | clic → écran générique affiché (première page) | 120 ms |
 | B3 | frappe → activity sauvée et confirmée | 50 ms |
 | B4 | validation de 100 activities → confirmé, liste à jour | 250 ms |

@@ -368,6 +368,14 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Construit : `a4139a6` et suite ; `graphite` identique au pixel sur 56 scènes
 - Trouvé, non corrigé : labels de groupe de Rentabilité coupés (la table défile déjà en largeur) ; `aluminium` : colonnes de tête d'une row sélectionnée transparentes au défilement en largeur ; rangée de chips sur deux lignes feuille ouverte à 1280 ; la scrollbar du dashboard décale le bord des tuiles de 8 px
 
+### D55. Le calendrier remplace la saisie
+
+- Constat (PM) : saisir ses heures se fait le plus naturellement dans un calendrier ; une grille de saisie à côté d'un calendrier fait double emploi
+- Décision : l'écran de saisie devient le calendrier (SPEC §20 Calendrier) : semaine et mois, création et édition sur place, glisser pour déplacer et redimensionner, toute la saisie au clavier de l'ancienne grille gardée. Pas de vue jour avant une version mobile. Chaque look suit sa maquette (`docs/looks/calendar.pdf`)
+- Pourquoi la saisie clavier est gardée : la grille saisissait une journée sans souris (B3) ; un calendrier à la souris seule serait plus lent pour qui saisit chaque jour
+- 2e ordre : le calendrier est un composant du design system qui lit des formes (comme le grid) ; l'écran reste fait main et n'en lit aucune
+- Écarté : garder la grille comme vue de liste du calendrier (l'écran Activités montre déjà les activities en liste)
+
 ### D39. Registres du kernel
 
 - `event`, `run`, `file` sont écrits par le kernel hors pipeline ; toute autre row change par une command. La règle sur les sous-requêtes corrélées (D24) vaut pour une projection agrégée en masse, pas pour un root lu par pages
