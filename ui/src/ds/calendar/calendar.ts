@@ -67,7 +67,6 @@ export type CalLabels = {
   noon: string;
   more: (n: number) => string;
   validateWeek: string;
-  create: string;
 };
 
 export function addDays(iso: string, n: number) {

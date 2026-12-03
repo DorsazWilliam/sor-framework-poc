@@ -6,11 +6,12 @@
   import { fmtDuration } from "../format";
   import { look } from "../look.svelte";
   import MiniMonth from "./MiniMonth.svelte";
+  import Primary, { type PrimaryAction } from "../Primary.svelte";
   import type { CalLabels, CalPerson, CalSummary } from "./calendar";
 
   // The calendar's pane, in the look's `calPane` form: a mini month on top, the people, the sums at its foot (`side`);
-  // the people, the sums, the mini month at its foot (`people`); a create button, the mini month, the people, the sums
-  // in a card (`drawer`); or a margin on the right: the period's total in large figures over a hairline that fills,
+  // the people, the sums, the mini month at its foot (`people`); the screen's primary action when the look floats it
+  // (`primary` form `fab`), the mini month, the people, the sums in a card (`drawer`); or a margin on the right: the period's total in large figures over a hairline that fills,
   // the balance, the hours by project, the people, what is left to validate and the command that validates it (`margin`).
   // A person is shown or hidden by their box, chosen (the one entries are made for) by their name.
   let {
@@ -27,7 +28,7 @@
     ontoggle,
     onchoose,
     onadd,
-    oncreate,
+    primary,
     onvalidate,
   }: {
     people: CalPerson[];
@@ -43,7 +44,7 @@
     ontoggle: (id: number) => void;
     onchoose: (id: number) => void;
     onadd: (id: number) => void;
-    oncreate?: () => void;
+    primary?: PrimaryAction;
     onvalidate?: () => void;
   } = $props();
 
@@ -125,7 +126,7 @@
     {@render projects()}
     <div class="foot">{@render mini()}</div>
   {:else if form === "drawer"}
-    {#if oncreate}<button type="button" class="fab" onclick={oncreate}><Icon name="create" />{labels.create}</button>{/if}
+    {#if primary}<span class="fab"><Primary place="fab" action={primary} /></span>{/if}
     {@render mini()}
     {@render persons()}
     {@render projects()}
@@ -326,21 +327,11 @@
     background: var(--cal-sums-card);
   }
   .fab {
-    display: inline-flex;
-    align-items: center;
     align-self: flex-start;
-    gap: var(--s-5);
-    height: var(--h-primary);
     margin-bottom: var(--s-6);
-    padding: 0 var(--s-7) 0 var(--s-6);
-    border: 0;
-    border-radius: var(--r-primary);
-    background: var(--fab-fill);
-    box-shadow: var(--shadow-fab);
-    color: var(--fab-text);
-    font: inherit;
-    font-weight: var(--fw-button);
-    cursor: pointer;
+  }
+  .fab:empty {
+    display: none;
   }
   /* margin */
   .period {

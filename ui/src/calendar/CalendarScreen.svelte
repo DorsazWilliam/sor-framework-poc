@@ -6,6 +6,7 @@
   import Combobox from "../ds/Combobox.svelte";
   import DurationInput from "../ds/DurationInput.svelte";
   import Input from "../ds/Input.svelte";
+  import Primary from "../ds/Primary.svelte";
   import Tabs from "../ds/Tabs.svelte";
   import TimeInput from "../ds/TimeInput.svelte";
   import Calendar from "../ds/calendar/Calendar.svelte";
@@ -196,7 +197,6 @@
     get noon() { return t("ui.cal.noon"); },
     more: (n) => t("ui.cal.more", { n }),
     get validateWeek() { return t("ui.cal.validate_week"); },
-    get create() { return t("ui.cal.create"); },
   };
 
   // ---- the header ----
@@ -307,6 +307,9 @@
   }
   const ids = (list: Act[]) => list.filter((a) => a.id != null && a.row && validateCmd && evaluate(validateCmd, [a.row]).enabled).map((a) => a.id!);
   const validatable = $derived(ids(periodActs.filter((a) => stateOf(a.row) === "open")));
+
+  // The screen's primary action, drawn once, where the look puts it (the bar, the header, or floating).
+  const primary = $derived(create ? { label: t("ui.cal.create"), command: create.name, run: createHere } : undefined);
 
   // ---- keys of the whole screen: Alt+←/→ the period, T today, N a new block ----
   function windowKeys(e: KeyboardEvent) {
@@ -435,7 +438,7 @@
 
 <section class="calendar-screen" data-screen={screen.id} data-ready={store.ready || undefined} data-fresh={(store.ready && !reads.pending) || undefined}>
   <CommandBar title={screenLabel(screen)} subtitle={subtitle}>
-    {#if create}<Button variant="subtle" icon="create" title="{t('ui.cal.create')} (N)" onclick={createHere}>{t("ui.cal.create")}</Button>{/if}
+    {#if primary}<Primary place="bar" action={primary} />{/if}
     {#if validateCmd}
       <Button variant="subtle" icon="validated" disabled={!validatable.length} onclick={() => store.validate(validatable)}>{t("ui.cal.validate_week")}</Button>
     {/if}
@@ -474,7 +477,7 @@
         onperson={(v) => choose(+v)}
       />
     {/snippet}
-    {#snippet end()}<BarEnd />{/snippet}
+    {#snippet end()}<BarEnd>{#if primary}<Primary place="header" action={primary} />{/if}</BarEnd>{/snippet}
   </CommandBar>
 
   <Calendar
@@ -500,7 +503,7 @@
     onadd={add}
     onday={(iso) => goto(mondayOf(iso), "week")}
     oncreate={onCreate}
-    onnew={create ? createHere : undefined}
+    {primary}
     onvalidate={validateCmd ? () => store.validate(validatable) : undefined}
     onmove={onMove}
     onresize={onResize}

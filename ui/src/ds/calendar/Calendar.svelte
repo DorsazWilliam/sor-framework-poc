@@ -5,11 +5,13 @@
   import CalMonth from "./CalMonth.svelte";
   import CalPane from "./CalPane.svelte";
   import CalWeek from "./CalWeek.svelte";
+  import Primary, { type PrimaryAction } from "../Primary.svelte";
   import type { CalBlock, CalDay, CalLabels, CalPerson, CalSummary } from "./calendar";
 
   // The design system's calendar (SPEC §20 Calendrier): its pane or margin, the week or the month, the legend where the
   // look puts it (`calLegend`: the screen hands it to the status bar, or it sits in a corner or in the margin). The
-  // screen gives days, blocks, people and sums, and is told what the user does; it reads no form.
+  // screen gives days, blocks, people and sums, and is told what the user does; it reads no form. The screen's primary
+  // action floats where the look floats it (`primary` form `fab`): in the pane's drawer, else over the calendar.
   type Cursor = { date: string; min: number };
   let {
     view,
@@ -34,7 +36,7 @@
     onadd,
     onday,
     oncreate,
-    onnew,
+    primary,
     onvalidate,
     onmove,
     onresize,
@@ -66,7 +68,7 @@
     onadd: (id: number) => void;
     onday: (iso: string) => void;
     oncreate: (date: string, start: number, dur: number | null, typed?: string) => void;
-    onnew?: () => void;
+    primary?: PrimaryAction;
     onvalidate?: () => void;
     onmove: (key: string, date: string, start: number) => void;
     onresize: (key: string, dur: number) => void;
@@ -99,7 +101,7 @@
     {ontoggle}
     {onchoose}
     {onadd}
-    oncreate={onnew}
+    {primary}
     {onvalidate}
   />
   {/if}
@@ -127,6 +129,7 @@
         {onescape}
       />
     {/if}
+    {#if primary && look.form.calPane !== "drawer"}<div class="float"><Primary place="fab" action={primary} /></div>{/if}
     {#if legendForm === "corner"}<div class="corner">{@render legend()}</div>{/if}
   </div>
 </div>
@@ -149,6 +152,15 @@
     flex: 1;
     min-width: 0;
     min-height: 0;
+  }
+  .float {
+    position: absolute;
+    right: var(--s-7);
+    bottom: var(--s-7);
+    z-index: 3;
+  }
+  .float:empty {
+    display: none;
   }
   .corner {
     display: flex;
