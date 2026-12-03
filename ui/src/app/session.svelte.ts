@@ -1,3 +1,4 @@
+import type { Snippet } from "svelte";
 import type { Command, Filter, Lang, Me, Meta, Screen, Table, View } from "../api/contract";
 import { api } from "../api/client";
 import { begin, clear, remember, restore, type Boot } from "./cache.svelte";
@@ -10,7 +11,8 @@ import type { IconName } from "../ds/icons/names";
 export const session = $state({
   me: null as unknown as Me,
   meta: null as unknown as Meta,
-  status: { rows: 0, selected: 0 },
+  // The status bar: rows and selection, or what the screen says there instead (the calendar's legend).
+  status: { rows: 0, selected: 0 } as { rows: number; selected: number; note?: Snippet },
   // What the screen shown shows: its params (its period) and its filter; the nav counts follow them.
   shown: { screen: "", params: {} as Record<string, unknown>, filter: [] as Filter[] },
 });

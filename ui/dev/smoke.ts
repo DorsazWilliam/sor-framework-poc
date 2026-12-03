@@ -17,7 +17,7 @@ async function login(user: string, viewport = { width: 1440, height: 900 }) {
   await page.goto(`${base}/`);
   await page.fill('input[name="username"]', user);
   await page.click('input[type="submit"]');
-  await page.waitForURL((u) => u.pathname === "/" && u.port === "8080");
+  await page.waitForURL((u) => u.pathname === "/" && u.origin === new URL(base).origin);
   return { ctx, page };
 }
 
@@ -103,7 +103,7 @@ async function receipt(p: Page): Promise<Buffer> {
 const admin = await login("admin");
 const { page } = admin;
 
-// Test data: a folder open to entry with a task billed "always", and its label as typed in the entry screen.
+// Test data: a folder open to entry with a task billed "always", and its label as typed in the calendar.
 const folders = await view(admin.ctx, "folder.lookup", { filter: [{ col: "entry_open", op: "eq", value: true }], limit: 50 });
 let folder = folders[0];
 let task: Record<string, unknown> = {};
@@ -124,87 +124,99 @@ const activityId = (await call(admin.ctx, "activity.create", {
   date: testDay(0), start_tod: 480, duration_min: 60, folder_id: folder.id, task_id: task.id, description: "Smoke frais",
 })).ids[0];
 
-// ---- 1 entry ----
+// ---- 1 calendar ----
 const kb = page.keyboard;
-const focused = () =>
-  page.evaluate(() => {
-    const a = document.activeElement as HTMLElement;
-    const line = a.closest<HTMLElement>("[data-uid]");
-    return { inGrid: !!a.closest(".lines"), col: a.closest<HTMLElement>("[data-col]")?.dataset.col, uid: line?.dataset.uid, row: line?.dataset.row, saved: line?.dataset.saved };
-  });
-const pressed = () => page.locator(".strip .day[aria-pressed=true]").getAttribute("data-date");
-const lines = () => page.locator('.line:not([data-row="new"])');
+const blocks = () => page.locator(".col .block[data-key]:not(.ghost)");
+const dayBlocks = (date: string) => page.locator(`.col[data-date="${date}"] .block[data-key]:not(.ghost)`);
+const card = page.locator(".card-host .card");
+const focusedCol = () => page.evaluate(() => document.activeElement?.closest<HTMLElement>("[data-col]")?.dataset.col);
 
-async function typeLine(start: string, duration: string, description: string) {
-  await until(page, async () => (await focused()).col === "start_tod" && (await focused()).row === "new", "on the new line");
-  await kb.type(start);
-  await kb.press("Tab");
+// The card is open to edit, the start given or typed: duration, folder, task, (billed), description, Enter.
+async function fillCard(duration: string, description: string) {
+  await card.waitFor();
+  await until(page, async () => (await focusedCol()) === "duration_min" || (await focusedCol()) === "start_tod", "in the card");
+  if ((await focusedCol()) === "start_tod") await kb.press("Tab");
   await kb.type(duration);
+  await kb.press("Tab");
   await kb.press("Tab");
   await kb.type(folderQuery);
   await page.locator(".popover .option", { hasText: folderName }).first().waitFor();
   await kb.press("Tab");
-  await until(page, async () => (await focused()).col === "task_id", "on the task");
+  await until(page, async () => (await focusedCol()) === "task_id", "on the task");
   await kb.type(String(task.name).slice(0, 5));
   await page.locator(".popover .option", { hasText: String(task.name) }).first().waitFor();
   await kb.press("Tab");
-  if ((await focused()).col === "billed_min") await kb.press("Tab");
+  if ((await focusedCol()) === "billed_min") await kb.press("Tab");
   await kb.type(description);
   await kb.press("Enter");
+  await card.waitFor({ state: "detached" });
 }
 
-async function gotoDay(date: string) {
-  await until(page, async () => (await focused()).inGrid, "focus in the grid");
-  for (let i = 0; i < 60 && (await pressed())! < date; i++) await kb.press((await pressed())! <= iso(new Date(Date.parse(date) - 7 * 864e5)) ? "Alt+ArrowDown" : "Alt+ArrowRight");
-  for (let i = 0; i < 30 && (await pressed())! > date; i++) await kb.press("Alt+ArrowLeft");
-  await until(page, async () => (await pressed()) === date && (await focused()).row === "new", `on ${date}`);
+// The week of a date, the keyboard's slot cursor on that day.
+async function gotoWeek(date: string) {
+  for (let i = 0; i < 60 && !(await page.locator(`.dayhead[data-date="${date}"]`).count()); i++) await kb.press("Alt+ArrowRight");
+  await page.locator(`.dayhead[data-date="${date}"]`).waitFor();
+  await page.locator(".grid").focus();
+}
+async function cursorTo(date: string) {
+  await kb.press("ArrowDown");
+  await kb.press("ArrowUp");
+  for (let i = 0; i < 7 && !(await page.locator(`.col[data-date="${date}"] .cursor`).count()); i++) await kb.press("ArrowRight");
 }
 
 let lockId = 0;
-await step("1 entry: keyboard create, update, refused save on a locked day, duplicate, delete", async () => {
-  await open(page, "entry");
-  await gotoDay(testDay(1));
-  const n = await lines().count();
-  await typeLine("9", "1.5", "Smoke analyse");
-  await until(page, async () => (await lines().count()) === n + 1 && (await lines().first().getAttribute("data-saved")) === "1", "line created");
-  await typeLine("", "45m", "Smoke revue");
-  await until(page, async () => (await lines().count()) === n + 2, "second line created");
-  // update: the duration of the first line
-  const first = lines().first();
-  await first.locator('[data-col="duration_min"] input').click();
+await step("1 calendar: keyboard create, update, lock, duplicate, delete", async () => {
+  await open(page, "calendar");
+  await gotoWeek(testDay(1));
+  const n = await blocks().count();
+  await cursorTo(testDay(1));
+  await kb.type("9");
+  await fillCard("1.5", "Smoke analyse");
+  await until(page, async () => (await dayBlocks(testDay(1)).count()) === 1 && (await page.locator(".block[data-saved='1']").count()) === 1, "block created");
+  // Enter on the slot after it: a block at its end
+  await kb.press("Enter");
+  await fillCard("45m", "Smoke revue");
+  await until(page, async () => (await dayBlocks(testDay(1)).count()) === 2, "second block created");
+  // update: the duration of the first block, in its card
+  const first = dayBlocks(testDay(1)).first();
+  const key = await first.getAttribute("data-key");
+  await first.focus();
+  await kb.press("Enter");
+  await card.locator('[data-col="duration_min"] input').click();
   await kb.press("Control+a");
   await kb.type("2h");
   await kb.press("Enter");
-  await page.locator(`[data-uid="${await first.getAttribute("data-uid")}"][data-saved="2"]`).waitFor();
-  await until(page, async () => (await page.locator(".totals span").first().innerText()).includes("2:45"), "day total 2:45");
-  // a lock on the test Wednesday refuses the save with the condition's label
+  await page.locator(`.block[data-key="${key}"][data-saved="2"]`).waitFor();
+  await until(page, async () => (await page.locator(`.dayhead[data-date="${testDay(1)}"]`).innerText()).includes("2:45"), "day total 2:45");
+  // a lock on the test Wednesday: its head carries the lock, a digit typed there opens no block
   lockId = (await call(admin.ctx, "period_lock.create", { company_id: 1, date_from: testDay(2), date_to: testDay(2) })).ids[0];
-  await gotoDay(testDay(2));
-  await page.locator(".strip .day[aria-pressed=true] .mark").first().waitFor();
-  await typeLine("10", "1", "Smoke refusée");
-  await page.locator(".reasons", { hasText: "Date hors période verrouillée" }).waitFor();
-  await kb.press("Escape");
-  // duplicate (Ctrl+D) and delete (Ctrl+Delete) on the first day
-  await gotoDay(testDay(1));
-  const m = await lines().count();
-  await first.locator('[data-col="description"] input').click();
+  await page.locator(`.dayhead[data-date="${testDay(2)}"] .lock`).waitFor();
+  await page.locator(".grid").focus();
+  await cursorTo(testDay(2));
+  await kb.type("1");
+  await page.waitForTimeout(300);
+  check(!(await card.count()), "no block in a locked day");
+  // duplicate (Ctrl+D): the next free open day (the Thursday); delete (Ctrl+Delete)
+  await first.focus();
   await kb.press("Control+d");
-  await until(page, async () => (await focused()).row === "new", "on the duplicate");
-  await kb.type("14");
-  await kb.press("Enter");
-  await until(page, async () => (await lines().count()) === m + 1, "duplicated");
-  for (let i = m + 1; i > n; i--) {
-    await lines().last().locator('[data-col="description"] input').click();
+  await until(page, async () => (await dayBlocks(testDay(3)).count()) === 1, "duplicated on the Thursday");
+  for (let i = (await blocks().count()); i > n; i--) {
+    const b = page.locator(`.col[data-date="${testDay(1)}"] .block, .col[data-date="${testDay(3)}"] .block`).last();
+    await b.focus();
     await kb.press("Control+Delete");
-    await until(page, async () => (await lines().count()) === i - 1, "deleted");
+    await until(page, async () => (await blocks().count()) === i - 1, "deleted");
   }
 });
 
-await step("1 entry: week mode, user picker", async () => {
-  await page.locator(".seg button").nth(1).click();
-  await page.locator(".dayhead").nth(6).waitFor();
-  check((await page.locator("#entry-user").count()) === 1, "user picker for a scope with several users");
-  await page.locator(".seg button").nth(0).click();
+await step("1 calendar: month view, user picker, people shown", async () => {
+  await page.locator('.calnav [role="radio"]').nth(1).click();
+  await page.locator(".month .cell").nth(27).waitFor();
+  await page.locator('.calnav [role="radio"]').nth(0).click();
+  await page.locator(".week .dayhead").nth(4).waitFor();
+  check((await page.locator(".calnav .who").count()) === 1, "user picker for a scope with several users");
+  await page.locator(".pane .add").click();
+  await page.locator('[role="menuitem"]').first().click();
+  await until(page, async () => (await page.locator(".pane .people li").count()) === 2, "a second person shown");
 });
 
 await step("2 expenses: create a line, upload a receipt, amount pre-filled live by OCR", async () => {
@@ -609,13 +621,13 @@ await step("users: manager, finance and user see their screens", async () => {
   await fin.ctx.close();
   const usr = await nav("user");
   check(!usr.items.includes("profitability") && !usr.items.includes("validation"), "user sees neither profitability nor validation");
-  await open(usr.page, "entry");
-  check(!(await usr.page.locator("#entry-user").count()), "no user picker for a single-user reach");
+  await open(usr.page, "calendar");
+  check(!(await usr.page.locator(".calnav .who").count()), "no user picker for a single-user reach");
   await usr.ctx.close();
   const mgr = await nav("manager");
   check(mgr.items.includes("validation"), "manager sees validation");
-  await open(mgr.page, "entry");
-  check(await mgr.page.locator("#entry-user").count(), "user picker for a manager");
+  await open(mgr.page, "calendar");
+  check(await mgr.page.locator(".calnav .who").count(), "user picker for a manager");
   await mgr.ctx.close();
 });
 

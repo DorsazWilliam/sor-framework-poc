@@ -43,9 +43,9 @@ var Module = kernel.Module{Name: "time", Schema: schema, Register: func(r *kerne
 	r.Reaction("expense.attach_receipt", "ocr.read")
 
 	r.GroupIcon("time", "clock")
-	r.Screen(kernel.Screen{ID: "entry", Group: "time", Icon: "calendar-edit", Component: "entry", Views: []string{"timesheet", "timesheet_day"},
+	r.Screen(kernel.Screen{ID: "calendar", Group: "time", Icon: "calendar-edit", Component: "calendar", Views: []string{"timesheet", "timesheet_day"},
 		Defaults: map[string]string{"user_id": "$self", "date_from": "$today", "date_to": "$today"}, Table: "activity",
-		Commands: []string{"activity.create", "activity.update", "activity.delete"}, Children: []kernel.Screen{expenses, classes}})
+		Commands: []string{"activity.create", "activity.update", "activity.delete", "activity.validate"}, Children: []kernel.Screen{expenses, classes}})
 	r.Screen(kernel.Screen{ID: "validation", Group: "time", Icon: "task-list-square-ltr", Views: []string{"activity_team"},
 		Defaults: map[string]string{"date_from": "$days(-90)", "date_to": "$today"}, Table: "activity",
 		Commands: []string{"activity.validate"},

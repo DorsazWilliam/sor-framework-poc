@@ -151,12 +151,12 @@ const manager = await login("manager");
 const finance = await login("finance");
 const me = await (await admin.ctx.request.get(`${base}/api/me`)).json();
 
-// B1, B2: navigation to the entry screen and to generic screens.
-await scenario("B1", "click → entry screen displayed", 100, admin, () => open(admin.page, "entry"));
+// B1, B2: navigation to the calendar and to generic screens.
+await scenario("B1", "click → calendar displayed", 100, admin, () => open(admin.page, "calendar"));
 for (const [i, screen] of (["activities", "invoicing", "locks", "project"] as const).entries())
   await scenario(`B2${"abcd"[i]}`, `click → generic screen ${screen}, first page`, 120, admin, () => open(admin.page, screen));
 
-// B3: Enter → data-saved on the entry screen, create then update, in the perf week.
+// B3: Enter → data-saved on the calendar, create then update, in the perf week.
 const folders = await view(admin, "folder.lookup", { filter: [{ col: "entry_open", op: "eq", value: true }], limit: 50 });
 let folder = folders[0];
 let task: Record<string, unknown> = {};
@@ -173,32 +173,29 @@ const clearPerfWeek = async () => {
   const ids = await perfActivities();
   if (ids.length) await call(admin, "activity.delete", { ids });
 };
-async function saveLine(page: Page, uid: string): Promise<Sample> {
-  await page.evaluate((uid) => {
+async function saveBlock(page: Page, key: string): Promise<Sample> {
+  await page.evaluate((key) => {
     const w = window as unknown as Record<string, unknown>;
-    const el = document.querySelector(`[data-uid="${uid}"]`)!;
-    const saved = el.getAttribute("data-saved");
+    const at = () => document.querySelector(`.block[data-key="${key}"]:not(.ghost)`)?.getAttribute("data-saved");
+    const saved = at();
     let t0 = 0;
     addEventListener("keydown", () => (t0 = performance.now()), { capture: true, once: true });
-    w.__saved = (w.__until as (c: () => boolean) => Promise<number>)(() => document.querySelector(`[data-uid="${uid}"]`)?.getAttribute("data-saved") !== saved).then(
+    w.__saved = (w.__until as (c: () => boolean) => Promise<number>)(() => at() !== saved).then(
       async (t1) => (await new Promise((r) => setTimeout(r, 30)), { ms: t1 - t0, requests: (w.__requests as (t: number) => Req[])(t0) }),
     );
-  }, uid);
+  }, key);
   await page.keyboard.press("Enter");
   return page.evaluate(() => (window as unknown as { __saved: Promise<Sample> }).__saved);
 }
-const focusedLine = (page: Page) =>
-  page.evaluate(() => {
-    const a = document.activeElement!;
-    return { uid: a.closest<HTMLElement>("[data-uid]")?.dataset.uid, row: a.closest<HTMLElement>("[data-uid]")?.dataset.row, col: a.closest<HTMLElement>("[data-col]")?.dataset.col };
-  });
-async function entryOnPerfDay(page: Page) {
+// The calendar on the perf week, the slot cursor on its Monday.
+async function calendarOnPerfWeek(page: Page) {
   await away(page);
-  await page.evaluate(() => (location.hash = "#/entry"));
-  await page.waitForSelector('[data-screen="entry"][data-fresh]');
-  await page.locator(".strip .day").first().waitFor();
-  for (let i = 0; i < 400 && (await page.locator(".strip .day[aria-pressed=true]").getAttribute("data-date"))! < perfDay(0); i++) await page.keyboard.press("Alt+ArrowDown");
-  for (let i = 0; i < 7 && (await page.locator(".strip .day[aria-pressed=true]").getAttribute("data-date")) !== perfDay(0); i++) await page.keyboard.press("Alt+ArrowLeft");
+  await page.evaluate(() => (location.hash = "#/calendar"));
+  await page.waitForSelector('[data-screen="calendar"][data-fresh]');
+  for (let i = 0; i < 400 && !(await page.locator(`.dayhead[data-date="${perfDay(0)}"]`).count()); i++) await page.keyboard.press("Alt+ArrowRight");
+  await page.locator(".grid").focus();
+  await page.keyboard.press("ArrowDown");
+  for (let i = 0; i < 7 && !(await page.locator(`.col[data-date="${perfDay(0)}"] .cursor`).count()); i++) await page.keyboard.press("ArrowLeft");
 }
 const updates: Sample[] = [];
 await scenario(
@@ -208,11 +205,13 @@ await scenario(
   admin,
   async (i) => {
     const page = admin.page;
-    if (i % 10 === 0) await entryOnPerfDay(page);
-    for (let k = 0; k < 50 && (await focusedLine(page)).row !== "new"; k++) await page.waitForTimeout(20);
+    if (i % 10 === 0) await calendarOnPerfWeek(page);
+    await page.locator(".grid").focus();
     await page.keyboard.type(String(8 + (i % 10)));
+    await page.locator(".card-host .card").waitFor();
     await page.keyboard.press("Tab");
     await page.keyboard.type("0:30");
+    await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await page.keyboard.type(String(folder.label).split(" / ").pop()!);
     await page.locator(".popover .option").first().waitFor();
@@ -221,15 +220,16 @@ await scenario(
     await page.locator(".popover .option", { hasText: String(task.name) }).first().waitFor();
     await page.keyboard.press("Tab");
     await page.keyboard.type(`perf ${i}`);
-    const { uid } = await focusedLine(page);
-    const create = await saveLine(page, uid!);
-    // update: the duration of the line just saved
-    await page.locator(`[data-uid="${uid}"] [data-col="duration_min"] input`).click();
+    const key = (await page.locator(".col .block.selected").getAttribute("data-key"))!;
+    const create = await saveBlock(page, key);
+    // update: the duration of the block just saved, in its card
+    await page.locator(`.block[data-key="${key}"]`).focus();
+    await page.keyboard.press("Enter");
+    await page.locator('.card-host [data-col="duration_min"] input').click();
     await page.keyboard.press("Control+a");
     await page.keyboard.type(i % 2 ? "0:45" : "0:40");
-    const update = await saveLine(page, uid!);
+    const update = await saveBlock(page, key);
     if (i > 0) updates.push(update);
-    await page.locator(`[data-uid="${uid}"]`).locator("xpath=following-sibling::*[@data-row='new'][1]").locator("input").first().focus().catch(() => {});
     return create;
   },
   clearPerfWeek,

@@ -470,7 +470,7 @@
         {#snippet actions()}
           {#if create && opened}
             {@const one = opened}
-            <IconButton icon="duplicate" label={t("ui.entry.duplicate")} disabled={!evaluate(create, [], parent).enabled} onclick={() => duplicate(one)} />
+            <IconButton icon="duplicate" label={t("ui.duplicate")} disabled={!evaluate(create, [], parent).enabled} onclick={() => duplicate(one)} />
           {/if}
           {#if remove && opened}
             {@const one = opened}

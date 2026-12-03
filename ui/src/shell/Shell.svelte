@@ -168,7 +168,7 @@
 
   {#if !flat && !rail}
     <footer class="status">
-      <span>{tn("ui.rows", session.status.rows)}</span>
+      {#if session.status.note}{@render session.status.note()}{:else}<span>{tn("ui.rows", session.status.rows)}</span>{/if}
       {#if session.status.selected}<span>{tn("ui.selected", session.status.selected)}</span>{/if}
       <span class="live" data-state={live.state}><Icon name="live" />{t(`ui.live.${live.state}`)}</span>
     </footer>

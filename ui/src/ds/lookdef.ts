@@ -24,33 +24,29 @@ export const valueTokens = [
   "h-control", "h-compact", "h-option", "h-commandbar", "h-contextual", "h-tab", "h-nav", "h-params", "h-status", "h-badge", "h-sep", "h-progress",
   "h-meter", "h-skeleton", "w-nav", "w-nav-collapsed", "w-drawer", "w-mark", "w-nav-mark", "w-flag",
   "s-0", "s-1", "s-2", "s-3", "s-4", "s-5", "s-6", "s-7", "s-8", "cell-pad", "panel-pad", "nav-inset", "pad-nav-item", "pad-field-label",
-  "pad-bar", "pad-params", "pad-entry-bar", "lead-icon-inset", "inset-content", "tab-inset", "tabs-gap", "pad-tabs",
+  "pad-bar", "pad-params", "inset-content", "tab-inset", "tabs-gap", "pad-tabs",
   "r-input", "r-button", "r-panel", "r-dialog", "r-nav", "r-bar", "r-scrollbar", "r-badge", "r-check", "r-row", "bw",
   "icon", "icon-nav", "icon-cell", "icon-sm", "icon-stroke", "icon-action", "checkbox", "checkbox-sm", "w-lead", "fs-lead", "dot", "dot-status", "swatch",
   "scrollbar", "scrollbar-inset",
   "ease", "ease-in", "ease-in-out", "z-overlay", "z-toast",
-  "focus-w", "focus-offset", "focus-ring", "input-border-bottom", "input-line", "input-focus-border", "input-focus-shadow", "control-shadow", "shadow-card",
+  "focus-w", "focus-offset", "focus-ring", "input-border-bottom", "input-line", "input-focus-shadow", "control-shadow", "shadow-card",
   "dialog-fill", "dialog-fill-hover", "dialog-fill-pressed", "text-on-dialog-fill", "bw-dialog-action",
   "chrome-nav", "chrome-bar", "bg-overlay", "nav-current", "mark", "row-alt", "grid-head", "grid-head-text", "grid-rule", "col-rule", "bar-rule",
   "total-rule", "nav-icon", "fs-nav-group", "option-hover", "option-hover-text", "option-hover-mark", "chrome-params", "chrome-status",
   "h-field", "h-footer", "w-search", "h-search", "r-search", "search-fill", "h-primary", "r-primary", "r-option", "fs-dialog-title", "text-button",
   "tab-active", "bw-check", "ripple", "check-inset", "check-rest",
   "w-switch", "h-switch", "switch-thumb", "switch-thumb-on", "switch-outline", "switch-track", "switch-thumb-off", "icon-switch",
-  "row-bleed", "fw-cell-agg", "cell-text-free", "cell-text-num", "fs-foot", "day-rule", "day-active", "day-off", "line-active", "line-rule", "h-line", "text-derived",
+  "row-bleed", "fw-cell-agg", "cell-text-free", "cell-text-num",
   "float-fill", "float-text", "float-rule", "fs-float", "fw-cell-subject",
-  "h-avatar", "fw-person", "h-tool", "icon-on", "w-param", "w-param-wide", "fs-params", "select-mark", "select-mark-text", "r-select-mark", "pad-select-mark", "input-border", "input-border-hover", "button-border", "button-border-hover", "grid-head-rule", "filter-row", "filter-row-rule", "sort-mark", "icon-filter", "h-filter", "pad-filter", "r-filter", "filter-fill", "fs-filter", "flag-fill", "flag-bar", "flag-text", "warning-on-fill", "cell-text-date", "count-fill", "count-text", "fw-count", "w-field-num", "w-field-date", "chart-grid", "chart-grid-dash", "chart-zero", "chart-current", "progress-track", "progress-track-rule", "progress-bar", "progress-target", "parts-rule", "tile-icon", "r-tile-icon", "tile-rule", "r-tile", "pad-tile", "tiles-fill", "gap-day", "pad-strip", "r-day", "day-fill", "day-ring", "day-active-text", "day-active-name", "day-active-sum", "day-active-figure", "day-active-today", "day-active-meter-track", "day-active-meter", "day-active-full", "day-active-mark", "line-field-rule", "line-field-fill",
+  "h-avatar", "fw-person", "h-tool", "icon-on", "w-param", "w-param-wide", "fs-params", "select-mark", "select-mark-text", "r-select-mark", "pad-select-mark", "input-border", "input-border-hover", "button-border", "button-border-hover", "grid-head-rule", "filter-row", "filter-row-rule", "sort-mark", "icon-filter", "h-filter", "pad-filter", "r-filter", "filter-fill", "fs-filter", "flag-fill", "flag-bar", "flag-text", "warning-on-fill", "cell-text-date", "count-fill", "count-text", "fw-count", "w-field-num", "w-field-date", "chart-grid", "chart-grid-dash", "chart-zero", "chart-current", "progress-track", "progress-track-rule", "progress-bar", "progress-target", "parts-rule", "tile-icon", "r-tile-icon", "tile-rule", "r-tile", "pad-tile", "tiles-fill",
   "combo-mark",
   "fs-donut",
-  "r-line-field",
   "w-app-mark",
   "fs-form",
   "pad-toast-icon", "r-toast-icon", "toast-icon-fill", "toast-error", "toast-success", "toast-info",
   "min-param-field",
-  "line-field-mark",
   "h-note",
-  "line-field-anchor",
   "seg-clip",
-  "line-field-gap",
   "dialog-rule",
   "r-popover",
   "popover-rule",
@@ -58,19 +54,12 @@ export const valueTokens = [
   "r-swatch",
   "r-float",
   "toast-bottom",
-  "line-field-label",
-  "foot-chip-rule",
-  "pad-foot-chip",
-  "lh-foot-chip",
-  "h-foot-chip",
   "seg-on-ring",
   "seg-check",
   "seg-divider",
   "r-seg",
   "w-seg",
   "seg-pad",
-  "fw-week",
-  "fs-week",
   "mark-ink",
   "mark-tint",
   "fs-person",
@@ -112,6 +101,8 @@ export const valueTokens = [
   "group-inset", "group-gap", "group-indent",
   // a check box's state layer (hover, focus) and a scroll bar's thumb
   "check-state", "scrollbar-thumb",
+  // the calendar (SPEC §20 Calendrier)
+  "w-cal-pane", "pad-cal-pane", "cal-pane-rule", "cal-gap", "w-cal-gutter", "h-cal-hour", "h-cal-head", "pad-cal-head", "cal-head-rule", "cal-heads-rule", "h-cal-allday", "cal-allday-rule", "cal-allday-label", "fs-cal-allday", "cal-band-inset", "r-cal-band", "fw-cal-band", "cal-band-icon", "cal-weekend-fr", "w-cal-fold", "cal-grid-end", "cal-rule-start", "cal-gutter-pad", "cal-hour-rule", "cal-half-rule", "cal-col-rule", "cal-noon-label", "r-cal-block", "pad-cal-block", "fs-cal-block", "lh-cal-block", "fs-cal-title", "fw-cal-title", "tracking-cal-block", "cal-mark-room", "cal-mark-top", "cal-mark-right", "icon-cal-mark", "w-cal-bar", "cal-block-gap", "cal-inset-l", "cal-inset-r", "cal-lane-gap", "h-cal-grip", "cal-hatch", "cal-origin-opacity", "cal-sub-opacity", "bw-cal-open", "fs-cal-day", "fw-cal-day", "lh-cal-day", "tracking-cal-day", "fw-cal-today", "fw-cal-today-name", "w-cal-today", "h-cal-day-line", "fs-cal-sums", "cal-head-inset", "cal-now-rule", "dot-cal-now", "pad-cal-pill", "fs-cal-holiday", "pad-cal-tip", "r-cal-tip", "cal-month-weekend-fr", "pad-cal-month", "cal-month-names-rule", "cal-month-rule", "fs-cal-month-name", "fw-cal-month-name", "tracking-cal-month-name", "pad-cal-month-name", "cal-month-align", "w-cal-weeknum", "pad-cal-cell", "h-cal-cell-head", "fs-cal-cell", "fw-cal-cell", "lh-cal-cell", "fs-cal-cell-small", "pad-cal-today", "h-cal-item", "cal-item-gap", "pad-cal-item", "r-cal-item", "fs-cal-item", "dot-cal-item", "h-cal-dot", "r-cal-dot", "fw-cal-more", "h-cal-strip", "fs-cal-mini", "fs-cal-mini-title", "fw-cal-mini-title", "pad-cal-mini-head", "w-cal-mini-day", "cal-mini-gap", "h-cal-mini-name", "fw-cal-mini-name", "cal-mini-case", "h-cal-mini-day", "r-cal-mini-sel", "r-cal-mini-end", "h-cal-section", "cal-section-gap", "pad-cal-section", "fs-cal-section", "fw-cal-section", "h-cal-person", "pad-cal-person", "r-cal-person", "cal-person-gap", "fw-cal-chosen", "fs-cal-sums-pane", "lh-cal-sums", "fw-cal-sum", "h-cal-project", "cal-project-rule", "fs-cal-project", "h-cal-project-bar", "pad-cal-sums-card", "r-cal-sums-card", "fs-cal-total", "fw-cal-total", "h-cal-nav", "pad-cal-nav", "cal-nav-rule", "w-cal-person-pick", "fs-cal-heading", "fw-cal-heading", "h-cal-chip", "pad-cal-chip", "w-cal-card", "h-cal-card", "pad-cal-card", "r-cal-card", "fs-cal-card", "fs-cal-card-title", "fw-cal-card-title", "icon-cal-card", "h-cal-band", "cal-band-bleed", "cal-card-bleed", "cal-swatch-top", "pad-cal-card-head", "pad-cal-card-row", "h-cal-card-row", "w-cal-card-label", "pad-cal-card-foot", "cal-card-foot-rule", "pad-cal-badge", "fw-cal-badge", "cal-legend-gap", "fs-cal-legend", "fw-cal-legend", "w-cal-swatch", "h-cal-swatch", "r-cal-swatch", "cal-swatch-bar", "pad-cal-corner", "dot-cal-key", "r-cal-key",
   // the colours of a whole's parts (a donut), in order
   "part-1", "part-2", "part-3", "part-4", "part-5", "part-6",
 ] as const;
@@ -128,8 +119,6 @@ export const themeTokens = [
   "dialog-bg",
   "inverse-accent",
   "check-rule",
-  "foot-chip-neg-text",
-  "foot-chip-neg",
   "meter-track",
   "seg-on-text",
   "seg-on",
@@ -143,6 +132,8 @@ export const themeTokens = [
   "me-fill",
   "app-mark-text",
   "app-mark-fill",
+  // the calendar (SPEC §20 Calendrier): project hues, people hues, and its colours
+  "cal-hue-1", "cal-hue-2", "cal-hue-3", "cal-hue-4", "cal-hue-5", "cal-hue-6", "cal-person-1", "cal-person-2", "cal-person-3", "cal-person-4", "cal-person-5", "cal-person-6", "cal-tint", "cal-tint-person", "cal-tint-base", "cal-ink", "cal-ink-person", "cal-ink-base", "cal-sub", "cal-hover", "cal-ring", "cal-line", "cal-line-base", "cal-open-fill", "cal-mark", "cal-mark-mix", "cal-state-layer", "shadow-cal-hover", "cal-selected-ring", "cal-bg", "cal-head-fill", "cal-hour-text", "cal-weekend-fill", "cal-holiday-fill", "cal-locked-fill", "cal-fold-fill", "cal-off-hours", "cal-noon", "cal-now", "cal-now-faint", "cal-today", "cal-cursor", "cal-sweep", "cal-tip-fill", "cal-tip-text", "cal-tip-shadow", "cal-band-fill", "cal-band-text", "cal-month-name", "cal-month-off", "cal-month-holiday", "cal-month-locked", "cal-month-today", "cal-month-today-mark", "cal-short", "cal-more", "cal-month-tint", "cal-mini-sel", "cal-mini-sel-text", "cal-pane-fill", "cal-section-text", "cal-chosen", "cal-add", "cal-open-text", "cal-project-bar", "cal-sums-card", "cal-nav-fill", "cal-card-fill", "cal-card-icon", "cal-badge-fill", "cal-badge-text", "cal-badge-tint", "cal-swatch-open", "cal-selected-mix", "cal-selected-base", "cal-selected-text",
   // identity hues: a person's mark, a screen's icon in the nav
   "hue-1", "hue-2", "hue-3", "hue-4", "hue-5", "hue-6", "hue-7", "hue-8",
 ] as const;
@@ -178,6 +169,20 @@ export type Forms = {
   ticks: "value" | "number";
   views: "button" | "icon" | "popup";
   meter: "track" | "over";
+  // the calendar (SPEC §20 Calendrier): its period bar; the pane (mini month, people, sums) or the margin; a day's
+  // head; an activity's block; the weekend's columns; a month's day; the current time; a block's detail; the legend;
+  // the hours of the gutter; a public holiday in the week
+  calNav: "bar" | "title" | "row" | "inline";
+  calPane: "side" | "people" | "drawer" | "margin";
+  dayHead: "meter" | "line" | "circle" | "numeral";
+  calBlock: "bar" | "edge" | "chip" | "card";
+  weekend: "hidden" | "narrow" | "full" | "folded";
+  calMonth: "lines" | "dots" | "chips" | "strip";
+  nowLine: "dot" | "gutter" | "pill";
+  calCard: "card" | "popover" | "sheet" | "properties";
+  calLegend: "status" | "corner" | "margin";
+  hours: "padded" | "plain" | "bare";
+  holiday: "band" | "column";
 };
 
 export type LookDef = {
