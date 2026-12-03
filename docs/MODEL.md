@@ -112,7 +112,7 @@ Même ordre pour humain, agent, reaction et job :
 
 ## 10. Live
 
-- Un stream SSE par session
+- Un flux live par session (long-poll avec curseur)
 - Event commité → Postgres `NOTIFY` → chaque instance → ses streams
 - Dependency key = (table root, id) ; une command invalide les roots des rows qu'elle a changées
 - Le stream porte les clés, filtrées par le reach de la session ; le client relance ses views touchées ; le serveur ne garde aucun état d'abonnement
@@ -122,7 +122,7 @@ Même ordre pour humain, agent, reaction et job :
 ## 11. Surfaces
 
 - Le registry est une donnée : manifest sqlc (queries, params, commentaires) + catalog Postgres (types, FK) + déclarations des modules
-- Un registry de views et commands → HTTP JSON + SSE (Huma, OpenAPI), MCP (Go SDK officiel), CLI `sor`, client TypeScript ; tous dérivés, sans code par opération
+- Un registry de views et commands → HTTP JSON + live (Huma, OpenAPI), MCP (Go SDK officiel), CLI `sor`, client TypeScript ; tous dérivés, sans code par opération
 - UI : SPA Svelte 5 + TypeScript ; un écran = views live + commands
 - Bouton actif = action ∧ reach ∧ capability ; inactif, il nomme ses conditions fausses
 - Écrans génériques (list, form, grid, pivot, run) rendus depuis le registry ; écrans denses écrits à la main ; grid et planning maison, virtualisés

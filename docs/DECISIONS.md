@@ -378,6 +378,14 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Construit : `a5a3758..feabf1c` ; B1 65 ms (30 ms au retour), B3 37–45 ms ; smoke vert. Abandonné de l'ancienne grille : vue jour, colonne montant
 - Trouvé, non corrigé : le stream live ne passe pas par le tunnel du PM ; `ceramic` montre « Créer » deux fois ; la carte défile avec la grille ; la légende coupe les labels longs ; des vacances sur plusieurs jours restent des blocs, pas une barre
 
+### D56. Le live en long-poll avec curseur
+
+- Constat : un reverse proxy qui met en tampon les réponses en streaming (le tunnel du PM le fait, aucun header n'y change rien) ne laisse passer aucune clé SSE avant la fin de la réponse
+- Décision : `GET /api/live?after=<cursor>` rend `{cursor, keys, reset}` dès qu'une clé suit le curseur, sinon après 25 s ; le hub garde une fenêtre de 1024 clés par epoch ; un curseur perdu reçoit `reset`. Remplace le stream SSE de D9 / D18
+- Pourquoi : une réponse complète traverse tout proxy ; le serveur ne garde toujours aucun état par lecteur, seulement une fenêtre de clés
+- Construit : `a3e9655` ; clé vue dans un second navigateur en 0,93 s à travers le tunnel
+- Trouvé, non corrigé : `ViewScreen` dessine encore sa propre action principale au lieu de `ds/Primary.svelte` (deux sources) ; la règle `fit` des listes enfants touche aussi les drawers des autres écrans quand ils débordent
+
 ### D39. Registres du kernel
 
 - `event`, `run`, `file` sont écrits par le kernel hors pipeline ; toute autre row change par une command. La règle sur les sous-requêtes corrélées (D24) vaut pour une projection agrégée en masse, pas pour un root lu par pages

@@ -231,7 +231,7 @@ returning tbl, row_id, root_table, root_id
 - Historique d'une row : view kernel `history(root_table, root_id)`, servie après lecture du root par sa view liste (capability, reach)
 - Partitions : créées par `sor migrate` (mois courant −1 à +2) et par un job mensuel, dans `event_parts`
 - Live : au commit, `pg_notify('sor_live', {"t": root_table, "ids": […], "a": [anchors], "c": command, "e": call})` ; plus de 200 ids → `ids` omis (toute la table)
-- Chaque instance a une connexion `LISTEN` et diffuse aux streams SSE (`GET /api/live`) ; un stream reçoit une clé si la table n'a pas d'anchor ou si `a` ∩ son reach ≠ ∅
+- Chaque instance a une connexion `LISTEN` et garde les 1024 dernières clés numérotées dans une epoch (un re-LISTEN ouvre une epoch) ; `GET /api/live?after=<cursor>` répond dès qu'une clé suit le curseur, sinon après 25 s (long-poll) ; un curseur d'une autre epoch ou trop en retard reçoit `reset` et le client revalide tout ; ; une lecture reçoit une clé si la table n'a pas d'anchor ou si `a` ∩ son reach ≠ ∅
 - Le client relance ses views dont les roots contiennent `t` (debounce 50 ms) ; reconnexion = tout relancer ; le serveur ne garde aucun état d'abonnement
 - Un stream ne perd jamais une clé en silence : s'il ne peut pas la recevoir, ou si la connexion `LISTEN` du serveur est rétablie, le stream est fermé ; le navigateur se reconnecte et le client revalide tout. C'est ce qui permet au cache client de tenir une entrée pour fraîche
 - Progress d'un run : update de sa row `run` hors transaction du run, même canal
@@ -267,7 +267,7 @@ returning tbl, row_id, root_table, root_id
 |---|---|
 | `POST /api/v/{view}` | view enveloppée |
 | `POST /api/c/{command}` | command ou run |
-| `GET /api/live` | SSE |
+| `GET /api/live?after=<cursor>` | long-poll JSON |
 | `GET /api/meta` | registry pour l'UI et les agents |
 | `GET /api/me` | principal, fonctions, reach |
 | `GET /api/labels/{lang}` | labels |
@@ -322,7 +322,7 @@ type Meta = { version: string /* empreinte du registry */; tables: Table[]; view
 //   200: { call: string /* = e du live */; changed: { table: string; ids: number[] }[];
 //          ids: number[] /* roots de la command, créés compris */; run?: number }
 // erreurs: application/problem+json { status, title, code, needs?, action?, rejected?: { id: number; conditions: string[]; row: object }[], constraint?, errors? }
-// GET /api/live            SSE, data: { t: string; ids?: number[]; c: string; e: string }
+// GET /api/live?after=      { cursor: string; keys: { t: string; ids?: number[]; c: string; e: string }[]; reset: boolean }
 // GET /api/labels/{lang}   { [key: string]: string }
 // POST /api/files/presign  { hash, size, type } → { exists: boolean; url?: string; headers?: Record<string, string> }
 // POST /api/files          { hash, name, type } → { id: number }
@@ -753,6 +753,8 @@ Le calendrier est l'écran où l'on saisit ses heures ; il remplace la grille de
 - Détail d'un bloc (clic) : le popover ou le panneau du look, avec frais (upload du ticket, montant pré-rempli par l'OCR en live), classes d'heures, historique
 - Sauvegarde : create puis update des champs changés ; indicateur par bloc (en cours, sauvé, refusé + conditions)
 - Jours verrouillés ou fériés : pas de création ni de déplacement dedans ; un bloc validé ne se déplace pas
+- Absences : une activity d'une task de kind autre que `service` qui couvre tout le dû du jour est une journée d'absence ; des journées consécutives (même task, project, personne) forment une barre continue (rangée « Journée » en semaine, première ligne en mois)
+- Une seule action principale par écran, dessinée par la forme `primary` du look (`ds/Primary.svelte`) ; la carte d'un bloc reste ancrée à son bloc au défilement ; une liste enfant dans une carte cède la largeur de ses colonnes texte jusqu'à leur label avant de défiler
 - Précisé en construisant : un clic sur un créneau crée une heure ; un férié bloque création et déplacement seulement s'il ne laisse aucun temps dû (une veille de fête en laisse) ; un week-end masqué ou replié s'affiche quand il porte des activities ; une activity sans validation requise est pleine, sans coche ; l'édition « sur place » est la carte du look ouverte à côté du bloc ; Ctrl+D enregistre la copie sur le prochain jour libre et ouvert ; un bloc facturé est en lecture seule
 - Formes du calendrier : `calNav`, `calPane`, `dayHead`, `calBlock`, `weekend`, `calMonth`, `nowLine`, `calCard`, `calLegend`, `hours`, `holiday` (valeurs par look dans `ds/looks/*.ts`)
 - Le calendrier est un composant du design system (`ds/`), il lit les formes de son look (panneau latéral, marge, en-tête de jour, bloc) ; l'écran compose ce composant et ne lit aucune forme
