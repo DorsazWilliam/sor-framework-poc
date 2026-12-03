@@ -329,9 +329,10 @@
   .dest[aria-current="page"] .indicator {
     background: var(--nav-current);
   }
+  /* The card stands apart from the rail by a gutter, as from the window's edges. */
   :global([data-form-nav="rail"]) main {
     flex-direction: column;
-    margin: 0 var(--s-6) var(--s-6) 0;
+    margin: 0 var(--s-6) var(--s-6) var(--s-4);
     border-radius: var(--r-sheet);
     background: var(--surface);
     overflow: hidden;

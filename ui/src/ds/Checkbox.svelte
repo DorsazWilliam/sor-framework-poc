@@ -26,7 +26,7 @@
 {:else}
   <Checkbox.Root class="checkbox" bind:checked {indeterminate} {id} aria-label={label} {onCheckedChange}>
     {#snippet children({ checked, indeterminate })}
-      {#if indeterminate}<Icon name="indeterminate" />{:else if checked}<Icon name="checked" />{/if}
+      {#if indeterminate}<Icon name="indeterminate" />{:else if checked}<Icon name="box-checked" />{/if}
     {/snippet}
   </Checkbox.Root>
 {/if}

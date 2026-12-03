@@ -4,8 +4,9 @@ import type { IconSet } from "./icons/names";
 
 // Lengths in px that code also reads to lay out (grid rows and header, group rows, the total row, chart rows, check
 // column, a donut's ring; a chart's height, a donut's, the space a value tick takes, a progress track and its bar, the
-// largest heatmap cell).
-export const sizeTokens = ["h-row", "h-group", "h-total", "h-grid-header", "h-chart-row", "w-check", "w-ring", "h-chart", "h-donut", "h-tick", "h-track", "h-track-bar", "w-heat"] as const;
+// largest heatmap cell), and one count: the lines a column header's label may take, its column widening to hold it
+// (0: the label keeps the column's width and is cut).
+export const sizeTokens = ["h-row", "h-group", "h-total", "h-grid-header", "h-chart-row", "w-check", "w-ring", "h-chart", "h-donut", "h-tick", "h-track", "h-track-bar", "w-heat", "head-lines"] as const;
 
 // The weight of a chart's form in a row of tiles (dashboard): numbers code reads, not CSS.
 export const weightTokens = ["grow-bar", "grow-hbar", "grow-line", "grow-donut", "grow-progress", "grow-heatmap", "grow-table"] as const;
@@ -103,6 +104,14 @@ export const valueTokens = [
   "fs-app",
   "r-sheet",
   "h-appbar",
+  // a cut cell text: whether its own box clips it (else its cell does) and how it ends (clip, ellipsis)
+  "cell-text-clip", "cell-overflow",
+  // the rule under the grid's header while the list is at its top (the rows pass under the header: grid-head-rule)
+  "grid-head-rule-rest",
+  // a group row: where its chevron starts, the gap to its label; how far a group's rows are indented per level
+  "group-inset", "group-gap", "group-indent",
+  // a check box's state layer (hover, focus) and a scroll bar's thumb
+  "check-state", "scrollbar-thumb",
   // the colours of a whole's parts (a donut), in order
   "part-1", "part-2", "part-3", "part-4", "part-5", "part-6",
 ] as const;

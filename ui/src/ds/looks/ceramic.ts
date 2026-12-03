@@ -120,8 +120,9 @@ export const ceramic: LookDef = {
     dot: "6px",
     "dot-status": "8px",
     swatch: "10px",
-    scrollbar: "12px",
-    "scrollbar-inset": "3px",
+    // a thin scroll bar: a 6 px thumb in an 8 px track
+    scrollbar: "8px",
+    "scrollbar-inset": "1px",
 
     // md.sys.motion: duration short4, easing standard; the ripple grows in 450 ms (md-ripple PRESS_GROW_MS)
     dur: "200ms",
@@ -363,6 +364,20 @@ export const ceramic: LookDef = {
     "fs-app": "22px",
     "r-sheet": "16px",
     "h-appbar": "64px",
+    // A header label takes up to two lines of the 56 px header; a cut value ends in an ellipsis.
+    "head-lines": 2,
+    "cell-overflow": "ellipsis",
+    "cell-text-clip": "hidden",
+    // The rule under the header shows once rows pass under it.
+    "grid-head-rule-rest": "var(--bw) solid transparent",
+    // A group row's chevron sits in the check column, where a row's check box is; its label starts under the first
+    // column's header; a group's rows keep their check boxes in that column.
+    "group-inset": "var(--check-inset)",
+    "group-gap": "calc(var(--w-check) + 12px - var(--check-inset) - var(--icon-sm))",
+    "group-indent": "0px",
+    // md.comp.checkbox: state layer 40 px
+    "check-state": "40px",
+    "scrollbar-thumb": "var(--border)",
   },
 
   // Roles of the scheme: bg-app surface-container-low, surface surface-container-lowest, surface-subtle surface-container,

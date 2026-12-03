@@ -56,7 +56,7 @@
   });
   // The list form `sections` opens a list whose state and screen say nothing of the group grouped by its first date
   // column, groups open (SPEC §20 Looks).
-  const sections = look.form.list === "sections";
+  const sections = $derived(look.form.list === "sections");
   const firstDate = () => v.columns.find((c) => c.type === "date")?.name;
   const defaultGroup = () => (screen.wrap?.group ? wrap.group : sections && firstDate() ? [firstDate()!] : []);
   // Full state from a partial one (URL or saved view; ignored for a child screen) over the screen's defaults and wrap.
@@ -85,9 +85,10 @@
   let detail = $state<{ id: number | null } | null>(null);
   // The detail form `inspector`: a column the user shows or hides (a preference of the workstation), showing the row
   // selected alone or the row being created; `drawer`: opened on a row, following a single selection.
-  const inspector = look.form.detail === "inspector";
-  let inspecting = $state(inspector && stored("inspector") === "open");
-  const showInspector = (on: boolean) => (store("inspector", on ? "open" : "closed"), (inspecting = on));
+  const inspector = $derived(look.form.detail === "inspector");
+  let shownInspector = $state(stored("inspector") === "open");
+  const inspecting = $derived(inspector && shownInspector);
+  const showInspector = (on: boolean) => (store("inspector", on ? "open" : "closed"), (shownInspector = on));
   let dialog = $state<Command | null>(null);
   let drawerWidth = $state(420);
 
@@ -149,7 +150,7 @@
   // reading order with the columns no one types in hidden (they stay one click away).
   const main = $derived(wrap.agg.find((a) => a.fn !== "count")?.col);
   const arranged = $derived(
-    look.form.columns === "reading" ? reading(columns, tbl, main) : look.form.columns === "typed" ? typed(columns, tbl) : { columns, hidden: [], fill: undefined },
+    look.form.columns === "reading" ? reading(columns, tbl, main) : look.form.columns === "typed" ? typed(columns, tbl) : { columns, hidden: [], fill: [] },
   );
   const all = $derived([...arranged.columns, ...arranged.hidden]);
   const listed = $derived(chosen ? all.filter((c) => chosen!.includes(c.name)) : arranged.columns);
@@ -314,6 +315,25 @@
 
 <svelte:window onkeydown={nested ? undefined : shortcut} />
 
+<!-- The inspector's toggle and the create button of the primary form `header`. -->
+{#snippet tools()}
+  {#if inspector && tbl}
+    <IconButton icon="details" label={t("ui.inspector")} aria-pressed={inspecting} onclick={() => showInspector(!inspecting)} />
+  {/if}
+{/snippet}
+{#snippet createButton()}
+  {#if primary && look.form.primary === "header"}
+    {@const s = evaluate(primary, rows, parent)}
+    <span class="create">
+      <Tooltip text={s.enabled ? "" : s.reasons.join(" · ")}>
+        <Button variant="primary" icon="create" disabled={!s.enabled} data-command={primary.name} title={t(`cmd.${primary.name}`)} onclick={() => invoke(primary!)}>
+          {label(primary)}<kbd class="kbd">N</kbd>
+        </Button>
+      </Tooltip>
+    </span>
+  {/if}
+{/snippet}
+
 {#snippet commandButtons()}
   {#each barCmds as c, i (c.name)}
     {@const s = evaluate(c, rows, parent)}
@@ -354,26 +374,12 @@
         {/snippet}
       </CommandBar>
     </div>
-  {:else if look.form.heading !== "tab" || barCmds.length || (inspector && tbl)}
-    <!-- heading: tab: the screen's tab names it; a list without commands of its own has no header. -->
+  {:else if look.form.heading !== "tab"}
     <CommandBar title={screenLabel(screen)} {subtitle}>
       {@render commandButtons()}
       {#snippet end()}
-        {#if inspector && tbl}
-          <IconButton icon="details" label={t("ui.inspector")} aria-pressed={inspecting} onclick={() => showInspector(!inspecting)} />
-        {/if}
-        <BarEnd>
-          {#if primary && look.form.primary === "header"}
-            {@const s = evaluate(primary, rows, parent)}
-            <span class="create">
-              <Tooltip text={s.enabled ? "" : s.reasons.join(" · ")}>
-                <Button variant="primary" icon="create" disabled={!s.enabled} data-command={primary.name} title={t(`cmd.${primary.name}`)} onclick={() => invoke(primary!)}>
-                  {label(primary)}<kbd class="kbd">N</kbd>
-                </Button>
-              </Tooltip>
-            </span>
-          {/if}
-        </BarEnd>
+        {@render tools()}
+        <BarEnd>{@render createButton()}</BarEnd>
       {/snippet}
     </CommandBar>
   {/if}
@@ -403,6 +409,9 @@
         </Menu>
       {/if}
       {#if !nested}<SavedViews screen={screen.id} {current} {apply} />{/if}
+      <!-- heading: tab: the screen's tab names it; no row holds a lone control: the screen's commands and tools end
+           the chip row. -->
+      {#if !nested && look.form.heading === "tab"}{@render commandButtons()}{@render tools()}{@render createButton()}{/if}
     </Params>
   {/if}
 

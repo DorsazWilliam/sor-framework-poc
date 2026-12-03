@@ -346,6 +346,15 @@ export const graphite: LookDef = {
     "fs-app": "var(--fs-section)",
     "r-sheet": "var(--r-panel)",
     "h-appbar": "var(--h-commandbar)",
+    "head-lines": 0,
+    "cell-overflow": "clip",
+    "cell-text-clip": "visible",
+    "grid-head-rule-rest": "var(--grid-head-rule)",
+    "group-inset": "8px",
+    "group-gap": "var(--s-3)",
+    "group-indent": "var(--s-5)",
+    "check-state": "0px",
+    "scrollbar-thumb": "var(--border-strong)",
   },
 
   light: {

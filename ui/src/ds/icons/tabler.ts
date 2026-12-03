@@ -106,6 +106,7 @@ export const tabler: IconSet = {
   settings: Settings,
   app: Clock,
   checked: Check,
+  "box-checked": Check,
   indeterminate: Minus,
   dropdown: Selector,
   calendar: Calendar,

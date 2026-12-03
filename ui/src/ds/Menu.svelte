@@ -56,6 +56,7 @@
       class={fit ? "popover menu fit" : "popover menu"}
       {align}
       sideOffset={4}
+      collisionPadding={8}
       onOpenAutoFocus={(e) => {
         if (!searchable) return;
         e.preventDefault();

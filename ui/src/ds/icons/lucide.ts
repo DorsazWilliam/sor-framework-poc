@@ -108,6 +108,7 @@ export const lucide: IconSet = {
   settings: Settings,
   app: Clock,
   checked: Check,
+  "box-checked": Check,
   indeterminate: Minus,
   dropdown: ChevronsUpDown,
   calendar: Calendar,

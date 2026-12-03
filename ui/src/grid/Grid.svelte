@@ -41,8 +41,8 @@
     flags?: Map<number, string[]>;
     onopen?: (row: Row) => void;
     cell?: Snippet<[Row, Col]>;
-    // the column that takes the list's free width; the column that says what a row is about
-    fill?: string;
+    // the columns that take the list's free width; the column that says what a row is about
+    fill?: string[];
     subject?: string;
   } = $props();
 
@@ -51,6 +51,7 @@
   let gridEl = $state<HTMLDivElement>();
   let viewport = $state<HTMLDivElement>();
   let scrollTop = $state(0);
+  let scrollLeft = $state(0);
   let height = $state(0);
   let active = $state(-1);
   let anchor = -1;
@@ -59,7 +60,22 @@
   // by are the section's title, not columns.
   const sections = $derived(look.form.list === "sections");
   const columns = $derived(sections ? given.filter((c) => !source.q.group.includes(c.name)) : given);
-  const w = (c: Col) => widths[c.name] ?? defaultWidth(c);
+  // A column's width (SPEC §20 Looks): the user's, else its type's, widened to hold its header label on the lines the
+  // look gives it; the fill columns share the list's free width, each up to what its widest value on the list shown
+  // needs. What is left stays after the last column: no band opens between two columns.
+  let viewWidth = $state(0);
+  let headNeed = $state.raw<Record<string, number>>({});
+  let valueNeed = $state.raw<Record<string, number>>({});
+  const base = (c: Col) =>
+    widths[c.name] ?? Math.max(defaultWidth(c), headNeed[c.name] ?? 0, fill?.includes(c.name) || !look.size.headLines ? 0 : (valueNeed[c.name] ?? 0));
+  const extra = $derived.by(() => {
+    const free = viewWidth - columns.reduce((s, c) => s + base(c), look.size.check);
+    const want = new Map(columns.filter((c) => fill?.includes(c.name) && widths[c.name] == null).map((c) => [c.name, Math.max(0, (valueNeed[c.name] ?? 0) - base(c))]));
+    const sum = [...want.values()].reduce((a, b) => a + b, 0);
+    if (free <= 0 || sum === 0) return new Map<string, number>();
+    return new Map([...want].map(([k, v]) => [k, Math.floor(v * Math.min(1, free / sum))]));
+  });
+  const w = (c: Col) => base(c) + (extra.get(c.name) ?? 0);
   const total = $derived(columns.reduce((s, c) => s + w(c), look.size.check));
   // The filter row is the grid's in the filter form `fields`; in `sentence` the filters are pills above the list.
   const filterRow = $derived(look.form.filters === "fields");
@@ -111,6 +127,80 @@
     ready = source.ready && (source.length === 0 || !!source.entry(first));
   });
 
+  // What the header labels and the values need, measured in their own font once laid out (again when a font loads): a
+  // label on up to `head-lines` lines, the widest value of the list shown (the page, else the rows read first). A
+  // cell's padding and the header's sort mark are counted in. A look without header lines keeps the types' widths, but
+  // for its fill columns.
+  const pen = document.createElement("canvas").getContext("2d")!;
+  let fonts = $state(0);
+  $effect(() => {
+    const loaded = () => fonts++;
+    document.fonts.addEventListener("loadingdone", loaded);
+    return () => document.fonts.removeEventListener("loadingdone", loaded);
+  });
+  function measure(el: Element) {
+    const cs = getComputedStyle(el);
+    pen.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    pen.letterSpacing = cs.letterSpacing;
+    return (x: string) => pen.measureText(x).width;
+  }
+  // The scroll box's inner width; a scroll bar that comes or goes changes it without resizing the box: its header,
+  // as wide as that inner width at least, tells.
+  function inner(el: HTMLElement) {
+    const ro = new ResizeObserver(() => (viewWidth = el.clientWidth));
+    ro.observe(el);
+    ro.observe(el.firstElementChild!);
+    return () => ro.disconnect();
+  }
+  const padX = (el: Element) => parseFloat(getComputedStyle(el).paddingLeft) + parseFloat(getComputedStyle(el).paddingRight);
+  $effect(() => {
+    const lines = look.size.headLines;
+    void fonts;
+    const heads = [...(gridEl?.querySelectorAll<HTMLElement>(".hrow .hbtn") ?? [])];
+    if (!lines || heads.length !== columns.length) return void (headNeed = {});
+    const cs = getComputedStyle(heads[0]);
+    const mark = parseFloat(cs.getPropertyValue("--icon-sm")) + parseFloat(cs.columnGap);
+    const tw = measure(heads[0].querySelector("span") ?? heads[0]);
+    const fit = (text: string) => {
+      const words = text.split(" ");
+      if (lines < 2 || words.length < 2) return tw(text);
+      return Math.min(...words.slice(1).map((_, i) => Math.max(tw(words.slice(0, i + 1).join(" ")), tw(words.slice(i + 1).join(" ")))));
+    };
+    headNeed = Object.fromEntries(columns.map((c) => [c.name, Math.ceil(fit(label(c)) + padX(heads[0]) + mark)]));
+  });
+  $effect(() => {
+    void fonts;
+    // the entries first: the effect runs again when they are read, and their rows laid out
+    const entries: ReturnType<Source["entry"]>[] = [];
+    for (let i = start; i < (paged ? end : Math.min(source.length, 200)); i++) entries.push(source.entry(i));
+    void columns;
+    const body = gridEl?.querySelector(".body");
+    const row = body?.querySelector(".row[data-id]");
+    const group = body?.querySelector(".row.group");
+    if (!row && !group) return void (valueNeed = {});
+    // A column's cell, on a row, else on a group row (its aggregate); what it shows of an entry.
+    const cellOf = (i: number) => row?.children[i + 1] ?? (i >= lead ? group?.children[i - lead + 1] : undefined);
+    const shows = (c: Col, i: number, e: ReturnType<Source["entry"]>) =>
+      e?.kind === "row" ? display(c, e.row[c.name]) : e?.kind === "group" && i >= lead && aggKey(c) ? display({ ...c, ref: undefined, enum: undefined }, e.row[aggKey(c)!]) : "";
+    const need = Object.fromEntries(columns.flatMap((c, i) => {
+      const cell = cellOf(i);
+      if (!cell || c.type === "bool" || c.ref === "file") return [];
+      const tw = measure(cell);
+      return [[c.name, Math.ceil(Math.max(0, ...entries.map((e) => tw(String(shows(c, i, e) ?? ""))))) + padX(cell) + 1]];
+    }));
+    // A group row's label spans the leading columns: the first one takes what the label needs past the others.
+    const label = group?.querySelector<HTMLElement>(".lead > span");
+    if (label && lead > 0) {
+      const lw = measure(label);
+      const cs = getComputedStyle(label.parentElement!);
+      const after = ((label.nextElementSibling as HTMLElement | null)?.offsetWidth ?? 0) + parseFloat(cs.columnGap) + parseFloat(cs.paddingRight);
+      const widest = Math.max(0, ...entries.map((e) => (e?.kind === "group" ? lw(source.q.group.map((g) => groupLabel(g, e.row[g])).join(" · ")) : 0)));
+      const others = columns.slice(1, lead).reduce((s, c) => s + defaultWidth(c), look.size.check);
+      need[columns[0].name] = Math.max(need[columns[0].name] ?? 0, Math.ceil(label.offsetLeft + widest + after - others) + 1);
+    }
+    valueNeed = need;
+  });
+
   const aggKey = (c: Col) => {
     const a = source.q.agg.find((x) => x.col === c.name);
     return a && (a.fn === "count" ? "count" : `${a.fn}_${a.col}`);
@@ -122,8 +212,11 @@
   });
   // The summed columns the list shows, the main one first (the page footer's totals).
   const sums = $derived(columns.filter((c) => aggKey(c) && aggKey(c) !== "count").sort((a, b) => +(b.name === main) - +(a.name === main)));
-  const leadFill = $derived(columns.slice(0, lead).some((c) => c.name === fill));
   const leadWidth = $derived(columns.slice(0, lead).reduce((s, c) => s + w(c), look.size.check));
+  // The columns that stay put when the list scrolls sideways, with the check column: those a group row's label spans
+  // (before the first aggregate), else the first; where each starts.
+  const pinned = $derived(lead < columns.length ? lead : 1);
+  const pinAt = $derived(columns.slice(0, pinned).reduce<number[]>((at, c, i) => [...at, i ? at[i - 1] + w(columns[i - 1]) : look.size.check], []));
 
   const idOf = (r: Row) => r.id as number | undefined;
   // The selection form `fill` has no check boxes: a click selects, Ctrl/Cmd and Shift add, Ctrl/Cmd+A selects all.
@@ -241,7 +334,8 @@
 
   function titleIfTruncated(e: MouseEvent) {
     const c = (e.target as HTMLElement).closest<HTMLElement>(".cell");
-    if (c) c.title = c.scrollWidth > c.clientWidth ? c.innerText : "";
+    const t = c?.querySelector<HTMLElement>(".text") ?? c;
+    if (c && t) c.title = t.scrollWidth > t.clientWidth ? c.innerText : "";
   }
 
   function resize(c: Col, e: PointerEvent) {
@@ -261,7 +355,7 @@
   {:else if c.ref === "file"}
     {#if v != null}<Icon name="attachment" />{/if}
   {:else}
-    {display(c, v)}
+    <span class="text">{display(c, v)}</span>
   {/if}
 {/snippet}
 
@@ -269,7 +363,7 @@
   {#each columns.slice(lead) as c (c.name)}
     {@const k = aggKey(c)}
     {@const v = k ? r[k] : undefined}
-    <div class="cell num" class:fill={c.name === fill} class:main={c.name === main} class:neg={typeof v === "number" && v < 0} style:width="{w(c)}px">
+    <div class="cell num" class:main={c.name === main} class:neg={typeof v === "number" && v < 0} style:width="{w(c)}px">
       {#if k}{display({ ...c, ref: undefined, enum: undefined }, v)}{/if}
     </div>
   {/each}
@@ -279,6 +373,9 @@
      active row; a row that leaves the window or the page takes no focus with it. -->
 <div
   class="grid"
+  class:scrolled={scrollTop > 0}
+  class:sideways={scrollLeft > 0}
+  class:lines={look.size.headLines > 1}
   role="grid"
   tabindex="0"
   bind:this={gridEl}
@@ -290,18 +387,19 @@
     class="viewport"
     bind:this={viewport}
     bind:clientHeight={height}
-    onscroll={(e) => (scrollTop = e.currentTarget.scrollTop)}
+    {@attach inner}
+    onscroll={(e) => ((scrollTop = e.currentTarget.scrollTop), (scrollLeft = e.currentTarget.scrollLeft))}
   >
     <div class="grid-head" style:width="{total}px">
       <div class="hrow" role="row">
         <div class="cell check" role="columnheader">
           {#if checks && look.form.selection !== "lead"}<button class="checkbox" tabindex="-1" aria-label={t("ui.select_all")} data-state={allSelected ? "checked" : selection.size ? "indeterminate" : "unchecked"} onclick={selectAll}>
-            {#if allSelected}<Icon name="checked" />{:else if selection.size}<Icon name="indeterminate" />{/if}
+            {#if allSelected}<Icon name="box-checked" />{:else if selection.size}<Icon name="indeterminate" />{/if}
           </button>{/if}
         </div>
-        {#each columns as c (c.name)}
+        {#each columns as c, ci (c.name)}
           {@const s = sort.findIndex((x) => x.col === c.name)}
-          <div class="cell hcell" class:fill={c.name === fill} role="columnheader" aria-sort={s < 0 ? "none" : sort[s].dir === "asc" ? "ascending" : "descending"} style:width="{w(c)}px">
+          <div class="cell hcell" class:pin={ci < pinned} style:--pin={ci < pinned ? `${pinAt[ci]}px` : undefined} role="columnheader" aria-sort={s < 0 ? "none" : sort[s].dir === "asc" ? "ascending" : "descending"} style:width="{w(c)}px">
             <button class="hbtn" class:num={isNumeric(c)} class:sorted={s >= 0} title={c.description ?? label(c)} onclick={(e) => sortBy(c, e)}>
               <span>{label(c)}</span>
               {#if s >= 0}
@@ -316,8 +414,8 @@
       {#if filterRow}
         <div class="frow" role="row">
           <div class="cell check"></div>
-          {#each columns as c (c.name)}
-            <div class="cell fcell" class:fill={c.name === fill} style:width="{w(c)}px">
+          {#each columns as c, ci (c.name)}
+            <div class="cell fcell" class:pin={ci < pinned} style:--pin={ci < pinned ? `${pinAt[ci]}px` : undefined} style:width="{w(c)}px">
               <span class="ficon" aria-hidden="true"><Icon name="filter" /></span>
               <GridFilter col={c} filter={filter.find((f): f is ColFilter => "col" in f && f.col === c.name)} onchange={(f) => setFilter(c, f)} />
             </div>
@@ -344,7 +442,7 @@
               source.toggle(e.key);
             }}
           >
-            <div class="cell lead" class:fill={leadFill} style:width="{leadWidth}px">
+            <div class="cell lead" style:width="{leadWidth}px">
               <Icon name={e.open ? "group-open" : "group-closed"} />
               <span>{source.q.group.map((g) => groupLabel(g, e.row[g])).join(" · ")}</span>
               <Badge>{fmtNumber(e.count)}</Badge>
@@ -377,13 +475,13 @@
               {/if}
               {#if checks}
                 <button class="checkbox" tabindex="-1" aria-label={t("ui.select")} data-state={sel ? "checked" : "unchecked"} onclick={(ev) => { ev.stopPropagation(); select(i, "toggle"); }}>
-                  {#if sel}<Icon name="checked" />{/if}
+                  {#if sel}<Icon name="box-checked" />{/if}
                 </button>
               {/if}
             </div>
             {#each columns as c, ci (c.name)}
               {@const v = e.row[c.name]}
-              <div class="cell" class:fill={c.name === fill} class:num={isNumeric(c)} class:neg={typeof v === "number" && v < 0 && isNumeric(c)} data-kind={kind(c)} style:width="{w(c)}px">
+              <div class="cell" class:pin={ci < pinned} style:--pin={ci < pinned ? `${pinAt[ci]}px` : undefined} class:num={isNumeric(c)} class:neg={typeof v === "number" && v < 0 && isNumeric(c)} data-kind={kind(c)} style:width="{w(c)}px">
                 {#if cell}{@render cell(e.row, c)}{:else if ci === 0 && flag}
                   <!-- feedback: alert, snackbar: the message shows apart from the list; a refused row leads with its sign. -->
                   <Tooltip text={flag.join(", ")}><span class="flag">{#if look.form.feedback === "alert" || look.form.feedback === "snackbar"}<Icon name="refused" />{/if}{@render value(c, v)}</span></Tooltip>
@@ -400,7 +498,7 @@
 
     {#if !paged}
       <div class="total" role="row" style:width="{total}px">
-        <div class="cell lead" class:fill={leadFill} style:width="{leadWidth}px">
+        <div class="cell lead" style:width="{leadWidth}px">
           {#if sections}{t("ui.total")} · {tn("ui.rows", (source.totals?.count as number) ?? 0)}{:else}{t("ui.total")}<Badge>{fmtNumber((source.totals?.count as number) ?? 0)}</Badge>{/if}
         </div>
         {#if source.totals}{@render aggCells(source.totals)}{/if}
@@ -473,8 +571,12 @@
   }
   .hrow {
     height: var(--h-grid-header);
-    border-bottom: var(--grid-head-rule);
+    border-bottom: var(--grid-head-rule-rest);
+    background: inherit;
     font-size: var(--fs-grid-head);
+  }
+  .grid.scrolled .hrow {
+    border-bottom: var(--grid-head-rule);
   }
   .frow {
     height: var(--h-grid-header);
@@ -494,13 +596,33 @@
   .cell.num {
     justify-content: flex-end;
   }
+  /* A cut value ends as the look says: clipped by its cell, or within its text box, with an ellipsis. */
+  .text {
+    min-width: 0;
+    overflow: var(--cell-text-clip);
+    text-overflow: var(--cell-overflow);
+  }
   .cell.check {
     position: relative;
     width: var(--w-check);
     padding: 0 0 0 var(--check-inset-head);
   }
+  /* Once the list scrolls sideways, the check column and the leading columns stay put, on their row's own fill. */
+  .grid.sideways .cell.check,
+  .grid.sideways .cell.pin {
+    position: sticky;
+    z-index: 1;
+    background: inherit;
+  }
+  .grid.sideways .cell.pin {
+    left: var(--pin);
+  }
+  .grid.sideways .cell.check {
+    left: 0;
+    border-radius: inherit;
+  }
   .row .cell.check {
-    padding-left: calc(var(--check-inset) + var(--depth) * var(--s-5));
+    padding-left: calc(var(--check-inset) + var(--depth) * var(--group-indent));
   }
   .checkbox {
     width: var(--checkbox-sm);
@@ -537,6 +659,17 @@
   .hbtn span {
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  /* A label on the lines the look gives a header (its column is as wide as the label needs on them). */
+  .grid.lines .hbtn span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+  }
+  .grid.lines .hbtn.num span {
+    text-align: right;
   }
   .hbtn.num {
     justify-content: flex-end;
@@ -631,23 +764,27 @@
     position: relative;
     min-width: 100%;
   }
+  /* A row's fill: a state's tint over its base, opaque, so the columns that stay put cover what scrolls under them. */
   .row {
+    --base: var(--surface);
+    --tint: transparent;
     position: absolute;
     left: 0;
     right: 0;
     top: 0;
     border-bottom: var(--grid-rule);
+    background: linear-gradient(var(--tint), var(--tint)), var(--base);
     cursor: default;
   }
   .row.alt {
-    background: var(--row-alt);
+    --tint: var(--row-alt);
   }
   .row:hover {
-    background: var(--hover);
+    --tint: var(--hover);
   }
   .row.selected {
+    --tint: var(--selection);
     border-radius: var(--r-row);
-    background: var(--selection);
   }
   /* A selected row's fill reaches past the list's edges by the look's bleed, into the scroll box's padding. */
   .row.selected::after {
@@ -668,14 +805,20 @@
     border-top-right-radius: 0;
   }
   .row.flagged {
+    --tint: var(--flag-fill);
     box-shadow: inset var(--w-flag) 0 0 var(--flag-bar);
-    background: var(--flag-fill);
   }
   .row.group {
+    --base: var(--bg-app);
+    --tint: transparent;
     height: var(--h-group);
-    background: var(--bg-app);
     font-weight: var(--fw-semibold);
     cursor: pointer;
+  }
+  /* A group row's chevron and label: where the look sets them. */
+  .row.group .lead {
+    padding-left: var(--group-inset);
+    gap: var(--group-gap);
   }
   .row.group :global(svg) {
     width: var(--icon-sm);
@@ -711,8 +854,8 @@
   }
   /* feedback: inline: the message is in the list's callout; the row keeps a dot of the accent. */
   :global([data-form-feedback="inline"]) .row.flagged {
+    --tint: var(--selection);
     box-shadow: none;
-    background: var(--selection);
   }
   :global([data-form-feedback="inline"]) .flag {
     display: inline-flex;
@@ -763,10 +906,6 @@
   .row:not(.group) [data-kind="subject"] {
     font-weight: var(--fw-cell-subject);
   }
-  /* The column that takes the list's free width (its leading cell on group and total rows). */
-  .cell.fill {
-    flex-grow: 1;
-  }
   .row:not(.group) [data-kind="free"] {
     color: var(--cell-text-free);
   }
@@ -816,7 +955,8 @@
   /* selection: fill: a selected row is filled like a filled control, inset from the list's edges; contiguous selected
      rows make one block (the radius rules above). */
   :global([data-form-selection="fill"]) .row.selected {
-    background: transparent;
+    --base: transparent;
+    --tint: transparent;
     color: var(--text-on-fill);
   }
   :global([data-form-selection="fill"]) .row.selected::before {
@@ -835,10 +975,10 @@
 
   /* list: sections: a group row is a section title, its count and chevron shown on hover. */
   :global([data-form-list="sections"]) .row.group {
+    --base: var(--surface);
     align-items: flex-end;
     padding-bottom: var(--s-3);
     border-bottom-color: transparent;
-    background: var(--surface);
     color: var(--text-muted);
     font-size: var(--fs-caption);
   }
@@ -894,12 +1034,15 @@
     background: transparent;
     box-shadow: none;
   }
+  /* The totals that fit, each whole: one line high, a total that does not fit wraps out of sight. */
   .sums {
     display: flex;
     flex: 1;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--s-7);
+    gap: 0 var(--s-7);
     min-width: 0;
+    height: 1lh;
     overflow: hidden;
     white-space: nowrap;
   }

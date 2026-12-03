@@ -113,6 +113,7 @@ export const fluent: IconSet = {
   settings: Settings20,
   app: Clock20,
   checked: Checkmark12,
+  "box-checked": Checkmark12,
   indeterminate: Subtract12,
   dropdown: ChevronDown16,
   calendar: Calendar16,

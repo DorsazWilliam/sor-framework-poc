@@ -26,6 +26,7 @@ export const look = {
     return {
       row: t["h-row"], group: t["h-group"], total: t["h-total"], head: t["h-grid-header"], chartRow: t["h-chart-row"], check: t["w-check"], ring: t["w-ring"],
       chart: t["h-chart"], donut: t["h-donut"], tick: t["h-tick"], track: t["h-track"], trackBar: t["h-track-bar"], heat: t["w-heat"],
+      headLines: t["head-lines"],
     };
   },
   // The weight of a chart form in a row of tiles.

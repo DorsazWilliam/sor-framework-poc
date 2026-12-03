@@ -31,8 +31,8 @@
   } = $props();
 
   // heading: tab: the screen's title is its tab; a header with commands holds the tools and the commands (as icons),
-  // without a title; one without commands is the title, the tools under it. A bar with a lead (the contextual bar)
-  // keeps its title: the selection's count.
+  // without a title; without commands there is no header: the tools stand alone (no row holds the title only). A bar
+  // with a lead (the contextual bar) keeps its title: the selection's count.
   const tab = $derived(look.form.heading === "tab" && !lead);
   const titled = $derived(look.form.heading === "title" || look.form.heading === "toolbar");
   const inHeader = $derived(look.form.heading === "title" || (look.form.heading === "toolbar" && !children) || (tab && !!children));
@@ -65,6 +65,9 @@
   }
 </script>
 
+{#if tab && !children}
+  {@render tools?.(false)}
+{:else}
 <div class="commandbar" role="toolbar" aria-label={title}>
   {@render lead?.()}
   {#if titled}
@@ -96,3 +99,4 @@
   {#if end}<div class="end">{@render end()}</div>{/if}
 </div>
 {#if tools && !inHeader}{@render tools(false)}{/if}
+{/if}

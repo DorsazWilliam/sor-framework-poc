@@ -1,6 +1,8 @@
 // Material Symbols (Apache-2.0), outlined, weight 400: the icon of each app name. Glyphs on a 24 grid, filled shapes;
-// a state (error, success, info, live) is drawn filled.
+// a state (error, success, info, live) is drawn filled. A check box's marks are those of md-checkbox (./marks).
 import type { IconSet } from "./names";
+import BoxCheck from "./marks/BoxCheck.svelte";
+import BoxBar from "./marks/BoxBar.svelte";
 import WebAssetOutline from "~icons/material-symbols/web-asset-outline";
 import EditCalendarOutline from "~icons/material-symbols/edit-calendar-outline";
 import FormatListBulleted from "~icons/material-symbols/format-list-bulleted";
@@ -32,7 +34,6 @@ import AccountCircleOutline from "~icons/material-symbols/account-circle-outline
 import Logout from "~icons/material-symbols/logout";
 import Search from "~icons/material-symbols/search";
 import Check from "~icons/material-symbols/check";
-import Remove from "~icons/material-symbols/remove";
 import ArrowDropDown from "~icons/material-symbols/arrow-drop-down";
 import CalendarMonthOutline from "~icons/material-symbols/calendar-month-outline";
 import ChevronLeft from "~icons/material-symbols/chevron-left";
@@ -110,7 +111,8 @@ export const material: IconSet = {
   settings: SettingsOutline,
   app: ScheduleOutline,
   checked: Check,
-  indeterminate: Remove,
+  "box-checked": BoxCheck,
+  indeterminate: BoxBar,
   dropdown: ArrowDropDown,
   calendar: CalendarMonthOutline,
   previous: ChevronLeft,
