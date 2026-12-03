@@ -361,6 +361,13 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Décision (PM) : `graphite` (ex-dense), `aluminium` (ex-mac), `ceramic` (ex-material), `linen` (ex-craft) ; le label est le même nom propre en fr, de, en. Construit : `8da2354`, rendu inchangé
 - 2e ordre : un poste qui avait gardé un ancien nom reçoit le look par défaut. Les maquettes (`docs/looks/`) gardent leurs préfixes de fichier
 
+### D54. Finitions de `ceramic` (retour du PM)
+
+- Constat (PM, captures annotées) : une row entière pour une icône, des en-têtes coupés, des rows groupées décalées de leur en-tête, une command seule sur sa row et une bande blanche au milieu de Facturation, un défilement de page plutôt que de carte, des cases lourdes
+- Décision : règles de mise en page pour tout look (SPEC §20 Looks : aucune row pour un seul contrôle, largeur des colonnes, défilement dans la carte, rows groupées), réglées par tokens pour que `graphite` reste identique ; cases M3 exactes en `ceramic` (icône `box-checked` par jeu). Les formes d'un écran sont lues de façon réactive : changer de look sans recharger laissait des restes de l'ancien
+- Construit : `a4139a6` et suite ; `graphite` identique au pixel sur 56 scènes
+- Trouvé, non corrigé : labels de groupe de Rentabilité coupés (la table défile déjà en largeur) ; `aluminium` : colonnes de tête d'une row sélectionnée transparentes au défilement en largeur ; rangée de chips sur deux lignes feuille ouverte à 1280 ; la scrollbar du dashboard décale le bord des tuiles de 8 px
+
 ### D39. Registres du kernel
 
 - `event`, `run`, `file` sont écrits par le kernel hors pipeline ; toute autre row change par une command. La règle sur les sous-requêtes corrélées (D24) vaut pour une projection agrégée en masse, pas pour un root lu par pages
