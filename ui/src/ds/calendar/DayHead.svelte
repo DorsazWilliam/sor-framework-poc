@@ -61,7 +61,7 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    height: var(--h-cal-head);
+    min-height: var(--h-cal-head); /* never less, and never clipping what it holds */
     padding: var(--pad-cal-head);
     border-left: var(--cal-head-rule);
     background: var(--cal-head-fill);

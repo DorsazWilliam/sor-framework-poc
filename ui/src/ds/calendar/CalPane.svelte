@@ -13,7 +13,8 @@
   // the people, the sums, the mini month at its foot (`people`); the screen's primary action when the look floats it
   // (`primary` form `fab`), the mini month, the people, the sums in a card (`drawer`); or a margin on the right: the period's total in large figures over a hairline that fills,
   // the balance, the hours by project, the people, what is left to validate and the command that validates it (`margin`).
-  // A person is shown or hidden by their box, chosen (the one entries are made for) by their name.
+  // A person is shown or hidden by their box, chosen (the one entries are made for) by their name. In `side` the people
+  // fold under their heading's chevron.
   let {
     people,
     others,
@@ -52,6 +53,7 @@
   const balance = $derived(summary.done - summary.due);
   const max = $derived(Math.max(1, ...summary.projects.map((p) => p.min)));
   const multi = $derived(people.filter((p) => p.shown).length > 1);
+  let folded = $state(false);
 </script>
 
 {#snippet mini()}
@@ -60,13 +62,18 @@
 
 {#snippet persons()}
   <div class="section">
-    <span>{labels.people}</span>
+    {#if form === "side"}
+      <button type="button" class="fold" aria-expanded={!folded} onclick={() => (folded = !folded)}><Icon name={folded ? "group-closed" : "group-open"} />{labels.people}</button>
+    {:else}
+      <span>{labels.people}</span>
+    {/if}
     {#if form === "drawer"}
       <Menu items={others.map((o) => ({ label: o.name, onselect: () => onadd(o.id) }))}>
         {#snippet trigger(props)}<button {...props} type="button" class="btn icon-btn" data-variant="subtle" aria-label={labels.addPerson} title={labels.addPerson}><Icon name="create" /></button>{/snippet}
       </Menu>
     {/if}
   </div>
+  {#if !folded}
   <ul class="people">
     {#each people as p (p.id)}
       <li class:chosen={p.chosen} style:--hue="var(--cal-person-{p.hue})">
@@ -83,6 +90,7 @@
     <Menu items={others.map((o) => ({ label: o.name, onselect: () => onadd(o.id) }))} align="start">
       {#snippet trigger(props)}<button {...props} type="button" class="add"><Icon name="create" />{labels.addPerson}</button>{/snippet}
     </Menu>
+  {/if}
   {/if}
 {/snippet}
 
@@ -171,6 +179,21 @@
   }
   .pane > .section:first-child {
     margin-top: 0;
+  }
+  .fold {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .fold :global(svg) {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
   }
   .people,
   .projects {
@@ -321,7 +344,10 @@
   .foot.rule {
     border-top: var(--bw) solid var(--border);
   }
+  /* The sums card stays in view at the pane's foot while what is above it scrolls. */
   .foot.card {
+    position: sticky;
+    bottom: 0;
     padding: var(--pad-cal-sums-card);
     border-radius: var(--r-cal-sums-card);
     background: var(--cal-sums-card);

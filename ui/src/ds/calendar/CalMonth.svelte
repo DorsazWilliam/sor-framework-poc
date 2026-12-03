@@ -8,8 +8,8 @@
   // The month: a cell per day, Monday first, the weekend as wide as the look's `weekend` form allows. A day's activities
   // summed up in the look's `calMonth` form: lines with time and task on a bar of the project's hue (`lines`); a dot
   // (ring: to validate), the task, the time at the end (`dots`); dot, time and task under a centred head (`chips`); a
-  // strip of segments as long as each activity, its first two tasks (`strip`). As many lines as the cell holds, then
-  // "n more". Full days of absence in a row are one bar across their days, over the first line. A click on a day opens
+  // strip of segments as long as each activity, its first two tasks, "+ n" (`strip`). As many lines as the cell holds,
+  // then "n more". Full days of absence in a row are one bar across their days, over the first line. A click on a day opens
   // its week.
   let { days, blocks, today, labels, onday }: { days: CalDay[]; blocks: CalBlock[]; today: string; labels: CalLabels; onday: (date: string) => void } =
     $props();
@@ -105,7 +105,10 @@
                 {/if}
               </span>
             {/each}
-            {#if list.length > shown(list, d.date).length}<span class="more">{labels.more(list.length - shown(list, d.date).length)}</span>{/if}
+            {#if list.length > shown(list, d.date).length}
+              {@const n = list.length - shown(list, d.date).length}
+              <span class="more">{form === "strip" ? `+ ${n}` : labels.more(n)}</span>
+            {/if}
           </span>
           {#if form === "strip" && d.locked}<span class="foot"><Icon name="day-locked" />{labels.locked}</span>{/if}
           {#if form === "strip" && d.open}<i class="open-dot"></i>{/if}

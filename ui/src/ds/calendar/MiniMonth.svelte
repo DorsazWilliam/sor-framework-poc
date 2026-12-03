@@ -32,8 +32,8 @@
 <div class="mini">
   <div class="mini-head">
     <span class="title">{title}</span>
-    <IconButton icon="previous" label={prev} onclick={() => shift--} />
-    <IconButton icon="next" label={next} onclick={() => shift++} />
+    <IconButton icon="earlier" label={prev} onclick={() => shift--} />
+    <IconButton icon="later" label={next} onclick={() => shift++} />
   </div>
   <div class="days">
     {#each names as n, i (i)}<span class="name">{n}</span>{/each}

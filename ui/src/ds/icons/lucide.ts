@@ -114,6 +114,8 @@ export const lucide: IconSet = {
   calendar: Calendar,
   previous: ChevronLeft,
   next: ChevronRight,
+  earlier: ChevronLeft,
+  later: ChevronRight,
   close: X,
   more: Ellipsis,
   selected: Check,

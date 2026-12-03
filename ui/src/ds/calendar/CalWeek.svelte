@@ -2,7 +2,7 @@
   import type { Snippet } from "svelte";
   import { tick } from "svelte";
   import Icon from "../Icon.svelte";
-  import { fmtTime } from "../format";
+  import { fmtDuration, fmtTime } from "../format";
   import { look } from "../look.svelte";
   import { i18n } from "../../labels/i18n.svelte";
   import CalBlock from "./CalBlock.svelte";
@@ -169,7 +169,10 @@
     addEventListener("pointerup", up);
   }
 
-  // What a drag shows: a ghost where the block goes (with the time it spans), or the slots being swept.
+  // What a drag shows: a ghost where the block goes (with the time it spans: a card block, in the `card` form, says
+  // from → to · its length), or the slots being swept.
+  const tip = (b: Block) =>
+    look.form.calBlock === "card" ? `${fmtTime(b.start)} → ${fmtTime(b.start + b.dur)} · ${fmtDuration(b.dur)}` : `${fmtTime(b.start)} – ${fmtTime(b.start + b.dur)}`;
   const ghost = $derived.by(() => {
     const d = drag;
     if (!d || !d.moved || d.kind === "create") return null;
@@ -363,7 +366,7 @@
           {/each}
           {#if ghost && ghost.date === d.date}
             <CalBlock b={ghost} ghost toValidate={labels.toValidate.toLowerCase()} />
-            <span class="tip" class:no={!ghost.ok} style:--start={ghost.start + ghost.dur}>{fmtTime(ghost.start)} – {fmtTime(ghost.start + ghost.dur)}</span>
+            <span class="tip" class:no={!ghost.ok} style:--start={ghost.start + ghost.dur}>{tip(ghost)}</span>
           {/if}
           {#if drag?.kind === "create" && drag.date === d.date}
             <span class="sweep" style:--from={drag.from} style:--to={drag.to}></span>
@@ -454,8 +457,8 @@
     align-items: center;
     gap: var(--s-3);
     min-width: 0;
-    height: calc(var(--h-cal-allday) - 2 * var(--s-1));
-    margin: var(--s-1) var(--cal-inset-r) var(--s-1) var(--cal-inset-l);
+    min-height: var(--h-cal-item);
+    margin: var(--cal-band-inset);
     padding: 0 var(--s-3);
     overflow: hidden;
     border: 0;

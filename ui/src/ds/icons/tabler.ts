@@ -112,6 +112,8 @@ export const tabler: IconSet = {
   calendar: Calendar,
   previous: ChevronLeft,
   next: ChevronRight,
+  earlier: ChevronLeft,
+  later: ChevronRight,
   close: X,
   more: Dots,
   selected: Check,

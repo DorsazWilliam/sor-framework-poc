@@ -66,7 +66,7 @@
 {#snippet pick()}
   {#if people.length > 1}
     <span class="muted plabel">{labels.person}</span>
-    <span class="who"><Select items={people} value={person} onValueChange={onperson} /></span>
+    <span class="who"><Select items={people} value={person} shown={who} onValueChange={onperson} /></span>
   {/if}
 {/snippet}
 

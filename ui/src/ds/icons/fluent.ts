@@ -36,6 +36,8 @@ import ChevronDown16 from "~icons/fluent/chevron-down-16-regular";
 import Calendar16 from "~icons/fluent/calendar-16-regular";
 import ChevronLeft16 from "~icons/fluent/chevron-left-16-regular";
 import ChevronRight16 from "~icons/fluent/chevron-right-16-regular";
+import ArrowUp16 from "~icons/fluent/arrow-up-16-regular";
+import ArrowDown16 from "~icons/fluent/arrow-down-16-regular";
 import Dismiss16 from "~icons/fluent/dismiss-16-regular";
 import MoreHorizontal16 from "~icons/fluent/more-horizontal-16-regular";
 import Checkmark16 from "~icons/fluent/checkmark-16-regular";
@@ -119,6 +121,8 @@ export const fluent: IconSet = {
   calendar: Calendar16,
   previous: ChevronLeft16,
   next: ChevronRight16,
+  earlier: ArrowUp16,
+  later: ArrowDown16,
   close: Dismiss16,
   more: MoreHorizontal16,
   selected: Checkmark16,

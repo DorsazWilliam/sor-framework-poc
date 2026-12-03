@@ -117,6 +117,8 @@ export const material: IconSet = {
   calendar: CalendarMonthOutline,
   previous: ChevronLeft,
   next: ChevronRight,
+  earlier: ChevronLeft,
+  later: ChevronRight,
   close: Close,
   more: MoreVert,
   selected: Check,

@@ -11,12 +11,14 @@
     value = $bindable(""),
     items,
     placeholder = "",
+    shown,
     id,
     onValueChange,
-  }: { value?: string; items: Item[]; placeholder?: string; id?: string; onValueChange?: (v: string) => void } =
+  }: { value?: string; items: Item[]; placeholder?: string; shown?: string; id?: string; onValueChange?: (v: string) => void } =
     $props();
 
-  const label = $derived(items.find((i) => i.value === value)?.label);
+  // `shown`: what the closed select says when it is more than the chosen item (several people shown over the chosen one).
+  const label = $derived(shown || items.find((i) => i.value === value)?.label);
 
   function set(v: string) {
     value = v;

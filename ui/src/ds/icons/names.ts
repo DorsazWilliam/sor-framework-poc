@@ -13,8 +13,8 @@ export type IconName =
   | ScreenIconName
   // shell
   | "app" | "nav-toggle" | "nav-open" | "nav-closed" | "live" | "user" | "sign-out" | "search" | "settings"
-  // controls; a check box's marks
-  | "checked" | "box-checked" | "indeterminate" | "dropdown" | "calendar" | "previous" | "next" | "close" | "more" | "selected"
+  // controls; a check box's marks; a month earlier or later in a small calendar
+  | "checked" | "box-checked" | "indeterminate" | "dropdown" | "calendar" | "previous" | "next" | "earlier" | "later" | "close" | "more" | "selected"
   | "error" | "warning" | "success" | "info" | "refused"
   // grid
   | "sort-up" | "sort-down" | "group-open" | "group-closed" | "attachment" | "filter" | "first" | "last"
