@@ -14,10 +14,19 @@ async function login(user: string, viewport = { width: 1440, height: 900 }) {
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(`${user}: ${e.message}`));
   page.on("console", (m) => m.type() === "error" && !/\b(401|403|409|422)\b/.test(m.text()) && errors.push(`${user}: ${m.text()}`));
+  // The IdP returns to the stack's public URL, which may not be the URL under test: its callback is replayed here.
+  const origin = new URL(base).origin;
+  let callback = "";
+  page.on("request", (r) => {
+    const u = new URL(r.url());
+    if (u.pathname === "/auth/callback" && u.origin !== origin) callback = `${origin}${u.pathname}${u.search}`;
+  });
   await page.goto(`${base}/`);
   await page.fill('input[name="username"]', user);
   await page.click('input[type="submit"]');
-  await page.waitForURL((u) => u.pathname === "/" && u.origin === new URL(base).origin);
+  await until(page, async () => !!callback || new URL(page.url()).origin === origin, "back from the IdP");
+  if (callback) await page.goto(callback);
+  await page.waitForURL((u) => u.pathname === "/" && u.origin === origin);
   return { ctx, page };
 }
 

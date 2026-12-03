@@ -55,6 +55,7 @@
 
   const STEP = 15;
   const SLOT = 30;
+  const CLICK = 60; // the length of a block created by a click
   const WORK = [480, 1080]; // the working hours a look may shade outside of
   const hours = Array.from({ length: 24 }, (_, h) => h);
 
@@ -154,7 +155,7 @@
       const d = drag;
       drag = null;
       if (!d) return;
-      if (d.kind === "create") oncreate(d.date, d.from, d.moved ? d.to - d.from : null);
+      if (d.kind === "create") oncreate(d.date, d.from, d.moved ? d.to - d.from : CLICK);
       else if (d.kind === "move") {
         const b = byKey(d.key);
         if (!d.moved || !b) onopen(d.key);
@@ -266,10 +267,10 @@
     const right = r.right + gap + w <= g.right;
     const side = right ? "right" : "left";
     const left = right ? r.right - g.left + gap : Math.max(0, r.left - g.left - gap - w);
-    const view = scroller.getBoundingClientRect();
-    const head = (grid.offsetTop ?? 0) - scroller.scrollTop;
-    const lo = scroller.scrollTop - grid.offsetTop + gap + Math.max(0, head);
-    const hi = scroller.scrollTop - grid.offsetTop + view.height - h - gap;
+    // In the grid's coordinates the rows in view run from the scroll offset (the heads stick above them) to the
+    // scroller's height less the heads.
+    const lo = scroller.scrollTop + gap;
+    const hi = scroller.scrollTop + scroller.clientHeight - grid.offsetTop - h - gap;
     const top = Math.max(lo, Math.min(hi, r.top - g.top - h / 3));
     place = { left, top, side };
   }

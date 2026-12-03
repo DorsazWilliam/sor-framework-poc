@@ -273,7 +273,7 @@
   function onCreate(date: string, start: number, dur: number | null, typed?: string) {
     if (!create || !store.open(date)) return;
     close();
-    const a = store.create(date, typed != null ? null : start, dur ?? (typed != null ? null : 60));
+    const a = store.create(date, typed != null ? null : start, dur);
     edit(a, typed);
   }
   function createHere() {
