@@ -449,6 +449,7 @@
         columns={listed}
         fill={arranged.fill}
         subject={tbl?.subject}
+        fit={nested}
         label={(c) => colLabel(c.name, tbl?.name)}
         bind:widths
         bind:sort

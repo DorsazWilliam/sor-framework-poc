@@ -247,8 +247,9 @@
     grid?.querySelector(".cursor")?.scrollIntoView({ block: "nearest" });
   }
 
-  // ---- the detail card: beside its block, on the side with room ----
-  let place = $state<{ left: number; top: number; side: "left" | "right" } | null>(null);
+  // ---- the detail card: beside its block, on the side with room; it follows its block as the grid scrolls, kept
+  // inside the rows in view (and no taller than they are) ----
+  let place = $state<{ left: number; top: number; side: "left" | "right"; room: number } | null>(null);
   let cardEl = $state<HTMLDivElement>();
   $effect(() => {
     void selected;
@@ -270,15 +271,16 @@
     // In the grid's coordinates the rows in view run from the scroll offset (the heads stick above them) to the
     // scroller's height less the heads.
     const lo = scroller.scrollTop + gap;
-    const hi = scroller.scrollTop + scroller.clientHeight - grid.offsetTop - h - gap;
+    const room = scroller.clientHeight - grid.offsetTop - 2 * gap;
+    const hi = lo + room - Math.min(h, room);
     const top = Math.max(lo, Math.min(hi, r.top - g.top - h / 3));
-    place = { left, top, side };
+    place = { left, top, side, room };
   }
 </script>
 
 <div class="week" style:--cols={template}>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <div class="scroller" bind:this={scroller}>
+  <div class="scroller" bind:this={scroller} onscroll={() => selected && position()}>
     <div class="heads">
       <div class="corner"></div>
       {#each cols as d (d.date)}<DayHead day={d} today={d.date === today} {labels} />{/each}
@@ -356,7 +358,7 @@
       {#if folded}<div class="col fold"></div>{/if}
       {#if nowForm === "gutter" && colDates.includes(today)}<span class="now-all" style:--now={now}></span>{/if}
       {#if card && selected}
-        <div class="card-host" bind:this={cardEl} style:left="{place?.left ?? 0}px" style:top="{place?.top ?? 0}px" style:opacity={place ? 1 : 0}>
+        <div class="card-host" bind:this={cardEl} style:left="{place?.left ?? 0}px" style:top="{place?.top ?? 0}px" style:--cal-card-room={place ? `${place.room}px` : undefined} style:opacity={place ? 1 : 0}>
           {@render card(place?.side ?? "right")}
         </div>
       {/if}

@@ -172,7 +172,7 @@
     display: flex;
     flex-direction: column;
     width: var(--w-cal-card);
-    max-height: var(--h-cal-card);
+    max-height: min(var(--h-cal-card), var(--cal-card-room, var(--h-cal-card)));
     padding: var(--pad-cal-card);
     overflow: auto;
     border-radius: var(--r-cal-card);

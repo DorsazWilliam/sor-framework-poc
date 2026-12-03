@@ -29,6 +29,7 @@
     cell,
     fill,
     subject,
+    fit = false,
   }: {
     source: Source;
     columns: Col[];
@@ -44,6 +45,9 @@
     // the columns that take the list's free width; the column that says what a row is about
     fill?: string[];
     subject?: string;
+    // a list narrower than its columns (a child list in a detail): its text, ref and enum columns give up width, down
+    // to their header label, before it scrolls sideways
+    fit?: boolean;
   } = $props();
 
   const OVERSCAN = 8;
@@ -68,8 +72,17 @@
   let valueNeed = $state.raw<Record<string, number>>({});
   const base = (c: Col) =>
     widths[c.name] ?? Math.max(defaultWidth(c), headNeed[c.name] ?? 0, fill?.includes(c.name) || !look.size.headLines ? 0 : (valueNeed[c.name] ?? 0));
+  let labelNeed = $state.raw<Record<string, number>>({});
   const extra = $derived.by(() => {
     const free = viewWidth - columns.reduce((s, c) => s + base(c), look.size.check);
+    if (fit && free < 0) {
+      const room = new Map(
+        columns.filter((c) => widths[c.name] == null && !isNumeric(c) && c.type !== "bool" && c.type !== "date" && c.type !== "timestamptz")
+          .map((c) => [c.name, Math.max(0, base(c) - (labelNeed[c.name] ?? base(c)))]),
+      );
+      const sum = [...room.values()].reduce((a, b) => a + b, 0);
+      return new Map([...room].map(([k, v]) => [k, sum ? -Math.floor(v * Math.min(1, -free / sum)) : 0]));
+    }
     const grow = columns.filter((c) => fill?.includes(c.name) && widths[c.name] == null);
     if (free <= 0 || !grow.length) return new Map<string, number>();
     const want = new Map(grow.map((c) => [c.name, Math.max(0, (valueNeed[c.name] ?? 0) - base(c))]));
@@ -174,6 +187,15 @@
       return Math.min(...words.slice(1).map((_, i) => Math.max(tw(words.slice(0, i + 1).join(" ")), tw(words.slice(i + 1).join(" ")))));
     };
     headNeed = Object.fromEntries(columns.map((c) => [c.name, Math.ceil(fit(label(c)) + padX(heads[0]) + mark)]));
+  });
+  $effect(() => {
+    void fonts;
+    const heads = [...(gridEl?.querySelectorAll<HTMLElement>(".hrow .hbtn") ?? [])];
+    if (!fit || heads.length !== columns.length) return void (labelNeed = {});
+    const cs = getComputedStyle(heads[0]);
+    const mark = parseFloat(cs.getPropertyValue("--icon-sm")) + parseFloat(cs.columnGap);
+    const tw = measure(heads[0].querySelector("span") ?? heads[0]);
+    labelNeed = Object.fromEntries(columns.map((c) => [c.name, Math.ceil(tw(label(c)) + padX(heads[0]) + mark)]));
   });
   $effect(() => {
     void fonts;
