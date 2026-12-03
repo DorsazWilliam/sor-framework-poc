@@ -375,6 +375,8 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Pourquoi la saisie clavier est gardée : la grille saisissait une journée sans souris (B3) ; un calendrier à la souris seule serait plus lent pour qui saisit chaque jour
 - 2e ordre : le calendrier est un composant du design system qui lit des formes (comme le grid) ; l'écran reste fait main et n'en lit aucune
 - Écarté : garder la grille comme vue de liste du calendrier (l'écran Activités montre déjà les activities en liste)
+- Construit : `a5a3758..feabf1c` ; B1 65 ms (30 ms au retour), B3 37–45 ms ; smoke vert. Abandonné de l'ancienne grille : vue jour, colonne montant
+- Trouvé, non corrigé : le stream live ne passe pas par le tunnel du PM ; `ceramic` montre « Créer » deux fois ; la carte défile avec la grille ; la légende coupe les labels longs ; des vacances sur plusieurs jours restent des blocs, pas une barre
 
 ### D39. Registres du kernel
 

@@ -537,7 +537,7 @@ type Screen struct {
 
 | # | Écran | Déclaration |
 |---|---|---|
-| 1 | entry | Component `entry` ; views timesheet, timesheet_day ; enfants : frais, classes, historique |
+| 1 | calendar | Component `calendar` ; views timesheet, timesheet_day ; enfants : frais, classes, historique |
 | 2 | frais d'une activity | enfant `expense_by_activity`, Table expense, `expense.attach_receipt` |
 | 3 | validation | `activity_team` filtrée par l'action `validatable`, `activity.validate` ; défaut : 90 derniers jours |
 | 4 | activities | `activity_grid`, Table activity, validate/unvalidate, enfants frais + classes, saved views |
@@ -753,6 +753,8 @@ Le calendrier est l'écran où l'on saisit ses heures ; il remplace la grille de
 - Détail d'un bloc (clic) : le popover ou le panneau du look, avec frais (upload du ticket, montant pré-rempli par l'OCR en live), classes d'heures, historique
 - Sauvegarde : create puis update des champs changés ; indicateur par bloc (en cours, sauvé, refusé + conditions)
 - Jours verrouillés ou fériés : pas de création ni de déplacement dedans ; un bloc validé ne se déplace pas
+- Précisé en construisant : un clic sur un créneau crée une heure ; un férié bloque création et déplacement seulement s'il ne laisse aucun temps dû (une veille de fête en laisse) ; un week-end masqué ou replié s'affiche quand il porte des activities ; une activity sans validation requise est pleine, sans coche ; l'édition « sur place » est la carte du look ouverte à côté du bloc ; Ctrl+D enregistre la copie sur le prochain jour libre et ouvert ; un bloc facturé est en lecture seule
+- Formes du calendrier : `calNav`, `calPane`, `dayHead`, `calBlock`, `weekend`, `calMonth`, `nowLine`, `calCard`, `calLegend`, `hours`, `holiday` (valeurs par look dans `ds/looks/*.ts`)
 - Le calendrier est un composant du design system (`ds/`), il lit les formes de son look (panneau latéral, marge, en-tête de jour, bloc) ; l'écran compose ce composant et ne lit aucune forme
 
 Repères de mesure : `data-ready` sur la racine de l'écran quand ses données sont affichées ; `data-saved="<n>"` sur un bloc à chaque confirmation. B1 et B3 valent pour le calendrier.
