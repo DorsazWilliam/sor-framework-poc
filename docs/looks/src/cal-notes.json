@@ -1,0 +1,50 @@
+{
+  "graphite": {
+    "tag": "Fluent · conventions d’un calendrier de bureau Fluent",
+    "points": [
+      "Barre de commandes (Créer, Valider la semaine, Dupliquer, Détails) puis barre de période : Aujourd’hui, flèches, plage, Utilisateur, Jour / Semaine de travail / Semaine / Mois.",
+      "Volet gauche : mini-mois (semaine de travail surlignée, aujourd’hui en cercle d’accent) et liste « Personnes » à cases de couleur : c’est le filtre de personnes.",
+      "Semaine de travail : week-end masqué ; lignes pleines aux heures, pointillées aux demi-heures ; heures hors horaire grisées.",
+      "Blocs teintés avec barre d’accent à gauche, couleur par projet. Validée : fond teinté et coche. À valider : fond blanc, bord tireté, barre hachurée.",
+      "En-tête de jour : numéro, nom, fait / dû et jauge, « Validé » ou « n à valider ». Noël : bandeau Journée et colonne hachurée.",
+      "Mois : cellules égales, lignes « heure + tâche », « +n de plus », 30.11 verrouillé (cadenas, hachures), vacances en barre continue."
+    ],
+    "states": ["Survol : teinte plus forte et contour dans la couleur du bloc.", "Glisser : original à 40 %, fantôme élevé à 16:00, heure en accent dans la gouttière, info-bulle 16:00 – 17:15.", "Clic : carte d’aperçu Fluent (bande hachurée = à valider), propriétés, Valider / Modifier / Dupliquer / Supprimer."]
+  },
+  "aluminium": {
+    "tag": "macOS · conventions du calendrier de bureau macOS",
+    "points": [
+      "Contrôle segmenté Jour / Semaine / Mois / Année centré dans la toolbar ; recherche à droite.",
+      "Grand titre « Décembre 2026 » et, à droite, Utilisateur (popup) et ‹ Aujourd’hui ›.",
+      "Colonnes de jour claires sur filets ; samedi et dimanche plus étroits et grisés, Noël grisé avec événement Journée.",
+      "Aujourd’hui : date dans un cercle rouge ; ligne de l’heure rouge avec point et heure en rouge dans la gouttière.",
+      "Blocs translucides teintés avec bord gauche coloré, texte dans la couleur foncée du calendrier. À valider : rayures et bord pointillé.",
+      "Volet des personnes à cases colorées, totaux de la semaine, mini-mois en bas. Mois : numéros à droite, points pleins (validé) ou anneaux (à valider)."
+    ],
+    "states": ["Survol : teinte plus dense et filet de couleur.", "Glisser : original estompé, copie flottante avec ombre à 16:00, étiquette 16:00 – 17:15.", "Clic : bloc plein sélectionné et popover à flèche, labels alignés à droite, Modifier… et Valider (bouton par défaut)."]
+  },
+  "ceramic": {
+    "tag": "Material 3 · conventions du calendrier web Material",
+    "points": [
+      "Dans la carte du shell : onglets Temps, puis rangée Aujourd’hui (outlined), chevrons, grand « Décembre 2026 », puce de personne et menu de vue « Semaine ▾ ».",
+      "Tiroir gauche : bouton « Créer » de type FAB, mini-mois (semaine en secondary-container, aujourd’hui en primary), Personnes à cases colorées, totaux.",
+      "En-têtes de jour : abréviation en capitales et grand numéro dans un cercle de 46 dp ; aujourd’hui rempli en primary ; fait / dû dessous (rouge si en attente).",
+      "Puces arrondies 8 dp en tons de conteneur par projet ; à valider : puce outlined avec icône « pending ».",
+      "Ligne de l’heure rouge avec point, sur la colonne du jour. Noël en puce tertiary-container.",
+      "Mois : numéro centré, total, lignes à point coloré (plein = validé, anneau = à valider), « n de plus »."
+    ],
+    "states": ["Survol : state layer 8 % et élévation.", "Glisser : original à 38 %, puce élevée à 16:00, info-bulle inverse.", "Clic : contour primary et carte surface-container-high avec actions icône en tête, Modifier (texte) et Valider (filled)."]
+  },
+  "linen": {
+    "tag": "Conception propre · typographique, gris neutres, un accent",
+    "points": [
+      "Grands numéros légers (Inter 300) au-dessus d’un filet qui se remplit à l’encre selon fait / dû ; aujourd’hui en accent.",
+      "Cartes neutres : validée = fond gris plein et coche discrète ; à valider = carte ouverte au filet, avec le seul point d’accent.",
+      "La couleur ne sert qu’aux petits points de projet devant le dossier ; superposition de personnes en pastels d’avatars.",
+      "Week-end replié en une colonne fine « sa 26 · di 27 » ; Noël écrit en grand dans une colonne apaisée ; bande « midi » dans la gouttière.",
+      "Marge droite : total de la semaine en grand chiffre, solde, heures par projet, « Valider la semaine ».",
+      "Mois : chaque jour en grand chiffre et une bande de segments proportionnels aux activités, deux tâches, « + n » ; week-end étroit."
+    ],
+    "states": ["Survol : filet d’encre autour de la carte.", "Glisser : original tireté et estompé, carte flottante à 16:00, étiquette inverse « 14:15 → 16:00 · 1:15 ».", "Clic : anneau d’accent et fiche de propriétés (icône, libellé, valeur) avec raccourcis E et V."]
+  }
+}
