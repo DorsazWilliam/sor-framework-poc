@@ -2,6 +2,16 @@
 
 State of the work on 2026-12-02, written so it can be resumed from a fresh clone on another machine. The method is in [APPROACH.md](APPROACH.md); the standing rules are in `CLAUDE.md` at the root.
 
+## Latest (2026-12-07)
+
+Done since the looks: looks renamed `graphite`, `aluminium`, `ceramic`, `linen` (D53); each look reproduces its mockups (D49–D52, D54); the calendar replaces the time entry screen (D55); live is a long-poll with a cursor (D56); one canonical module layout with `adapters/`, `assets/`, `cases.sql`, Go tests in `test/` (D57); archive of the event log by ISO week to Parquet (D58); observability first lot: traces, metrics, logs, Système screens, `grafana/otel-lgtm` (D59).
+
+Next, by the PM's last requests and the open findings:
+- Archive: an index root → periods so a 10-year history stays fast (D58, D59 findings)
+- Observability: span waterfall and readable log attributes in « Trace d'un appel »; `call_events` over archived events; job spans carry River's status; second lot = session replay (SPEC §26)
+- The PM reviews the app through a Cloudflare quick tunnel (overrides in the session scratchpad; not in the repo)
+- The repo's local git config sets the noreply identity; a rebase once used the machine's global email and history had to be rewritten
+
 ## Where things stand
 
 The slice is built and runs (see `README.md`). The work in progress is the UI's looks: the app is getting four of them, `graphite` (the existing one, approved, default), `aluminium`, `ceramic` and `linen`.
