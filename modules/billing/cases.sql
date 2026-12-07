@@ -1,16 +1,9 @@
--- Cases of the billing module. Run from the repository root with psql on a migrated database with an empty domain:
--- the queries of gen/sqlc.json are prepared under their lowercase names; everything is rolled back.
-\set ON_ERROR_STOP on
-\o /dev/null
-\set manifest `cat gen/sqlc.json`
-begin;
-select format('prepare %s as %s', lower(q->>'name'), q->>'text') from jsonb_array_elements(:'manifest'::jsonb -> 'queries') q \gexec
+-- Cases of the billing module, run by test/cases_test.go: plain SQL in one transaction, rolled back, on a fresh database
+-- with the schema of the build and an empty domain. The queries of gen/sqlc.json are prepared under their lowercase
+-- names; pg_temp.eq(label, got, want) raises the failure of the case it names; pg_temp.exec(statement) runs a
+-- statement built from values.
 set local sor.now = '2026-03-20 12:00';
 
-create function pg_temp.eq(label text, got anycompatible, want anycompatible) returns void language plpgsql as $$
-begin
-  if got is distinct from want then raise exception '%: got %, want %', label, got, want; end if;
-end $$;
 create function pg_temp.uid(s text) returns bigint language sql as $$ select id from "user" where subject = s $$;
 create function pg_temp.p(d text) returns activity_p language sql as $$ select * from activity_p where description = d $$;
 create function pg_temp.inv(d date) returns invoice_p language sql as $$ select * from invoice_p where date_from = d $$;
@@ -46,11 +39,11 @@ select pg_temp.eq('draft lines', (select string_agg(description, ',' order by de
 
 -- Marking invoiced: lock the candidates, stamp them and their expenses from the projections, stamp the invoice.
 create temp table ids as select array[(pg_temp.inv('2026-02-01')).id] as ids;
-select format('create temp table lk as execute invoicelockactivities(%s)', (select quote_literal(ids) from ids)) \gexec
+select pg_temp.exec(format('create temp table lk as execute invoicelockactivities(%s)', (select quote_literal(ids) from ids)));
 create temp table locked as select array_agg(id) as locked from lk;
-select format('execute invoicestampactivities(%s, %s)', (select quote_literal(ids) from ids), (select quote_literal(locked) from locked)) \gexec
-select format('execute invoicestampexpenses(%s)', (select quote_literal(locked) from locked)) \gexec
-select format('execute invoicemarkinvoiced(%s, %s)', pg_temp.uid('fin'), (select quote_literal(ids) from ids)) \gexec
+select pg_temp.exec(format('execute invoicestampactivities(%s, %s)', (select quote_literal(ids) from ids), (select quote_literal(locked) from locked)));
+select pg_temp.exec(format('execute invoicestampexpenses(%s)', (select quote_literal(locked) from locked)));
+select pg_temp.exec(format('execute invoicemarkinvoiced(%s, %s)', pg_temp.uid('fin'), (select quote_literal(ids) from ids)));
 select pg_temp.eq('invoiced', (select row(state, activity_count, services_amount, expenses_amount, total_amount)::text
     from pg_temp.inv('2026-02-01')), '(invoiced,2,300.00,59.00,359.00)');
 select pg_temp.eq('invoiced conditions', (select row(is_draft, is_invoiced, has_activities, not_exported)::text from pg_temp.inv('2026-02-01')), '(f,t,t,t)');
@@ -98,7 +91,7 @@ create temp table rc3 as execute invoiceruncandidates('2026-02-01', '2026-02-28'
 select pg_temp.eq('nothing left to invoice', (select count(*) from rc3), 0::bigint);
 
 -- Back to draft clears the stamps; amounts follow the new rates.
-select format('execute %s(%s)', q, (select quote_literal(ids) from ids)) from unnest(array['invoiceclearexpenses', 'invoiceclearactivities', 'invoicebacktodraft']) q \gexec
+select pg_temp.exec(format('execute %s(%s)', q, (select quote_literal(ids) from ids))) from unnest(array['invoiceclearexpenses', 'invoiceclearactivities', 'invoicebacktodraft']) q;
 select pg_temp.eq('back to draft', (select row(state, activity_count, services_amount, expenses_amount)::text from pg_temp.inv('2026-02-01')), '(draft,2,600.00,70.00)');
 select pg_temp.eq('cleared', (select count(*) from activity where invoice_id is not null) + (select count(*) from expense where frozen_billed_amount is not null), 0::bigint);
 
@@ -106,5 +99,3 @@ select pg_temp.eq('cleared', (select count(*) from activity where invoice_id is 
 insert into invoice (project_id, date_from, date_to) select id, '2025-01-01', '2025-01-31' from project;
 select pg_temp.eq('empty', (pg_temp.inv('2025-01-01')).has_activities, false);
 
-\echo billing: ok
-rollback;

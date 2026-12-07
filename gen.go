@@ -1,4 +1,5 @@
-// Package sor holds the generation steps (sqlc manifest, then the static check) and the embedded labels.
+// Package sor holds the modules of the build, the generation steps (sqlc manifest, then the static check) and the
+// embedded labels.
 package sor
 
 import (

@@ -112,7 +112,7 @@ func run(ctx context.Context, args []string) error {
 	return errors.New(usage)
 }
 
-func load() (*kernel.Static, error) { return kernel.Load(gen.SQLC, modules...) }
+func load() (*kernel.Static, error) { return kernel.Load(gen.SQLC, sor.Modules...) }
 
 func checkStatic() error {
 	s, err := load()

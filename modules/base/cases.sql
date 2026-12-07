@@ -1,15 +1,8 @@
--- Cases of the base module. Run from the repository root with psql on a migrated database with an empty domain:
--- the queries of gen/sqlc.json are prepared under their lowercase names; everything is rolled back.
-\set ON_ERROR_STOP on
-\o /dev/null
-\set manifest `cat gen/sqlc.json`
-begin;
-select format('prepare %s as %s', lower(q->>'name'), q->>'text') from jsonb_array_elements(:'manifest'::jsonb -> 'queries') q \gexec
+-- Cases of the base module, run by test/cases_test.go: plain SQL in one transaction, rolled back, on a fresh database
+-- with the schema of the build and an empty domain. The queries of gen/sqlc.json are prepared under their lowercase
+-- names; pg_temp.eq(label, got, want) raises the failure of the case it names; pg_temp.exec(statement) runs a
+-- statement built from values.
 
-create function pg_temp.eq(label text, got anycompatible, want anycompatible) returns void language plpgsql as $$
-begin
-  if got is distinct from want then raise exception '%: got %, want %', label, got, want; end if;
-end $$;
 create function pg_temp.uid(s text) returns bigint language sql as $$ select id from "user" where subject = s $$;
 
 -- Tree: boss > lead > dev, boss > solo; others is an unrelated human; bot is an agent.
@@ -52,5 +45,3 @@ update "user" set archived = true where subject = 'other';
 create temp table pr3 as execute principal('{other}');
 select pg_temp.eq('archived', (select count(*) from pr3), 0::bigint);
 
-\echo base: ok
-rollback;

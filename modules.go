@@ -1,4 +1,4 @@
-package main
+package sor
 
 import (
 	"github.com/DorsazWilliam/sor-framework-poc/kernel"
@@ -8,5 +8,5 @@ import (
 	"github.com/DorsazWilliam/sor-framework-poc/modules/time"
 )
 
-// modules are the domain modules in schema order; the kernel's Core comes before them.
-var modules = []kernel.Module{base.Module, time.Module, billing.Module, accounting.Module}
+// Modules are the domain modules of the build in schema order; the kernel's Core comes before them.
+var Modules = []kernel.Module{base.Module, time.Module, billing.Module, accounting.Module}

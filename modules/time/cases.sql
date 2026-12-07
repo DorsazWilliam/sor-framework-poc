@@ -1,16 +1,9 @@
--- Cases of the time module. Run from the repository root with psql on a migrated database with an empty domain:
--- the queries of gen/sqlc.json are prepared under their lowercase names; everything is rolled back.
-\set ON_ERROR_STOP on
-\o /dev/null
-\set manifest `cat gen/sqlc.json`
-begin;
-select format('prepare %s as %s', lower(q->>'name'), q->>'text') from jsonb_array_elements(:'manifest'::jsonb -> 'queries') q \gexec
+-- Cases of the time module, run by test/cases_test.go: plain SQL in one transaction, rolled back, on a fresh database
+-- with the schema of the build and an empty domain. The queries of gen/sqlc.json are prepared under their lowercase
+-- names; pg_temp.eq(label, got, want) raises the failure of the case it names; pg_temp.exec(statement) runs a
+-- statement built from values.
 set local sor.now = '2026-03-20 12:00';
 
-create function pg_temp.eq(label text, got anycompatible, want anycompatible) returns void language plpgsql as $$
-begin
-  if got is distinct from want then raise exception '%: got %, want %', label, got, want; end if;
-end $$;
 create function pg_temp.uid(s text) returns bigint language sql as $$ select id from "user" where subject = s $$;
 create function pg_temp.aid(d text) returns bigint language sql as $$ select id from activity where description = d $$;
 create function pg_temp.p(d text) returns activity_p language sql as $$ select * from activity_p where description = d $$;
@@ -159,5 +152,3 @@ select pg_temp.eq('vacation balance', (select row(vac_carried_min, vac_available
 create temp table bal2 as execute balance('2026-01-05', '2026-03-20', array[pg_temp.uid('dave')]);
 select pg_temp.eq('balance whole history', (select row(carried_min, due_min, done_min, vac_taken_min)::text from bal2), '(0,22440,1260,480)');
 
-\echo time: ok
-rollback;

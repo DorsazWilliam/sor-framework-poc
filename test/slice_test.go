@@ -21,22 +21,19 @@ import (
 	"testing"
 	"time"
 
+	sor "github.com/DorsazWilliam/sor-framework-poc"
 	"github.com/DorsazWilliam/sor-framework-poc/gen"
 	"github.com/DorsazWilliam/sor-framework-poc/kernel"
-	"github.com/DorsazWilliam/sor-framework-poc/modules/accounting"
-	"github.com/DorsazWilliam/sor-framework-poc/modules/base"
-	"github.com/DorsazWilliam/sor-framework-poc/modules/billing"
-	timemod "github.com/DorsazWilliam/sor-framework-poc/modules/time"
 	"github.com/DorsazWilliam/sor-framework-poc/seed"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 const acctSecret = "acct-dev-secret"
 
-// setupSlice creates a database seeded with the demo data and boots the kernel of all modules on it, with the
-// object storage and the accounting connection of the test environment.
-func setupSlice(t *testing.T) *kernel.Kernel {
+// buildDB creates the database sor_<name> with the schema of the modules of the build, its partitions and the jobs schema.
+func buildDB(t *testing.T, name string) (*pgxpool.Pool, *kernel.Static) {
 	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
@@ -47,7 +44,7 @@ func setupSlice(t *testing.T) *kernel.Kernel {
 	if err != nil {
 		t.Fatal(err)
 	}
-	name := "sor_slice_" + strings.ToLower(t.Name())
+	name = "sor_" + strings.ToLower(name)
 	admin.Exec(ctx, "drop database if exists "+name+" with (force)")
 	if _, err := admin.Exec(ctx, "create database "+name); err != nil {
 		t.Fatal(err)
@@ -63,25 +60,26 @@ func setupSlice(t *testing.T) *kernel.Kernel {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	s, err := kernel.Load(gen.SQLC, base.Module, timemod.Module, billing.Module, accounting.Module)
+	s, err := kernel.Load(gen.SQLC, sor.Modules...)
 	if err != nil {
 		t.Fatal(err)
 	}
-	conn, err := pool.Acquire(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, err = conn.Conn().PgConn().Exec(ctx, "create extension if not exists btree_gist;\n"+s.Schema()).ReadAll()
-	conn.Release()
-	if err != nil {
-		t.Fatal(err)
-	}
+	execSQL(t, pool, "create extension if not exists btree_gist;\n"+s.Schema())
 	if err := kernel.EnsurePartitions(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
 	if err := kernel.MigrateJobs(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
+	return pool, s
+}
+
+// setupSlice creates a database seeded with the demo data and boots the kernel of all modules on it, with the
+// object storage and the accounting connection of the test environment.
+func setupSlice(t *testing.T) *kernel.Kernel {
+	t.Helper()
+	ctx := context.Background()
+	pool, s := buildDB(t, "slice_"+t.Name())
 	if err := seed.Run(ctx, pool, "demo"); err != nil {
 		t.Fatal(err)
 	}
