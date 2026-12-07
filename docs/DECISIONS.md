@@ -395,6 +395,15 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Construit : `f0e566c` ; `sor check` refuse un fichier hors liste, un adapter sans job, un job sans adapter, un `_test.go` hors de `test/`. Le serveur de `fakeacct` est devenu un package (`cmd/fakeacct/server`) pour être testé de l'extérieur ; `assets/` est embarqué par `module.go` et passé à l'adapter
 - Trouvé : rien n'exécutait les cas (`test.sql` se lançait à la main) ; ils passent dans `test/`
 
+### D58. Archive : une partition devient un fichier
+
+- Constat : le MODEL prévoit les mois froids de l'event log en Parquet dans l'object storage, partition supprimée, rétention par tenant ; rien n'était construit
+- Décision : une primitive, pas un job propre à `event` : toute table `append_only` partitionnée par mois déclare `Archive(hot, retain)`. Le job `archive` écrit la partition en Parquet, l'enregistre comme un `file` ordinaire, vérifie, puis remplace la partition par une row du registre `archive`. La rétention supprime la row ; `file.gc` fait le reste. `history` continue dans les fichiers, le client ne voit pas la frontière
+- Pourquoi : réutilise trois primitives existantes (partitions, `file`, jobs) ; une archive est une donnée du registre, visible, comptée, effaçable ; trier par root rend la lecture d'un historique archivé sélective
+- 1er ordre : la base garde une taille bornée ; l'audit d'une row reste complet
+- 2e ordre : l'effacement d'une personne (pas construit) réécrira un fichier : nouveau hash, la row `archive` pointe sur le nouveau, l'ancien part par `file.gc`
+- Écarté : DuckDB ou `pg_parquet` dans l'image (une dépendance de plus pour écrire un format que Go écrit seul) ; un export sans retrait de partition (la base ne décroît pas)
+
 ### D39. Registres du kernel
 
 - `event`, `run`, `file` sont écrits par le kernel hors pipeline ; toute autre row change par une command. La règle sur les sous-requêtes corrélées (D24) vaut pour une projection agrégée en masse, pas pour un root lu par pages
