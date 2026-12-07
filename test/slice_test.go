@@ -92,7 +92,7 @@ func setupSlice(t *testing.T) *kernel.Kernel {
 		t.Fatal(err)
 	}
 	if endpoint := os.Getenv("TEST_S3_ENDPOINT"); endpoint != "" {
-		if err := k.OpenStorage(ctx, kernel.Storage{Endpoint: endpoint, PublicEndpoint: endpoint, Bucket: "slice",
+		if err := k.OpenStorage(ctx, kernel.Storage{Endpoint: endpoint, PublicEndpoint: endpoint, Bucket: testBucket,
 			AccessKey: "sor", SecretKey: "sor-dev-secret"}); err != nil {
 			t.Fatal(err)
 		}

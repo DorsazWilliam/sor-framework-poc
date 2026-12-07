@@ -18,15 +18,19 @@ import (
 	"github.com/DorsazWilliam/sor-framework-poc/kernel"
 )
 
-// storage opens the object storage of $TEST_S3_ENDPOINT in a bucket of the test's own.
+// testBucket is the one bucket of the tests, the same on every run: the server of compose.yaml makes a collection of
+// volumes per bucket and has 20 volumes. Blobs are addressed by their content: a test that needs a new blob stores a
+// content of its run.
+const testBucket = "test"
+
+// storage opens the object storage of $TEST_S3_ENDPOINT in testBucket.
 func storage(t *testing.T, k *kernel.Kernel) {
 	t.Helper()
 	ep := os.Getenv("TEST_S3_ENDPOINT")
 	if ep == "" {
 		t.Skip("TEST_S3_ENDPOINT not set")
 	}
-	bucket := "t-" + strings.ToLower(strings.ReplaceAll(t.Name(), "/", "-")) + "-" + time.Now().Format("150405")
-	if err := k.OpenStorage(context.Background(), kernel.Storage{Endpoint: ep, PublicEndpoint: ep, Bucket: bucket,
+	if err := k.OpenStorage(context.Background(), kernel.Storage{Endpoint: ep, PublicEndpoint: ep, Bucket: testBucket,
 		AccessKey: "sor", SecretKey: "sor-dev-secret"}); err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +98,7 @@ func TestFiles(t *testing.T) {
 	storage(t, k)
 	srv := server(t, k)
 	ctx := context.Background()
-	data := "receipt 42.50"
+	data := "receipt 42.50 of " + time.Now().Format(time.RFC3339Nano)
 	sum := sha256.Sum256([]byte(data))
 	hash := hex.EncodeToString(sum[:])
 
