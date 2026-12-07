@@ -398,10 +398,11 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 ### D58. Archive : une partition devient un fichier
 
 - Constat : le MODEL prévoit les mois froids de l'event log en Parquet dans l'object storage, partition supprimée, rétention par tenant ; rien n'était construit
-- Décision : une primitive, pas un job propre à `event` : toute table `append_only` partitionnée par mois déclare `Archive(hot, retain)`. Le job `archive` écrit la partition en Parquet, l'enregistre comme un `file` ordinaire, vérifie, puis remplace la partition par une row du registre `archive`. La rétention supprime la row ; `file.gc` fait le reste. `history` continue dans les fichiers, le client ne voit pas la frontière
+- Décision : une primitive, pas un job propre à `event` : toute table `append_only` partitionnée par semaine déclare `Archive(hot, retain)`. Le job `archive` écrit la partition en Parquet, l'enregistre comme un `file` ordinaire, vérifie, puis remplace la partition par une row du registre `archive`. La rétention supprime la row ; `file.gc` fait le reste. `history` continue dans les fichiers, le client ne voit pas la frontière
 - Pourquoi : réutilise trois primitives existantes (partitions, `file`, jobs) ; une archive est une donnée du registre, visible, comptée, effaçable ; trier par root rend la lecture d'un historique archivé sélective
 - 1er ordre : la base garde une taille bornée ; l'audit d'une row reste complet
 - 2e ordre : l'effacement d'une personne (pas construit) réécrira un fichier : nouveau hash, la row `archive` pointe sur le nouveau, l'ancien part par `file.gc`
+- Granularité (PM) : partitions par semaine ISO, 4 semaines chaudes, pour ne pas garder en base un mois de plus que le nécessaire ; fichiers coupés par taille (256 MB), une row `archive` par fichier avec sa tranche de roots : peu de trafic = un fichier, beaucoup = plusieurs de taille bornée ; un effacement ne réécrit que les fichiers concernés
 - Écarté : DuckDB ou `pg_parquet` dans l'image (une dépendance de plus pour écrire un format que Go écrit seul) ; un export sans retrait de partition (la base ne décroît pas)
 
 ### D39. Registres du kernel

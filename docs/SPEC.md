@@ -94,9 +94,9 @@ create function sor_append_only() returns trigger ...  -- raise, errcode 23514
 | Table | Colonnes | Notes |
 |---|---|---|
 | `file` | hash (sha256 hex, unique), size, type, name, created_at | blob = clé `hash` dans le bucket |
-| `event` | at, call uuid, command, principal_id, for_id, tbl, row_id, root_table, root_id, changes jsonb | partitionnée par mois sur `at` ; partitions dans le schema `event_parts` ; index (root_table, root_id, at) |
+| `event` | at, call uuid, command, principal_id, for_id, tbl, row_id, root_table, root_id, changes jsonb | partitionnée par semaine ISO sur `at` ; partitions dans le schema `event_parts` ; index (root_table, root_id, at) |
 | `run` | name, input jsonb, owner_id, principal_id, for_id, state (queued, running, done, cancelled, failed), total, done, rejected jsonb, error, cancel_requested, created_at, finished_at | root ; anchor owner_id, reach `self` |
-| `archive` | tbl, period daterange, file_id → file, rows, created_at ; unique (tbl, period) | registre du kernel : une partition archivée = un fichier |
+| `archive` | tbl, period daterange, part, file_id → file, rows, first_root, last_root, created_at ; unique (tbl, period, part) | registre du kernel : une partition archivée = un ou plusieurs fichiers |
 | `saved_view` | owner_id, screen, name, state jsonb ; unique (owner_id, screen, name) | root ; anchor owner_id, reach `self` |
 | `connection` | kind, name, endpoint, secret_name, subject, cursor, pulled_at, pull_error | root ; `subject` = le principal sous lequel elle agit |
 | `delivery` | connection_id, path, content_type, body, root_table, root_id, principal_id, created_at | root, append_only ; `body` envoyé à `endpoint` + `path` avec son `content_type` |
@@ -239,10 +239,10 @@ returning tbl, row_id, root_table, root_id
 
 - Une row `event` par row changée ; `call` regroupe une invocation ; seed = chargement en masse, sans events
 - Historique d'une row : view kernel `history(root_table, root_id)`, servie après lecture du root par sa view liste (capability, reach)
-- Partitions : créées par `sor migrate` (mois courant −1 à +2) et par un job mensuel, dans `event_parts`
-- Archive (D58) : une table `append_only` partitionnée par mois peut se déclarer `Archive(hot, retain)` (le kernel le fait pour `event` : 3 mois chauds, 10 ans gardés ; un réglage du tenant peut les changer). Le job kernel `archive` (quotidien, unique) prend chaque partition entièrement plus vieille que `hot` : il l'écrit en Parquet (zstd, rows triées par l'index de la table, pour `event` (root_table, root_id, at)), enregistre le fichier par la primitive `file`, relit son pied et compare le nombre de rows, puis, dans une transaction, insère la row `archive` et détache puis supprime la partition. Rejouable à chaque étape : une partition déjà archivée est vérifiée puis supprimée, un fichier déjà présent n'est pas réécrit (hash)
+- Partitions : une par semaine ISO (lundi 00:00 UTC), créées par `sor migrate` (semaine courante −1 à +4) et par le job `event.partition` (quotidien), dans `event_parts`
+- Archive (D58) : une table `append_only` partitionnée par semaine peut se déclarer `Archive(hot, retain)` (le kernel le fait pour `event` : 4 semaines chaudes, 10 ans gardés ; un réglage du tenant peut les changer). Le job kernel `archive` (quotidien, unique) prend chaque partition entièrement plus vieille que `hot` : il l'écrit en Parquet (zstd, rows triées par l'index de la table, pour `event` (root_table, root_id, at)), en un ou plusieurs fichiers : on passe au suivant au-delà de 256 MB, chaque fichier couvre donc une tranche de roots ; chaque fichier est enregistré par la primitive `file`, son pied relu et son nombre de rows comparé ; puis, dans une transaction, insère les rows `archive` et détache puis supprime la partition. Rejouable à chaque étape : une partition déjà archivée est vérifiée puis supprimée, un fichier déjà présent n'est pas réécrit (hash)
 - Rétention : une row `archive` plus vieille que `retain` est supprimée ; `file.gc` supprime alors son blob
-- Lecture : `history(root_table, root_id)` pagine par `at` décroissant ; passé la plus vieille partition chaude, le kernel continue dans les fichiers de `archive`, du plus récent au plus ancien, en sautant les row groups dont les statistiques excluent le root. Le client ne voit qu'une seule liste
+- Lecture : `history(root_table, root_id)` pagine par `at` décroissant ; passé la plus vieille partition chaude, le kernel continue dans les fichiers de `archive`, du plus récent au plus ancien ; il n'ouvre que les fichiers dont la tranche de roots contient le root, et y saute les row groups dont les statistiques l'excluent. Le client ne voit qu'une seule liste
 - Live : au commit, `pg_notify('sor_live', {"t": root_table, "ids": […], "a": [anchors], "c": command, "e": call})` ; plus de 200 ids → `ids` omis (toute la table)
 - Chaque instance a une connexion `LISTEN` et garde les 1024 dernières clés numérotées dans une epoch (un re-LISTEN ouvre une epoch) ; `GET /api/live?after=<cursor>` répond dès qu'une clé suit le curseur, sinon après 25 s (long-poll) ; un curseur d'une autre epoch ou trop en retard reçoit `reset` et le client revalide tout ; ; une lecture reçoit une clé si la table n'a pas d'anchor ou si `a` ∩ son reach ≠ ∅
 - Le client relance ses views dont les roots contiennent `t` (debounce 50 ms) ; reconnexion = tout relancer ; le serveur ne garde aucun état d'abonnement
@@ -256,7 +256,7 @@ returning tbl, row_id, root_table, root_id
 - Reaction : au commit de la command, un job par invocation, args `{ids, call}`, unique par (kind, call)
 - Jobs périodiques : `Every`
 - Run : `POST /api/c/<run>` insère la row `run` et son job dans une transaction → `{"run": id}`. Le job : candidats = rows de la view (chaque row = input de la command par root) ; une seule transaction ; un savepoint par root ; Rejection d'un root → noté dans `run.rejected`, on continue ; `done` mis à jour toutes les 200 ms ; `run.cancel` pose `cancel_requested`, le job le lit entre deux roots → rollback, state `cancelled`
-- Jobs du kernel : `run.execute`, `delivery.send`, `event.partition` (mensuel), `archive` (quotidien), `file.gc` (quotidien : rows `file` sans référence FK, puis leur blob)
+- Jobs du kernel : `run.execute`, `delivery.send`, `event.partition` (quotidien), `archive` (quotidien), `file.gc` (quotidien : rows `file` sans référence FK, puis leur blob)
 
 ## 11. Fichiers
 

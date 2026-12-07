@@ -81,10 +81,10 @@ Même ordre pour humain, agent, reaction et job :
 
 ## 6. Event log
 
-- Une table, partitionnée par mois : command, principal, pour qui, table et id de la row, son root, colonnes changées (avant, après)
+- Une table, partitionnée par semaine : command, principal, pour qui, table et id de la row, son root, colonnes changées (avant, après)
 - Une row par row changée, écrite par le statement d'effet lui-même (`returning old, new`) : l'effet et son event sont indissociables
 - Historique d'une row, audit, debug des agents
-- Mois chauds dans Postgres ; mois plus vieux exportés en Parquet dans l'object storage, partition droppée ; rétention par tenant
+- Semaines chaudes dans Postgres ; semaines plus vieilles exportées en Parquet dans l'object storage, partition droppée ; rétention par tenant
 - Effacement d'une personne : command qui anonymise ses colonnes `personal` dans les tables, l'event log et les fichiers Parquet concernés (réécrits) ; son id entre dans la liste d'effacement du control plane, rejouée à chaque restore de backup
 
 ## 7. Asynchrone
