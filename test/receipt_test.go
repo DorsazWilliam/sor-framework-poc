@@ -1,6 +1,10 @@
-package time
+package test
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/DorsazWilliam/sor-framework-poc/modules/time/adapters"
+)
 
 func TestReceiptAmount(t *testing.T) {
 	for _, tc := range []struct {
@@ -61,7 +65,7 @@ Betrag CHF 61.25`, "61.25"},
 		{"nothing", `Merci
 A bientôt`, ""},
 	} {
-		got, ok := receiptAmount(tc.text)
+		got, ok := adapters.ReceiptAmount(tc.text)
 		if got != tc.want || ok != (tc.want != "") {
 			t.Errorf("%s: got %q (%v), want %q", tc.name, got, ok, tc.want)
 		}

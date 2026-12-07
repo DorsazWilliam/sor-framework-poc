@@ -139,6 +139,7 @@ func Load(manifestJSON []byte, mods ...Module) (*Static, error) {
 	r := newRegistry()
 	for _, m := range mods {
 		if m.Register != nil {
+			r.module = m.Name
 			m.Register(r)
 		}
 	}

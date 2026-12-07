@@ -1,10 +1,12 @@
-package billing
+// Package adapters holds the billing module's jobs that act outside the database, one file per job.
+package adapters
 
 import (
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,9 +15,16 @@ import (
 	"github.com/DorsazWilliam/sor-framework-poc/kernel"
 )
 
-// invoiceRender is the job of invoice.print, as its principal: the invoice document and the Typst template
-// give the PDF, stored by its hash and attached by invoice.attach_pdf. The same document gives the same bytes.
-func invoiceRender(ctx context.Context, k *kernel.Kernel, job kernel.Job) error {
+// InvoiceRender is the job of invoice.print, as its principal: the invoice document and the Typst template
+// assets/invoice.typ of the module give the PDF, stored by its hash and attached by invoice.attach_pdf. The same
+// document gives the same bytes.
+func InvoiceRender(assets fs.FS) kernel.JobFunc {
+	return func(ctx context.Context, k *kernel.Kernel, job kernel.Job) error {
+		return invoiceRender(ctx, k, job, assets)
+	}
+}
+
+func invoiceRender(ctx context.Context, k *kernel.Kernel, job kernel.Job, assets fs.FS) error {
 	var a kernel.ReactionArgs
 	if err := json.Unmarshal(job.Args, &a); err != nil {
 		return err
@@ -32,7 +41,7 @@ func invoiceRender(ctx context.Context, k *kernel.Kernel, job kernel.Job) error 
 		if err := json.Unmarshal(out, &docs); err != nil || len(docs) != 1 {
 			return fmt.Errorf("invoice %d: no document", id)
 		}
-		pdf, err := render(ctx, docs[0].Document)
+		pdf, err := render(ctx, assets, docs[0].Document)
 		if err != nil {
 			return err
 		}
@@ -52,7 +61,11 @@ func invoiceRender(ctx context.Context, k *kernel.Kernel, job kernel.Job) error 
 }
 
 // render compiles the template on the document, dated by the document's epoch, with the fonts built into Typst.
-func render(ctx context.Context, document []byte) ([]byte, error) {
+func render(ctx context.Context, assets fs.FS, document []byte) ([]byte, error) {
+	template, err := fs.ReadFile(assets, "assets/invoice.typ")
+	if err != nil {
+		return nil, err
+	}
 	var d struct {
 		Epoch int64 `json:"epoch"`
 	}
@@ -67,7 +80,7 @@ func render(ctx context.Context, document []byte) ([]byte, error) {
 	if err := os.WriteFile(filepath.Join(dir, "data.json"), document, 0o600); err != nil {
 		return nil, err
 	}
-	if err := os.WriteFile(filepath.Join(dir, "invoice.typ"), []byte(Template), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "invoice.typ"), template, 0o600); err != nil {
 		return nil, err
 	}
 	cmd := exec.CommandContext(ctx, "typst", "compile", "--ignore-system-fonts", "--creation-timestamp", strconv.FormatInt(d.Epoch, 10),

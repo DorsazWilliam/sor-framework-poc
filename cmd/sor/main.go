@@ -33,7 +33,8 @@ const usage = `usage: sor <command>
   migrate            set the database settings, migrate the river schema, apply the module schemas with pgschema,
                      create event partitions
   seed demo|perf     load the synthetic dataset
-  check [--static]   check the registry (--static: manifest and declarations only, no database)
+  check [--static]   check the layout of the repository (the working directory) and the registry (--static:
+                     manifest and declarations only, no database)
   openapi            write gen/openapi.json
   call <command> '<json>' | view <view> '<json>' | meta
                      HTTP client ($SOR_URL, $SOR_TOKEN_URL, $SOR_CLIENT_ID)`
@@ -126,7 +127,7 @@ func checkStatic() error {
 	if err != nil {
 		return fmt.Errorf("labels/fr.json: %w", err)
 	}
-	if p := s.CheckStatic(labels); len(p) > 0 {
+	if p := append(s.CheckStatic(labels), s.CheckLayout(os.DirFS("."))...); len(p) > 0 {
 		return errors.New(strings.Join(p, "\n"))
 	}
 	return nil

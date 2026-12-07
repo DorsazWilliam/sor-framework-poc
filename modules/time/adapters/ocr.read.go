@@ -1,4 +1,5 @@
-package time
+// Package adapters holds the time module's jobs that act outside the database, one file per job.
+package adapters
 
 import (
 	"bytes"
@@ -17,9 +18,9 @@ import (
 	"github.com/DorsazWilliam/sor-framework-poc/kernel"
 )
 
-// ocrRead is the job reading the receipts of the activities of an expense.attach_receipt: blob → tesseract
+// OCRRead is the job reading the receipts of the activities of an expense.attach_receipt: blob → tesseract
 // → amount → expense.apply_ocr. A refused or vanished expense ends the job.
-func ocrRead(ctx context.Context, k *kernel.Kernel, job kernel.Job) error {
+func OCRRead(ctx context.Context, k *kernel.Kernel, job kernel.Job) error {
 	var a kernel.ReactionArgs
 	if err := json.Unmarshal(job.Args, &a); err != nil {
 		return err
@@ -41,7 +42,7 @@ func ocrRead(ctx context.Context, k *kernel.Kernel, job kernel.Job) error {
 		if err != nil {
 			return err
 		}
-		amount, ok := receiptAmount(text)
+		amount, ok := ReceiptAmount(text)
 		if !ok {
 			continue
 		}
@@ -86,9 +87,9 @@ var (
 	notTotalRe = regexp.MustCompile(`sous-total|sous total|subtotal|sub-total|sub total|zwischensumme|tva|mwst|vat`)
 )
 
-// receiptAmount reads the amount paid on a receipt (SPEC §17): the largest amount on the lines naming a
+// ReceiptAmount reads the amount paid on a receipt (SPEC §17): the largest amount on the lines naming a
 // total, other than subtotal and VAT lines; else the largest amount. It returns it as a decimal string.
-func receiptAmount(text string) (string, bool) {
+func ReceiptAmount(text string) (string, bool) {
 	var best, all int64 = -1, -1
 	for line := range strings.SplitSeq(strings.ToLower(text), "\n") {
 		total := totalRe.MatchString(line) && !notTotalRe.MatchString(line)

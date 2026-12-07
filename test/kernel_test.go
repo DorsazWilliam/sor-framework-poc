@@ -1,4 +1,4 @@
-package kernel_test
+package test
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/DorsazWilliam/sor-framework-poc/kernel"
-	"github.com/DorsazWilliam/sor-framework-poc/kernel/testmod"
+	"github.com/DorsazWilliam/sor-framework-poc/test/testmod"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -63,14 +63,14 @@ func setup(t *testing.T) *kernel.Kernel {
 	if err != nil {
 		t.Fatal(err)
 	}
-	exec(t, pool, s.Schema())
+	execSQL(t, pool, s.Schema())
 	if err := kernel.EnsurePartitions(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
 	if err := kernel.MigrateJobs(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	exec(t, pool, fixture)
+	execSQL(t, pool, fixture)
 	k, err := kernel.Boot(ctx, pool, s)
 	if err != nil {
 		t.Fatal(err)
@@ -78,7 +78,7 @@ func setup(t *testing.T) *kernel.Kernel {
 	return k
 }
 
-func exec(t *testing.T, pool *pgxpool.Pool, sql string) {
+func execSQL(t *testing.T, pool *pgxpool.Pool, sql string) {
 	t.Helper()
 	c, err := pool.Acquire(context.Background())
 	if err != nil {

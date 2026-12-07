@@ -1,4 +1,4 @@
-package kernel_test
+package test
 
 import (
 	"context"
@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/DorsazWilliam/sor-framework-poc/kernel"
-	"github.com/DorsazWilliam/sor-framework-poc/kernel/testmod"
+	"github.com/DorsazWilliam/sor-framework-poc/test/testmod"
 )
 
 // TestDashboard: a date grouped by period, tiles in the meta and filtered by capability, the version of the registry,

@@ -62,6 +62,7 @@ type RunDecl struct {
 // JobDecl declares a job kind.
 type JobDecl struct {
 	Kind   string
+	Module string // the module that declares it
 	Fn     JobFunc
 	As     string
 	Every  time.Duration
@@ -220,6 +221,7 @@ type Registry struct {
 	Screens   []Screen
 	Refs      map[string]string // column name → referenced table, for columns that are not foreign keys
 	Icons     map[string]string // screen group → its icon
+	module    string            // the module registering
 }
 
 func newRegistry() *Registry {
@@ -314,7 +316,7 @@ type JobOpt func(*JobDecl)
 
 // Job declares a job kind.
 func (r *Registry) Job(kind string, fn JobFunc, opts ...JobOpt) {
-	j := &JobDecl{Kind: kind, Fn: fn}
+	j := &JobDecl{Kind: kind, Module: r.module, Fn: fn}
 	for _, o := range opts {
 		o(j)
 	}

@@ -1,4 +1,4 @@
-// Package testmod is the fixture module of the kernel tests.
+// Package testmod is the fixture module of the kernel tests in test/.
 package testmod
 
 import (
@@ -11,7 +11,7 @@ import (
 	"github.com/DorsazWilliam/sor-framework-poc/kernel"
 )
 
-//go:generate docker run --rm -v $PWD/..:/src -w /src/testmod sqlc/sqlc:1.31.1 generate
+//go:generate docker run --rm -v $PWD/../..:/src -w /src/test/testmod sqlc/sqlc:1.31.1 generate -f sqlc.yaml
 
 //go:embed schema.sql
 var schema string

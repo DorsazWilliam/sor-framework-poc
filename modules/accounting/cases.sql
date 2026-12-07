@@ -1,4 +1,4 @@
--- Semantics of the accounting module. Run from the repository root with psql on a migrated database with an empty domain:
+-- Cases of the accounting module. Run from the repository root with psql on a migrated database with an empty domain:
 -- the queries of gen/sqlc.json are prepared under their lowercase names; everything is rolled back.
 \set ON_ERROR_STOP on
 \o /dev/null

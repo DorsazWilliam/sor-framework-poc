@@ -5,6 +5,7 @@ import (
 	_ "embed"
 
 	"github.com/DorsazWilliam/sor-framework-poc/kernel"
+	"github.com/DorsazWilliam/sor-framework-poc/modules/time/adapters"
 )
 
 //go:embed schema.sql
@@ -39,7 +40,7 @@ var Module = kernel.Module{Name: "time", Schema: schema, Register: func(r *kerne
 	r.Command("expense.attach_receipt", kernel.On("expense"), kernel.When("editable"), kernel.Ensure("editable"),
 		kernel.Effect("ExpenseAttachReceipt"), kernel.Needs("expense"))
 	r.Command("expense.apply_ocr", kernel.On("expense"), kernel.When("editable"), kernel.Effect("ExpenseApplyOcr"), kernel.Needs("ocr"))
-	r.Job("ocr.read", ocrRead, kernel.As("svc-ocr"))
+	r.Job("ocr.read", adapters.OCRRead, kernel.As("svc-ocr"))
 	r.Reaction("expense.attach_receipt", "ocr.read")
 
 	r.GroupIcon("time", "clock")

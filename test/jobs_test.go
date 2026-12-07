@@ -1,4 +1,4 @@
-package kernel_test
+package test
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/DorsazWilliam/sor-framework-poc/kernel"
-	"github.com/DorsazWilliam/sor-framework-poc/kernel/testmod"
+	"github.com/DorsazWilliam/sor-framework-poc/test/testmod"
 )
 
 func start(t *testing.T, k *kernel.Kernel) {

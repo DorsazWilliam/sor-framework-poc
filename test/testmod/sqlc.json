@@ -3,11 +3,11 @@
     "version": "2",
     "engine": "postgresql",
     "schema": [
-      "../schema.sql",
+      "../../kernel/schema.sql",
       "schema.sql"
     ],
     "queries": [
-      "../queries.sql",
+      "../../kernel/queries.sql",
       "queries.sql"
     ],
     "codegen": {

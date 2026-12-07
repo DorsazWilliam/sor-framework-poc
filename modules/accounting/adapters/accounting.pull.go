@@ -1,4 +1,5 @@
-package accounting
+// Package adapters holds the accounting module's jobs that act outside the database, one file per job.
+package adapters
 
 import (
 	"context"
@@ -29,10 +30,10 @@ type connection struct {
 	Cursor     *string `json:"cursor"`
 }
 
-// accountingPull is the job pulling the accounting connections (all, or those of a connection.pull): each
+// AccountingPull is the job pulling the accounting connections (all, or those of a connection.pull): each
 // changed item since the cursor → its upsert command; then connection.advance records the new cursor, or
 // the error with the cursor unchanged.
-func accountingPull(ctx context.Context, k *kernel.Kernel, job kernel.Job) error {
+func AccountingPull(ctx context.Context, k *kernel.Kernel, job kernel.Job) error {
 	var a kernel.ReactionArgs
 	json.Unmarshal(job.Args, &a) // null for the periodic job
 	filter := []kernel.Filter{{Col: "kind", Op: "eq", Value: "accounting"}}

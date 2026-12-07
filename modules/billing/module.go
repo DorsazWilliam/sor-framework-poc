@@ -2,18 +2,20 @@
 package billing
 
 import (
-	_ "embed"
+	"embed"
 
 	"github.com/DorsazWilliam/sor-framework-poc/kernel"
+	"github.com/DorsazWilliam/sor-framework-poc/modules/billing/adapters"
 )
 
 //go:embed schema.sql
 var schema string
 
-// Template is the Typst template of the invoice PDF; it reads the invoice document from data.json.
+// assets are the files the adapters read: invoice.typ, the Typst template of the invoice PDF, reading the invoice
+// document from data.json.
 //
-//go:embed invoice.typ
-var Template string
+//go:embed assets
+var assets embed.FS
 
 // Module is the billing module.
 var Module = kernel.Module{Name: "billing", Schema: schema, Register: func(r *kernel.Registry) {
@@ -31,7 +33,7 @@ var Module = kernel.Module{Name: "billing", Schema: schema, Register: func(r *ke
 	r.Command("invoice.back_to_draft", kernel.On("invoice"), kernel.When("revertible"), kernel.Needs("invoice_state"),
 		kernel.Effect("InvoiceClearExpenses", "InvoiceClearActivities", "InvoiceBackToDraft"))
 	r.Command("invoice.print", kernel.On("invoice"), kernel.Needs("invoice"))
-	r.Job("invoice.render", invoiceRender)
+	r.Job("invoice.render", adapters.InvoiceRender(assets))
 	r.Reaction("invoice.print", "invoice.render")
 	r.Command("invoice.attach_pdf", kernel.On("invoice"), kernel.Effect("InvoiceAttachPdf"), kernel.Needs("invoice"))
 	r.Run("invoice.run", "invoice_run_candidates", "invoice.create", kernel.Needs("invoice"))
