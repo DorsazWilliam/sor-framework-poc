@@ -139,7 +139,8 @@ Même ordre pour humain, agent, reaction et job :
 ## 13. Stack et layout
 
 ```
-modules/<m>/  schema.sql, queries.sql, module.go (déclarations), templates
+modules/<m>/  module.go (déclarations), schema.sql, queries.sql, cases.sql, adapters/ (un fichier par job), assets/
+test/         tests Go, par l'API publique
 gen/          manifest sqlc, OpenAPI
 kernel/       command, view, access, event, job, live, file, connection, tenant
 ext/          runtime WASM

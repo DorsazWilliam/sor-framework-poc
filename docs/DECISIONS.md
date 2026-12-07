@@ -386,6 +386,13 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Construit : `a3e9655` ; clé vue dans un second navigateur en 0,93 s à travers le tunnel
 - Trouvé, non corrigé : `ViewScreen` dessine encore sa propre action principale au lieu de `ds/Primary.svelte` (deux sources) ; la règle `fit` des listes enfants touche aussi les drawers des autres écrans quand ils débordent
 
+### D57. Layout canonique d'un module, tests à part
+
+- Constat (PM) : des noms à choisir à chaque module (`pull.go`, `ocr.go`, `render.go`, `ocr_test.go`, `test.sql`) et des tests mêlés au code
+- Décision : un module a toujours `module.go`, `schema.sql`, `queries.sql`, `cases.sql` ; son seul autre Go est dans `adapters/`, un fichier par job nommé comme le job ; ses fichiers dans `assets/` ; tous les tests Go dans `test/` à la racine, par l'API publique ; `sor check` l'impose (SPEC §3)
+- Pourquoi `adapters` : tout ce qui se passe dans la base se déclare ; du code n'est nécessaire que pour agir hors de la base, ce que l'architecture hexagonale nomme adapters
+- Écarté : `code.go`, `jobs.go`, `effects/` (noms trop vagues ou mal ressentis par le PM) ; garder les tests en boîte blanche à côté du code
+
 ### D39. Registres du kernel
 
 - `event`, `run`, `file` sont écrits par le kernel hors pipeline ; toute autre row change par une command. La règle sur les sous-requêtes corrélées (D24) vaut pour une projection agrégée en masse, pas pour un root lu par pages
