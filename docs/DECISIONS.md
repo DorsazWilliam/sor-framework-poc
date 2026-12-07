@@ -392,6 +392,8 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Décision : un module a toujours `module.go`, `schema.sql`, `queries.sql`, `cases.sql` ; son seul autre Go est dans `adapters/`, un fichier par job nommé comme le job ; ses fichiers dans `assets/` ; tous les tests Go dans `test/` à la racine, par l'API publique ; `sor check` l'impose (SPEC §3)
 - Pourquoi `adapters` : tout ce qui se passe dans la base se déclare ; du code n'est nécessaire que pour agir hors de la base, ce que l'architecture hexagonale nomme adapters
 - Écarté : `code.go`, `jobs.go`, `effects/` (noms trop vagues ou mal ressentis par le PM) ; garder les tests en boîte blanche à côté du code
+- Construit : `f0e566c` ; `sor check` refuse un fichier hors liste, un adapter sans job, un job sans adapter, un `_test.go` hors de `test/`. Le serveur de `fakeacct` est devenu un package (`cmd/fakeacct/server`) pour être testé de l'extérieur ; `assets/` est embarqué par `module.go` et passé à l'adapter
+- Trouvé : rien n'exécutait les cas (`test.sql` se lançait à la main) ; ils passent dans `test/`
 
 ### D39. Registres du kernel
 

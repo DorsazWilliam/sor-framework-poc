@@ -38,13 +38,13 @@ Aucun Go généré. Un module = SQL + ~100 lignes de déclarations.
 
 ```
 cmd/sor/            binaire : up, serve, migrate, seed, check, openapi, call, view, meta
-cmd/fakeacct/       faux serveur de comptabilité
+cmd/fakeacct/       faux serveur de comptabilité (main.go lit l'env ; server/ porte le serveur, testé depuis test/)
 kernel/             package kernel + schema.sql + queries.sql
 modules/base/       module.go, schema.sql, queries.sql, cases.sql   (company, users, groupes, données de base)
 modules/time/       idem + adapters/ocr.read.go                      (activities, frais, validation, locks, soldes)
 modules/billing/    idem + adapters/invoice.render.go, assets/invoice.typ  (invoices, rentabilité)
 modules/accounting/ idem + adapters/accounting.pull.go               (connection, pull, push)
-test/               tous les tests Go, par l'API publique
+test/               tous les tests Go, par l'API publique ; test/testmod/ : le module factice des tests du kernel
 seed/               seed synthétique déterministe
 labels/             fr.json, de.json, en.json
 gen/                sqlc.json, openapi.json (commités)
@@ -58,7 +58,7 @@ Ordre des schemas (sqlc et pgschema) : kernel, base, time, billing, accounting.
 
 Un module a toujours les mêmes fichiers, sans nom à choisir :
 
-- `module.go` : déclarations ; `schema.sql` : tables ; `queries.sql` : views ; `cases.sql` : cas que le module rejoue
+- `module.go` : déclarations ; `schema.sql` : tables ; `queries.sql` : views ; `cases.sql` : cas que le module rejoue, exécutés par `test/` sur une base neuve
 - `adapters/` : le seul Go qui n'est pas déclaration, celui qui agit hors de la base (un autre système, un programme, un format de fichier) ; un fichier par job, nommé exactement comme lui (`invoice.render.go`)
 - `assets/` : les fichiers que lisent ses adapters (gabarits, polices)
 - Aucun `_test.go` dans `kernel/`, `modules/` ni `cmd/` : les tests Go sont dans `test/` à la racine, un fichier par sujet, et passent par l'API publique
