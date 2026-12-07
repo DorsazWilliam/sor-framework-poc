@@ -405,6 +405,15 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Granularité (PM) : partitions par semaine ISO, 4 semaines chaudes, pour ne pas garder en base un mois de plus que le nécessaire ; fichiers coupés par taille (256 MB), une row `archive` par fichier avec sa tranche de roots : peu de trafic = un fichier, beaucoup = plusieurs de taille bornée ; un effacement ne réécrit que les fichiers concernés
 - Écarté : DuckDB ou `pg_parquet` dans l'image (une dépendance de plus pour écrire un format que Go écrit seul) ; un export sans retrait de partition (la base ne décroît pas)
 
+### D59. Observabilité dérivée du registry
+
+- Constat : le MODEL prévoit OpenTelemetry et le replay ; seul existait `Server-Timing` et une ligne slog par requête
+- Décision : instrumenter les cinq points d'entrée du kernel, nommer spans et métriques par la clé du registry, faire du `call` le trace id, mesurer les budgets chez l'utilisateur depuis les repères existants, exposer l'observabilité comme views du kernel (écrans Système, MCP) ; backend local `grafana/otel-lgtm` (SPEC §26)
+- Pourquoi : zéro code par opération ; l'event log et les traces se rejoignent par une seule clé ; un agent peut se déboguer par les mêmes views qu'un humain
+- 2e ordre : `call` change d'origine (le trace id entrant) : D9 / §9 inchangés sur le fond, un job garde son propre `call`
+- Écarté : Jaeger seul (pas de métriques ni de logs), SigNoz et Uptrace (plusieurs containers, 4 GB), ClickStack (lourd ; seul atout : le replay intégré, que le stockage `file` donne ici) ; `otelslog` tant que le SDK logs de Go est en release candidate
+- Second lot : replay rrweb, masquage tiré des colonnes `personal`
+
 ### D39. Registres du kernel
 
 - `event`, `run`, `file` sont écrits par le kernel hors pipeline ; toute autre row change par une command. La règle sur les sous-requêtes corrélées (D24) vaut pour une projection agrégée en masse, pas pour un root lu par pages

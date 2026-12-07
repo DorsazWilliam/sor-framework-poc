@@ -794,7 +794,7 @@ Repères de mesure : `data-ready` sur la racine de l'écran quand ses données s
 
 ## 22. Déploiement
 
-`compose.yaml` : `db` (postgres:18, volume sur `/var/lib/postgresql`, mémoire et workers parallèles : 4 par gather), `s3` (SeaweedFS, `weed server -s3`), `idp` (mock-oauth2-server, `deploy/idp.json`), `acct` (`fakeacct`), `app` (`sor up`). Ports : app 8080, idp 8090, s3 8333, acct 8070.
+`compose.yaml` : `db` (postgres:18, volume sur `/var/lib/postgresql`, mémoire et workers parallèles : 4 par gather), `s3` (SeaweedFS, `weed server -s3`), `idp` (mock-oauth2-server, `deploy/idp.json`), `acct` (`fakeacct`), `app` (`sor up`), `obs` (`grafana/otel-lgtm`, §26). Ports : app 8080, idp 8090, s3 8333, acct 8070, obs 3000.
 
 Image de l'app : build UI (node) → build Go → debian slim + tesseract (fra, deu, eng) + typst + pgschema.
 
@@ -862,4 +862,19 @@ Présents dans MODEL, non construits ici ; leur point d'ancrage :
 - Extensions WASM : un module de plus dans le registry
 - Webhooks entrants : route par connection → command
 - Multi-tenant : un pool par database
-- OpenTelemetry, session replay : autour du pipeline
+
+## 26. Observabilité
+
+Rien n'est écrit par opération : le kernel s'observe à ses points d'entrée, et tout se nomme depuis le registry.
+
+- Traces OpenTelemetry : un span par requête HTTP (`otelhttp`), par command (`Kernel.Call`), par lecture de view, par job (River) et par appel MCP ; nom du span = clé du registry (`command activity.update`, `view activity_grid`, `job archive`) ; attributs communs : `sor.call`, `sor.principal`, `sor.for`, `sor.name`, `sor.rt` (allers-retours Postgres). Postgres par `otelpgx` (une span par query, nommée par sa query sqlc ; stats du pool)
+- `call` = trace id : une invocation qui reçoit un `traceparent` prend son trace id comme `call`, sinon le kernel en génère un ; chaque `event` porte donc le trace id de l'invocation qui l'a écrit. Un job a son propre `call` et sa propre trace, liée à celle de l'invocation qui l'a enfilé (span link) ; les roots d'un run partagent le `call` du run
+- Métriques (histogrammes et compteurs, attribut `sor.name` = clé du registry, cardinalité bornée par le registry) : `sor.command.duration`, `sor.view.duration`, `sor.job.duration`, `sor.refusal` (attributs `command`, `kind` : capability, not_found, rejection ; `condition` : chaque condition fausse), `sor.live.keys`, `sor.archive.rows`
+- Logs : `log/slog` reste l'API ; chaque ligne porte `trace_id` et `call` ; export OTLP par le pont `otelslog` quand le SDK logs de Go est stable, d'ici là les lignes vont à stdout, corrélées par `trace_id`
+- Navigateur : le SPA pose `traceparent` sur ses requêtes (même origine) ; les repères `data-ready` et `data-saved` deviennent des mesures envoyées au serveur (`POST /api/telemetry`, OTLP relayé) : B1–B4, B9, B11 sont mesurés chez chaque utilisateur
+- Budgets : la table §23 est une donnée du registry ; chaque budget devient un objectif (p95 sur 1 h) calculé depuis les histogrammes ; un dépassement s'affiche dans l'écran Système et dans le backend
+- Écrans Système (groupe Système, capability `system`) : appels lents, refus par condition, jobs en échec, budgets, et « trace d'un appel » (ses spans, ses events, ses lignes de log, ses conditions fausses). Ce sont des views du kernel, lues dans le backend par son API ; elles passent donc par MCP : un agent lit la trace de ses propres appels
+- L'historique d'une row ouvre la trace de l'appel qui l'a changée ; une trace montre les rows qu'elle a changées
+- Backend local : un container `obs` (`grafana/otel-lgtm` : collector OTLP, Tempo, Prometheus, Loki, Grafana) dans `compose.yaml`, port 3000 ; le kernel exporte en OTLP vers lui ; sans `OTEL_EXPORTER_OTLP_ENDPOINT`, rien n'est exporté et l'app tourne pareil
+- Replay de session (second lot) : rrweb dans le SPA ; les colonnes `personal` du schema et tous les champs de saisie sont masqués dans le navigateur ; un enregistrement est stocké en morceaux par la primitive `file` ; le `call` de chaque command y est noté, l'écran « trace d'un appel » ouvre le replay à cet instant
+
