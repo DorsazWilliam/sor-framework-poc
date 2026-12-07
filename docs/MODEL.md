@@ -31,6 +31,11 @@ Cible : n'importe quelle web app ; optimisé pour les systems of record : donné
 - Root : la row autour de laquelle une projection se calcule et qu'une command lock
 - Table child : ses rows appartiennent à un root par une FK ; ses commands lockent ce root et lisent ses conditions
 - Root `under` un autre root : ses commands tiennent le root supérieur en `for share` ; une command sur le root supérieur (`for update`) les exclut toutes. Ce qui gouverne un ensemble de roots (verrou de période, clôture) est une table child du root supérieur
+- Graphe des roots : trois sortes d'arêtes, chacune sans cycle ; un cycle = une frontière fausse
+  - Child → root : un arbre ; les invariants d'un root se vérifient dans sa transaction, sous son lock
+  - `under` : seule cohérence atomique entre roots ; une règle sur un ensemble de roots (verrou, clôture, budget) vit sur le root supérieur
+  - Référence : la projection d'un root lit les faits d'un root en amont, jamais en aval ; une décision en aval qui contraint l'amont pose un tampon sur la row amont (« facturée » sur l'activité, écrit par la facturation)
+  - Une règle qui demande deux roots indépendants cohérents au même instant : ils sont un seul root, ou la règle vit sur un root supérieur commun ; sinon la cohérence est différée, par une reaction
 - Projection : une SQL view par table root, une row par root ; colonnes de la table + valeurs calculées (montants, quantités restantes, retard)
 - Condition : colonne booléenne nommée de la projection (`not_shipped`, `under_limit`)
 - Action : nom + ensemble de conditions, déclarée dans le registry ; vraie = AND de ses conditions
@@ -194,3 +199,6 @@ cmd/sor/      binaire : serve, migrate, check, call, view, meta
   - Valeurs figées : essai de les sortir en rows de la décision (lignes de facture), retiré après mesure ; nommé à la place le concept de tampon
     - 1er ordre : le prédicat « non facturée » reste sur une relation ; la projection d'un module ne lit pas un module en aval
   - Capability ouverte par défaut → explicite ; liste de travail = view filtrée par une action ; reaction sur insertion
+- 2026-12-07 : graphe des roots écrit comme principe (§2) : child, `under` et référence, sans cycle ; l'aval lit l'amont, l'amont reçoit un tampon
+  - 1er ordre : une règle entre roots prend une des quatre formes : lecture amont, gouvernance par `under`, tampon posé par l'aval, reaction
+  - 2e ordre : le graphe est vérifiable depuis le registry et peut être dessiné
