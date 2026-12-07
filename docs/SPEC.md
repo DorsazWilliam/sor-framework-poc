@@ -59,6 +59,8 @@ Ordre des schemas (sqlc et pgschema) : kernel, base, time, billing, accounting.
 Un module a toujours les mêmes fichiers, sans nom à choisir :
 
 - `module.go` : déclarations ; `schema.sql` : tables ; `queries.sql` : views ; `cases.sql` : cas que le module rejoue, exécutés par `test/` sur une base neuve
+- `cases.sql` : du SQL simple, sans commandes psql ; `test/` exécute chaque fichier dans une transaction annulée, sur une base au schema du build et au domaine vide, avec les queries du manifest préparées sous leur nom et deux aides : `pg_temp.eq(label, got, want)` lève une erreur si `got` ≠ `want`, `pg_temp.exec(statement)` exécute une instruction construite ; un cas échoue en levant une erreur
+- La liste des modules du build est dans le package racine `sor` (`modules.go`) ; le binaire et les tests la lisent
 - `adapters/` : le seul Go qui n'est pas déclaration, celui qui agit hors de la base (un autre système, un programme, un format de fichier) ; un fichier par job, nommé exactement comme lui (`invoice.render.go`)
 - `assets/` : les fichiers que lisent ses adapters (gabarits, polices)
 - Aucun `_test.go` dans `kernel/`, `modules/` ni `cmd/` : les tests Go sont dans `test/` à la racine, un fichier par sujet, et passent par l'API publique
@@ -333,7 +335,7 @@ type Meta = { version: string /* empreinte du registry */; tables: Table[]; view
 //   200: tableau JSON des rows, tel que produit par Postgres ; avec group/agg : colonnes de group + "<fn>_<col>" ("count" pour count)
 // POST /api/c/{command}    body: create {…colonnes} | update {ids, …colonnes} | delete {ids} | custom {ids, …input} | rootless {…input} | run {…params}
 //   200: { call: string /* = e du live */; changed: { table: string; ids: number[] }[];
-//          ids: number[] /* roots de la command, créés compris */; run?: number }
+//          ids: number[] /* roots de la command, créés compris ; une row enfant créée est dans changed */; run?: number }
 // erreurs: application/problem+json { status, title, code, needs?, action?, rejected?: { id: number; conditions: string[]; row: object }[], constraint?, errors? }
 // GET /api/live?after=      { cursor: string; keys: { t: string; ids?: number[]; c: string; e: string }[]; reset: boolean }
 // GET /api/labels/{lang}   { [key: string]: string }
