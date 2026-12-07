@@ -79,6 +79,15 @@ type ArchiveDecl struct {
 	Order  []string
 }
 
+// BudgetDecl is a performance budget of SPEC §23 as data (§26): the p95 over one hour of the histogram, for each of the
+// registry keys Names, is held to MS milliseconds.
+type BudgetDecl struct {
+	ID        string
+	MS        float64
+	Histogram string // browser, command, view or job
+	Names     []string
+}
+
 // Job is one execution of a job kind.
 type Job struct {
 	Kind     string          `json:"kind"`
@@ -227,22 +236,33 @@ type Registry struct {
 	Commands  []*CommandDecl
 	Jobs      []*JobDecl
 	Archives  []*ArchiveDecl
+	Budgets   []*BudgetDecl
 	Reactions map[string][]string // command → job kinds
 	OnInserts map[string][]string // table → job kinds, a job per inserted row
 	Screens   []Screen
 	Refs      map[string]string // column name → referenced table, for columns that are not foreign keys
+	Links     map[string]string // column name → screen its value opens
 	Icons     map[string]string // screen group → its icon
 	module    string            // the module registering
 }
 
 func newRegistry() *Registry {
 	return &Registry{Tables: map[string]*TableDecl{}, Actions: map[string]map[string][]string{}, Reactions: map[string][]string{},
-		OnInserts: map[string][]string{}, Refs: map[string]string{}, Icons: map[string]string{}}
+		OnInserts: map[string][]string{}, Refs: map[string]string{}, Links: map[string]string{}, Icons: map[string]string{}}
 }
 
 // Ref gives every column named column a reference to table, like a foreign key column (stamps such as
 // principal_id that carry no FK).
 func (r *Registry) Ref(column, table string) { r.Refs[column] = table }
+
+// Link makes a value of every column named column open screen, as its param of the same name (a call opens its trace).
+func (r *Registry) Link(column, screen string) { r.Links[column] = screen }
+
+// Budget declares the budget id: the p95 over one hour of histogram (browser, command, view or job) for each registry key
+// of names stays within ms milliseconds.
+func (r *Registry) Budget(id string, ms float64, histogram string, names ...string) {
+	r.Budgets = append(r.Budgets, &BudgetDecl{ID: id, MS: ms, Histogram: histogram, Names: names})
+}
 
 type TableOpt func(*TableDecl)
 

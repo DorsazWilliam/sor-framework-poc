@@ -41,8 +41,10 @@ func decode(s interface{ validate(any) *Problem }, body []byte, dst any) *Proble
 func (v *View) validate(x any) *Problem    { return validate(v.in, x) }
 func (c *Command) validate(x any) *Problem { return validate(c.in, x) }
 
-// View runs a wrapped view and returns the JSON array produced by Postgres (one round trip).
-func (k *Kernel) View(ctx context.Context, p *Principal, name string, body []byte) ([]byte, error) {
+// View runs a wrapped view and returns the JSON array produced by Postgres (one round trip), in its span (SPEC §26).
+func (k *Kernel) View(ctx context.Context, p *Principal, name string, body []byte) (out []byte, err error) {
+	ctx, end := k.span(ctx, "view", name, p)
+	defer func() { end(err) }()
 	return k.view(ctx, k.Pool, p, name, body)
 }
 
@@ -75,6 +77,12 @@ func (k *Kernel) view(ctx context.Context, q querier, p *Principal, name string,
 		case v.history && name == "archived":
 			archived = len(args)
 			args = append(args, "[]")
+		case v.source != nil && name == "source":
+			rows, err := k.fetch(ctx, v.source, req.Params, params)
+			if err != nil {
+				return nil, err
+			}
+			args = append(args, rows)
 		default:
 			args = append(args, pgValue(req.Params[name], params[name].Type))
 		}

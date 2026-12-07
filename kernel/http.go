@@ -22,6 +22,7 @@ import (
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"golang.org/x/oauth2"
 )
 
@@ -96,10 +97,11 @@ func (k *Kernel) API(cfg Config) (http.Handler, huma.API) {
 		w.Write([]byte("{}"))
 	})
 	mux.HandleFunc("GET /api/live", k.live)
+	mux.HandleFunc("POST /api/telemetry", k.telemetry)
 	k.fileRoutes(mux)
 	mux.Handle("/mcp", k.mcpHandler())
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
-		writeProblem(w, problem(404, "not_found", r.URL.Path))
+		writeProblem(w, r, problem(404, "not_found", r.URL.Path))
 	})
 	mux.HandleFunc("GET /auth/login", a.login)
 	mux.HandleFunc("GET /auth/callback", a.callback)
@@ -108,7 +110,14 @@ func (k *Kernel) API(cfg Config) (http.Handler, huma.API) {
 		http.Redirect(w, r, "/", http.StatusFound)
 	})
 	mux.Handle("/", spa(cfg.UI))
-	return observe(mux), api
+	// a span per request of the API and of MCP, named by method and path (a registry key in the path), from the
+	// traceparent of the request when it has one; the live long-poll and the browser's measures are left out
+	traced := func(r *http.Request) bool {
+		p := r.URL.Path
+		return (strings.HasPrefix(p, "/api/") || p == "/mcp") && p != "/api/live" && p != "/api/telemetry"
+	}
+	return otelhttp.NewHandler(observe(mux), "http", otelhttp.WithPropagators(traceContext), otelhttp.WithFilter(traced),
+		otelhttp.WithSpanNameFormatter(func(_ string, r *http.Request) string { return r.Method + " " + r.URL.Path })), api
 }
 
 // serve authenticates, reads the body and writes the JSON result or the problem.
@@ -116,17 +125,17 @@ func (k *Kernel) serve(w http.ResponseWriter, r *http.Request, name string, run 
 	info(r.Context()).name = name
 	p, err := k.authenticate(r)
 	if err != nil {
-		writeProblem(w, err)
+		writeProblem(w, r, err)
 		return
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 4<<20))
 	if err != nil {
-		writeProblem(w, problem(422, "invalid", err.Error()))
+		writeProblem(w, r, problem(422, "invalid", err.Error()))
 		return
 	}
 	out, err := run(p, body)
 	if err != nil {
-		writeProblem(w, err)
+		writeProblem(w, r, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -157,17 +166,17 @@ func (k *Kernel) authenticate(r *http.Request) (*Principal, error) {
 }
 
 // asProblem returns the problem body of err; an error the kernel did not classify is logged and internal.
-func asProblem(err error) *Problem {
+func asProblem(ctx context.Context, err error) *Problem {
 	var p *Problem
 	if !errors.As(err, &p) {
-		slog.Error("request failed", "err", err)
+		slog.ErrorContext(ctx, "request failed", "err", err)
 		p = &Problem{Status: 500, Title: "Internal Server Error", Code: "internal"}
 	}
 	return p
 }
 
-func writeProblem(w http.ResponseWriter, err error) {
-	p := asProblem(err)
+func writeProblem(w http.ResponseWriter, r *http.Request, err error) {
+	p := asProblem(r.Context(), err)
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(p.Status)
 	json.NewEncoder(w).Encode(p)
@@ -179,7 +188,7 @@ func (k *Kernel) live(w http.ResponseWriter, r *http.Request) {
 	info(r.Context()).name = "live"
 	p, err := k.authenticate(r)
 	if err != nil {
-		writeProblem(w, err)
+		writeProblem(w, r, err)
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), livePoll)
@@ -219,6 +228,7 @@ func spa(ui fs.FS) http.Handler {
 type reqInfo struct {
 	name      string
 	principal int64
+	call      string // set by the span of the kernel entry point the request runs
 }
 
 type infoKey struct{}
@@ -260,8 +270,9 @@ func observe(next http.Handler) http.Handler {
 		ctx, t := WithTiming(r.Context())
 		in := &reqInfo{name: r.Method + " " + r.URL.Path}
 		tw := &timedWriter{ResponseWriter: w, t: t, start: time.Now()}
-		next.ServeHTTP(tw, r.WithContext(context.WithValue(ctx, infoKey{}, in)))
-		slog.Info("request", "name", in.name, "principal", in.principal, "status", tw.status,
+		r = r.WithContext(context.WithValue(ctx, infoKey{}, in))
+		next.ServeHTTP(tw, r)
+		slog.InfoContext(r.Context(), "request", "name", in.name, "principal", in.principal, "status", tw.status,
 			"ms", float64(time.Since(tw.start).Microseconds())/1e3, "rt", t.RT.Load())
 	})
 }
@@ -329,7 +340,7 @@ func (a *authn) verify(ctx context.Context, raw string) ([]string, error) {
 
 func (a *authn) login(w http.ResponseWriter, r *http.Request) {
 	if err := a.init(r.Context()); err != nil {
-		writeProblem(w, err)
+		writeProblem(w, r, err)
 		return
 	}
 	state, verifier := randomString(), oauth2.GenerateVerifier()
@@ -343,19 +354,19 @@ func (a *authn) callback(w http.ResponseWriter, r *http.Request) {
 	state, err1 := r.Cookie("sor_state")
 	verifier, err2 := r.Cookie("sor_pkce")
 	if err := errors.Join(err1, err2, a.init(r.Context())); err != nil || state.Value != r.URL.Query().Get("state") {
-		writeProblem(w, problem(401, "unauthenticated", "invalid login state"))
+		writeProblem(w, r, problem(401, "unauthenticated", "invalid login state"))
 		return
 	}
 	ctx := oidc.ClientContext(r.Context(), a.client)
 	tok, err := a.oauth.Exchange(ctx, r.URL.Query().Get("code"), oauth2.VerifierOption(verifier.Value))
 	if err != nil {
-		writeProblem(w, problem(401, "unauthenticated", err.Error()))
+		writeProblem(w, r, problem(401, "unauthenticated", err.Error()))
 		return
 	}
 	raw, _ := tok.Extra("id_token").(string)
 	id, err := a.verifier.Verify(ctx, raw)
 	if err != nil {
-		writeProblem(w, problem(401, "unauthenticated", err.Error()))
+		writeProblem(w, r, problem(401, "unauthenticated", err.Error()))
 		return
 	}
 	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: raw, Path: "/", Expires: id.Expiry, HttpOnly: true, SameSite: http.SameSiteStrictMode})

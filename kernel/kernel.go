@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/exaring/otelpgx"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
@@ -21,6 +22,9 @@ type Kernel struct {
 	*Static
 	Pool *pgxpool.Pool
 	Meta Meta
+	// Backend is the URL of the observability backend's Grafana, whose data sources tempo, prometheus and loki the
+	// views with a @source read (SPEC §26); "" = none: they read no rows.
+	Backend string
 
 	tables    map[string]*Table
 	views     map[string]*View
@@ -51,16 +55,21 @@ var schemaRegistry = func() huma.Registry {
 }()
 
 // NewPool opens a pool set up for the kernel: statements prepared and cached per connection (a view
-// opts out, see View), no ping on acquire, round trips counted per request.
+// opts out, see View), no ping on acquire, round trips counted per request, a span per statement named by its query
+// (SPEC §26), the pool's stats as metrics.
 func NewPool(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		return nil, err
 	}
 	cfg.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeCacheStatement
-	cfg.ConnConfig.Tracer = tracer{}
+	cfg.ConnConfig.Tracer = dbTracer{otelpgx.NewTracer(otelpgx.WithSpanNameCtxFunc(dbSpanName), otelpgx.WithDisableAcquireTracer())}
 	cfg.ShouldPing = func(context.Context, pgxpool.ShouldPingParams) bool { return false }
-	return pgxpool.NewWithConfig(ctx, cfg)
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err == nil {
+		err = otelpgx.RecordStats(pool)
+	}
+	return pool, err
 }
 
 // dbSettings are the settings the model relies on (SPEC §7): the time zone of dates, joins in written
@@ -114,17 +123,23 @@ func end(ctx context.Context) {
 	}
 }
 
-type tracer struct{}
+// dbTracer counts the round trips of a request and gives each its span.
+type dbTracer struct{ *otelpgx.Tracer }
 
-func (tracer) TraceQueryStart(ctx context.Context, _ *pgx.Conn, _ pgx.TraceQueryStartData) context.Context {
-	return start(ctx)
+func (d dbTracer) TraceQueryStart(ctx context.Context, c *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
+	return d.Tracer.TraceQueryStart(start(ctx), c, data)
 }
-func (tracer) TraceQueryEnd(ctx context.Context, _ *pgx.Conn, _ pgx.TraceQueryEndData) { end(ctx) }
-func (tracer) TraceBatchStart(ctx context.Context, _ *pgx.Conn, _ pgx.TraceBatchStartData) context.Context {
-	return start(ctx)
+func (d dbTracer) TraceQueryEnd(ctx context.Context, c *pgx.Conn, data pgx.TraceQueryEndData) {
+	end(ctx)
+	d.Tracer.TraceQueryEnd(ctx, c, data)
 }
-func (tracer) TraceBatchQuery(context.Context, *pgx.Conn, pgx.TraceBatchQueryData)     {}
-func (tracer) TraceBatchEnd(ctx context.Context, _ *pgx.Conn, _ pgx.TraceBatchEndData) { end(ctx) }
+func (d dbTracer) TraceBatchStart(ctx context.Context, c *pgx.Conn, data pgx.TraceBatchStartData) context.Context {
+	return d.Tracer.TraceBatchStart(start(ctx), c, data)
+}
+func (d dbTracer) TraceBatchEnd(ctx context.Context, c *pgx.Conn, data pgx.TraceBatchEndData) {
+	end(ctx)
+	d.Tracer.TraceBatchEnd(ctx, c, data)
+}
 
 // Principal is the authenticated caller, merged with the human it acts for.
 type Principal struct {
@@ -154,7 +169,7 @@ type principalRow struct {
 // kernel's: the effective identity.
 func (k *Kernel) Principal(ctx context.Context, subjects []string) (*Principal, error) {
 	var raw []byte
-	err := k.Pool.QueryRow(ctx, "select coalesce(json_agg(p), '[]') from ("+k.principal.Text+") p", pgArray(subjects)).Scan(&raw)
+	err := k.Pool.QueryRow(ctx, mark(principalQuery, "select coalesce(json_agg(p), '[]') from ("+k.principal.Text+") p"), pgArray(subjects)).Scan(&raw)
 	if err != nil {
 		return nil, err
 	}

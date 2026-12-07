@@ -50,7 +50,7 @@ func runExecute(ctx context.Context, k *Kernel, job Job) error {
 	if state != "queued" && state != "running" {
 		return nil
 	}
-	r := &runner{k: k, id: a.IDs[0], call: uuid()}
+	r := &runner{k: k, id: a.IDs[0], call: callOf(ctx)}
 	r.live = livePayload("run", []int64{r.id}, []int64{owner}, name, r.call)
 	c := k.commands[name]
 	conn, err := k.Pool.Acquire(ctx)
@@ -126,7 +126,7 @@ func (r *runner) execute(ctx context.Context, conn *pgxpool.Conn, p *Principal, 
 				err = rerr
 			}
 		}
-		if err := r.record(cand, pgProblem(err)); err != nil {
+		if err := r.record(ctx, c.run.PerRoot, cand, pgProblem(err)); err != nil {
 			close(stop)
 			<-ticked
 			return err
@@ -155,12 +155,15 @@ func (r *runner) execute(ctx context.Context, conn *pgxpool.Conn, p *Principal, 
 	return r.set(ctx, "state = 'done', finished_at = sor_now()")
 }
 
-// record counts a processed root; a refused root is recorded with its false conditions, any other error
-// fails the run.
-func (r *runner) record(cand json.RawMessage, err error) error {
+// record counts a processed root; a refused root is recorded with its false conditions and counted as a refusal of
+// command, any other error fails the run.
+func (r *runner) record(ctx context.Context, command string, cand json.RawMessage, err error) error {
 	var pr *Problem
 	if err != nil && !errors.As(err, &pr) {
 		return err
+	}
+	if pr != nil {
+		refused(ctx, command, pr)
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()

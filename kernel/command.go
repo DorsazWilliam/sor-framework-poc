@@ -2,7 +2,6 @@ package kernel
 
 import (
 	"context"
-	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -16,10 +15,12 @@ import (
 	"github.com/riverqueue/river"
 )
 
-// Call runs a command (SPEC §7): lock and read (1 round trip), effects and re-read (1), commit (1, plus
-// one when it inserts jobs).
-func (k *Kernel) Call(ctx context.Context, p *Principal, name string, body []byte) (*Result, error) {
-	x, err := k.newCall(p, name, body, uuid())
+// Call runs a command (SPEC §7) as the call of ctx (SPEC §26): lock and read (1 round trip), effects and re-read (1),
+// commit (1, plus one when it inserts jobs).
+func (k *Kernel) Call(ctx context.Context, p *Principal, name string, body []byte) (res *Result, err error) {
+	ctx, end := k.span(ctx, "command", name, p)
+	defer func() { end(err) }()
+	x, err := k.newCall(p, name, body, callOf(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -29,7 +30,6 @@ func (k *Kernel) Call(ctx context.Context, p *Principal, name string, body []byt
 	}
 	defer conn.Release()
 	x.conn = conn
-	var res *Result
 	if x.c.Kind == "run" {
 		res, err = x.startRun(ctx)
 	} else if res, err = x.exec(ctx, "begin"); err == nil {
@@ -311,7 +311,7 @@ union all select (e.changes->%s->>0)::bigint from event e where e.call = $1::uui
 		}
 		if r.Inserted {
 			for _, kind := range x.k.OnInserts[r.Table] {
-				x.enqueue(kind, []int64{r.ID})
+				x.enqueue(ctx, kind, []int64{r.ID})
 			}
 		}
 	}
@@ -320,20 +320,20 @@ union all select (e.changes->%s->>0)::bigint from event e where e.call = $1::uui
 	}
 	res.IDs = uniq(res.IDs)
 	x.rows, x.anchors = rows, anchors
-	x.react(res.IDs)
+	x.react(ctx, res.IDs)
 	return res, nil
 }
 
 // react queues the jobs of the reactions to the command.
-func (x *call) react(ids []int64) {
+func (x *call) react(ctx context.Context, ids []int64) {
 	for _, kind := range x.k.Reactions[x.c.Name] {
-		x.enqueue(kind, ids)
+		x.enqueue(ctx, kind, ids)
 	}
 }
 
 // enqueue queues a job inserted with the commit, unique per (kind, call).
-func (x *call) enqueue(kind string, ids []int64) {
-	x.jobs = append(x.jobs, x.k.jobParams(kind, ReactionArgs{IDs: ids, Call: x.id}, x.p.Subjects, true))
+func (x *call) enqueue(ctx context.Context, kind string, ids []int64) {
+	x.jobs = append(x.jobs, x.k.jobParams(ctx, kind, ReactionArgs{IDs: ids, Call: x.id}, x.p.Subjects, true))
 }
 
 // commit inserts the jobs (one round trip), then sends the live keys of the rows changed by the invocation
@@ -501,8 +501,8 @@ func (x *call) startRun(ctx context.Context) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	x.enqueue("run.execute", []int64{id})
-	x.react([]int64{id})
+	x.enqueue(ctx, "run.execute", []int64{id})
+	x.react(ctx, []int64{id})
 	rows := []Row{{"run", id, "run", id, true}}
 	return &Result{Call: x.id, Changed: []Changed{{Table: "run", IDs: []int64{id}}}, IDs: []int64{}, Run: &id},
 		x.k.commit(ctx, x.conn, x.c.Name, x.id, rows, map[string][]int64{"run": {x.p.Self}}, x.jobs)
@@ -576,11 +576,4 @@ func sortedKeys64[V any](m map[int64]V) []int64 {
 	}
 	slices.Sort(ks)
 	return ks
-}
-
-func uuid() string {
-	var b [16]byte
-	rand.Read(b[:])
-	b[6], b[8] = b[6]&0x0f|0x40, b[8]&0x3f|0x80
-	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:])
 }

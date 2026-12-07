@@ -37,4 +37,5 @@ var Module = kernel.Module{Name: "base", Schema: schema, Register: func(r *kerne
 	r.Ref("for_id", "user")
 	r.Ref("owner_id", "user")
 	r.Table("hour_class_slot", kernel.ChildOf("hour_class", "hour_class_id"), anyone, md, kernel.Label("span_tod"))
+	r.Budget("B2", 120, "browser", "screen project")
 }}

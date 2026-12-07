@@ -13,6 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/parquet-go/parquet-go"
 	"github.com/parquet-go/parquet-go/format"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/metric"
 )
 
 const (
@@ -116,7 +118,11 @@ values ($1, $2::daterange, $3, $4, $5, row($6::text, $7::bigint), row($8::text, 
 			return err
 		}
 	}
-	return tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	archiveRows.Add(ctx, total, metric.WithAttributes(attribute.String("sor.name", a.Table)))
+	return nil
 }
 
 // archiveCol is a column of an archived table and how Parquet carries it: i int64, f double, b boolean, t timestamp

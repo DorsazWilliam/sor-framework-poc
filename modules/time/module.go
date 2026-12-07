@@ -64,4 +64,14 @@ var Module = kernel.Module{Name: "time", Schema: schema, Register: func(r *kerne
 			"vac_carried_min", "vac_available_min", "vac_taken_min", "vac_balance_min")}})
 	r.Screen(kernel.Screen{ID: "locks", Group: "time", Icon: "lock-closed", Views: []string{"period_lock"}, Table: "period_lock",
 		Wrap: &kernel.Wrap{Sort: []kernel.Sort{{Col: "date_from", Dir: "desc"}}}})
+
+	// Budgets of SPEC §23, held by every user's measures (§26): the browser's, from a user action to its marker, and the server's.
+	r.Budget("B1", 100, "browser", "screen calendar")
+	r.Budget("B2", 120, "browser", "screen activities", "screen locks")
+	r.Budget("B3", 50, "browser", "saved calendar")
+	r.Budget("B4", 250, "browser", "command activity.validate")
+	r.Budget("B9", 120, "browser", "screen activities")
+	r.Budget("S2", 15, "command", "command activity.create", "command activity.update")
+	r.Budget("S3", 5, "view", "view timesheet")
+	r.Budget("S3", 30, "view", "view activity_grid")
 }}

@@ -1,5 +1,5 @@
 create type fn as enum ('activity', 'expense', 'invoice', 'invoice_state', 'period_lock', 'validation', 'cost',
-    'master_data', 'scope_direct', 'scope_tree', 'scope_all', 'accounting_sync', 'ocr');
+    'master_data', 'scope_direct', 'scope_tree', 'scope_all', 'accounting_sync', 'ocr', 'system');
 comment on type fn is 'A function (right) granted by a group.';
 create type principal_kind as enum ('human', 'agent', 'service');
 comment on type principal_kind is 'Kind of principal.';

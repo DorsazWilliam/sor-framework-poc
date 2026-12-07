@@ -20,6 +20,7 @@ type Query struct {
 	Anchor      *AnchorDecl
 	AnchorNone  bool
 	Needs       string
+	Source      *Source // @source <kind> <query>
 	Description string
 	File        string
 }
@@ -77,6 +78,9 @@ func parseManifest(data []byte) (map[string]*Query, []string, error) {
 				q.Anchor = &AnchorDecl{f[1], f[2]}
 			case len(f) == 2 && f[0] == "@needs":
 				q.Needs = f[1]
+			case len(f) > 2 && f[0] == "@source":
+				query := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "@source"))
+				q.Source = &Source{Kind: f[1], Query: strings.TrimSpace(strings.TrimPrefix(query, f[1]))}
 			case len(f) > 0 && strings.HasPrefix(f[0], "@"):
 				problems = append(problems, fmt.Sprintf("query %s: malformed annotation %q", q.Name, strings.TrimSpace(line)))
 			default:
@@ -185,6 +189,19 @@ func (s *Static) CheckStatic(labels map[string]string) []string {
 			p = append(p, fmt.Sprintf("query %s: anchored on %s but has no @reach param", name, q.Anchor.Column))
 		}
 		fn("query "+name, "@needs", q.Needs)
+		if s := q.Source; s != nil {
+			if sourceKinds[s.Kind] == nil {
+				p = append(p, fmt.Sprintf("query %s: @source %s is not a kind of source (trace, traces, metrics, logs)", name, s.Kind))
+			}
+			if !slices.Contains(q.Params, "source") {
+				p = append(p, fmt.Sprintf("query %s: @source without a param @source", name))
+			}
+			for _, m := range placeholder.FindAllStringSubmatch(s.Query, -1) {
+				if !slices.Contains(q.Params, m[1]) {
+					p = append(p, fmt.Sprintf("query %s: @source names ${%s}, which is not a param", name, m[1]))
+				}
+			}
+		}
 	}
 	for _, c := range s.Commands {
 		for _, e := range c.Effects {

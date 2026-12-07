@@ -178,7 +178,7 @@ var formats = map[string]string{"min": "min", "tod": "tod", "pct": "pct", "coef"
 func (k *Kernel) col(name string, oid uint32, nullable bool, desc string) Col {
 	t := k.types[oid]
 	c := Col{Name: name, Type: t.name, Format: formats[name[strings.LastIndex(name, "_")+1:]], Nullable: nullable, Description: desc,
-		Ref: k.refs[name]}
+		Ref: k.refs[name], Link: k.Links[name]}
 	if name == "id" {
 		c.Ref = ""
 	}
@@ -311,14 +311,14 @@ func (b *booter) bootViews(ctx context.Context) {
 			params, where = []string{"reach"}, " where "+t.reachFilter(1)
 		}
 		b.view(ctx, &View{Name: t.Name, Needs: t.Read, Anchor: t.root.Anchor, Description: t.Description,
-			sql: "select * from " + ident(t.source) + " r" + where, params: params}, nil, t)
+			sql: mark(t.Name, "select * from "+ident(t.source)+" r"+where), params: params}, nil, t)
 		if b.Queries[pascal(t.Name)+"Lookup"] == nil {
 			label := "r.id::text"
 			if t.Label != "" {
 				label = "r." + ident(t.Label) + "::text"
 			}
 			b.view(ctx, &View{Name: t.Name + ".lookup", Needs: t.Read, Anchor: t.root.Anchor,
-				sql: "select r.id, " + label + " as label from " + ident(t.Name) + " r" + where, params: params}, []bool{true, false}, nil)
+				sql: mark(t.Name+".lookup", "select r.id, "+label+" as label from "+ident(t.Name)+" r"+where), params: params}, []bool{true, false}, nil)
 		}
 	}
 	for _, name := range sortedKeys(b.Queries) {
@@ -333,8 +333,8 @@ func (b *booter) bootViews(ctx context.Context) {
 		if !q.isView() {
 			continue
 		}
-		v := &View{Name: viewName(name), Needs: q.Needs, Anchor: q.Anchor, Description: q.Description, sql: q.Text, params: q.Params,
-			history: name == "History"}
+		v := &View{Name: viewName(name), Needs: q.Needs, Anchor: q.Anchor, Description: q.Description, sql: mark(name, q.Text), params: q.Params,
+			history: name == "History", source: q.Source}
 		if b.views[v.Name] != nil {
 			b.fail("query %s: view name %s already taken by a generic view", name, v.Name)
 			continue
@@ -356,7 +356,7 @@ func (b *booter) view(ctx context.Context, v *View, notNull []bool, t *Table) {
 	v.Params, v.Columns, v.Roots = []Col{}, []Col{}, []string{}
 	for i, oid := range sd.ParamOIDs {
 		switch name := v.params[i]; {
-		case name == "reach", v.history && name == "archived":
+		case name == "reach", v.history && name == "archived", v.source != nil && name == "source":
 		case kernelParams[name]:
 			b.fail("view %s: @%s is a param of commands; a view reads its rows through @reach", v.Name, name)
 		default:
@@ -606,7 +606,7 @@ func (b *booter) effect(ctx context.Context, q *Query, c *Command) *effect {
 		col.required = !q.ParamNull[i]
 		c.Input = append(c.Input, col)
 	}
-	return &effect{sql: q.Text, params: q.Params, table: t}
+	return &effect{sql: mark(q.Name, q.Text), params: q.Params, table: t}
 }
 
 func (b *booter) meta() {
@@ -645,6 +645,12 @@ func (b *booter) meta() {
 		b.commandSchema(c)
 	}
 	b.tiles(b.Meta.Screens)
+	for col, screen := range b.Links {
+		if findScreen(b.Meta.Screens, screen) == nil {
+			b.fail("Link(%s, %s): %s is not a screen", col, screen, screen)
+		}
+	}
+	b.budgets()
 	raw, _ := json.Marshal(b.Meta)
 	sum := sha256.Sum256(raw)
 	b.Meta.Version = hex.EncodeToString(sum[:8])

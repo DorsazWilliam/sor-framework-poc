@@ -14,6 +14,9 @@ import (
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"github.com/riverqueue/river/rivermigrate"
 	"github.com/riverqueue/river/rivertype"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/propagation"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // ReactionArgs are the args of a job inserted at the commit of a command: its roots and its call.
@@ -55,7 +58,7 @@ func (b *booter) bootJobs(ctx context.Context) {
 		}
 		b.jobs[j.Kind] = j
 		if j.Every > 0 {
-			params := b.jobParams(j.Kind, nil, nil, j.Unique)
+			params := b.jobParams(ctx, j.Kind, nil, nil, j.Unique)
 			periodic = append(periodic, river.NewPeriodicJob(river.PeriodicInterval(j.Every),
 				func() (river.JobArgs, *river.InsertOpts) { return params.Args, params.InsertOpts },
 				&river.PeriodicJobOpts{RunOnStart: true}))
@@ -91,8 +94,9 @@ func (b *booter) bootJobs(ctx context.Context) {
 	}
 }
 
-// jobParams builds the insertion of a job; As replaces the subjects.
-func (k *Kernel) jobParams(kind string, args any, subjects []string, uniq bool) river.InsertManyParams {
+// jobParams builds the insertion of a job; As replaces the subjects. Its metadata carry the traceparent of the span of
+// ctx, which the job's own trace links to (SPEC §26).
+func (k *Kernel) jobParams(ctx context.Context, kind string, args any, subjects []string, uniq bool) river.InsertManyParams {
 	if as := k.jobs[kind].As; as != "" {
 		subjects = []string{as}
 	}
@@ -100,6 +104,11 @@ func (k *Kernel) jobParams(kind string, args any, subjects []string, uniq bool) 
 	opts := &river.InsertOpts{}
 	if uniq {
 		opts.UniqueOpts = *unique
+	}
+	carrier := propagation.MapCarrier{}
+	traceContext.Inject(ctx, carrier)
+	if len(carrier) > 0 {
+		opts.Metadata, _ = json.Marshal(carrier)
 	}
 	return river.InsertManyParams{Args: sorArgs{Job{Kind: kind, Args: raw, Subjects: subjects}}, InsertOpts: opts}
 }
@@ -123,12 +132,21 @@ func (w *worker) Timeout(j *river.Job[sorArgs]) time.Duration {
 	return 0
 }
 
-func (w *worker) Work(ctx context.Context, j *river.Job[sorArgs]) error {
+// Work runs a job attempt in its own trace, hence its own call, linked to the span that inserted the job (SPEC §26).
+func (w *worker) Work(ctx context.Context, j *river.Job[sorArgs]) (err error) {
 	job := j.Args.Job
 	d := w.k.jobs[job.Kind]
 	if d == nil {
 		return river.JobCancel(fmt.Errorf("unknown job kind %s", job.Kind))
 	}
+	opts := []trace.SpanStartOption{trace.WithNewRoot(), trace.WithAttributes(attribute.Int("sor.attempt", j.Attempt))}
+	carrier := propagation.MapCarrier{}
+	json.Unmarshal(j.Metadata, &carrier)
+	if link := trace.LinkFromContext(traceContext.Extract(ctx, carrier)); link.SpanContext.IsValid() {
+		opts = append(opts, trace.WithLinks(link))
+	}
+	ctx, end := w.k.span(ctx, "job", job.Kind, nil, opts...)
+	defer func() { end(err) }()
 	if len(job.Subjects) > 0 {
 		p, err := w.k.Principal(ctx, job.Subjects)
 		var pr *Problem
@@ -139,6 +157,7 @@ func (w *worker) Work(ctx context.Context, j *river.Job[sorArgs]) error {
 			return err
 		}
 		job.Principal = p
+		stamp(ctx, p)
 	}
 	return d.Fn(ctx, w.k, job)
 }
@@ -180,7 +199,7 @@ func (k *Kernel) RunJob(ctx context.Context, kind string) error {
 	if d == nil {
 		return fmt.Errorf("no job %s", kind)
 	}
-	p := k.jobParams(kind, nil, nil, d.Unique)
+	p := k.jobParams(ctx, kind, nil, nil, d.Unique)
 	res, err := k.river.Insert(ctx, p.Args, p.InsertOpts)
 	if err != nil {
 		return err

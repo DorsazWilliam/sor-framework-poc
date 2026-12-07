@@ -80,6 +80,10 @@
             ],
             "type": "string"
           },
+          "link": {
+            "description": "Screen a value of the column opens, as its param of the same name",
+            "type": "string"
+          },
           "name": {
             "type": "string"
           },
@@ -620,6 +624,10 @@
           },
           "has_default": {
             "type": "boolean"
+          },
+          "link": {
+            "description": "Screen a value of the column opens, as its param of the same name",
+            "type": "string"
           },
           "name": {
             "type": "string"
@@ -5599,7 +5607,8 @@
                       "scope_tree",
                       "scope_all",
                       "accounting_sync",
-                      "ocr"
+                      "ocr",
+                      "system"
                     ],
                     "type": "string"
                   },
@@ -5726,7 +5735,8 @@
                       "scope_tree",
                       "scope_all",
                       "accounting_sync",
-                      "ocr"
+                      "ocr",
+                      "system"
                     ],
                     "type": "string"
                   },
@@ -9222,6 +9232,1287 @@
           }
         },
         "summary": "balance",
+        "tags": [
+          "views"
+        ]
+      }
+    },
+    "/api/v/budgets": {
+      "post": {
+        "description": "The budgets of the registry and the p95 over one hour of their histogram, from the metrics backend; exceeded when the p95 is over the budget.",
+        "operationId": "view_budgets",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "agg": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "col": {
+                          "enum": [
+                            "budget",
+                            "histogram",
+                            "name",
+                            "budget_ms",
+                            "p95_ms",
+                            "exceeded"
+                          ],
+                          "type": "string"
+                        },
+                        "fn": {
+                          "enum": [
+                            "sum",
+                            "count",
+                            "min",
+                            "max",
+                            "avg"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "fn"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "filter": {
+                    "items": {
+                      "oneOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "col": {
+                              "enum": [
+                                "budget",
+                                "histogram",
+                                "name",
+                                "budget_ms",
+                                "p95_ms",
+                                "exceeded"
+                              ],
+                              "type": "string"
+                            },
+                            "op": {
+                              "enum": [
+                                "eq",
+                                "ne",
+                                "lt",
+                                "le",
+                                "gt",
+                                "ge",
+                                "in",
+                                "contains",
+                                "null",
+                                "notnull"
+                              ],
+                              "type": "string"
+                            },
+                            "value": {}
+                          },
+                          "required": [
+                            "col",
+                            "op"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "action": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "action"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  "group": {
+                    "items": {
+                      "enum": [
+                        "budget",
+                        "histogram",
+                        "name",
+                        "budget_ms",
+                        "p95_ms",
+                        "exceeded"
+                      ],
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "limit": {
+                    "maximum": 5000,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "offset": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "params": {
+                    "additionalProperties": false,
+                    "type": "object"
+                  },
+                  "sort": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "col": {
+                          "type": "string"
+                        },
+                        "dir": {
+                          "enum": [
+                            "asc",
+                            "desc"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "col"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "budget": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "budget_ms": {
+                        "type": "number"
+                      },
+                      "exceeded": {
+                        "type": "boolean"
+                      },
+                      "histogram": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "p95_ms": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "budget",
+                      "histogram",
+                      "name",
+                      "budget_ms",
+                      "p95_ms",
+                      "exceeded"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Rows"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "budgets",
+        "tags": [
+          "views"
+        ]
+      }
+    },
+    "/api/v/call_conditions": {
+      "post": {
+        "description": "False conditions of the commands a call refused, from the tracing backend: the command, the kind of refusal, the condition.",
+        "operationId": "view_call_conditions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "agg": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "col": {
+                          "enum": [
+                            "call",
+                            "name",
+                            "refusal",
+                            "condition"
+                          ],
+                          "type": "string"
+                        },
+                        "fn": {
+                          "enum": [
+                            "sum",
+                            "count",
+                            "min",
+                            "max",
+                            "avg"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "fn"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "filter": {
+                    "items": {
+                      "oneOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "col": {
+                              "enum": [
+                                "call",
+                                "name",
+                                "refusal",
+                                "condition"
+                              ],
+                              "type": "string"
+                            },
+                            "op": {
+                              "enum": [
+                                "eq",
+                                "ne",
+                                "lt",
+                                "le",
+                                "gt",
+                                "ge",
+                                "in",
+                                "contains",
+                                "null",
+                                "notnull"
+                              ],
+                              "type": "string"
+                            },
+                            "value": {}
+                          },
+                          "required": [
+                            "col",
+                            "op"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "action": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "action"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  "group": {
+                    "items": {
+                      "enum": [
+                        "call",
+                        "name",
+                        "refusal",
+                        "condition"
+                      ],
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "limit": {
+                    "maximum": 5000,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "offset": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "params": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "call": {
+                        "format": "uuid",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "sort": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "col": {
+                          "type": "string"
+                        },
+                        "dir": {
+                          "enum": [
+                            "asc",
+                            "desc"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "col"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "call": {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      "condition": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "refusal": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "call",
+                      "name",
+                      "refusal",
+                      "condition"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Rows"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "call_conditions",
+        "tags": [
+          "views"
+        ]
+      }
+    },
+    "/api/v/call_events": {
+      "post": {
+        "description": "Rows a call changed: its events.",
+        "operationId": "view_call_events",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "agg": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "col": {
+                          "enum": [
+                            "call",
+                            "at",
+                            "command",
+                            "principal_id",
+                            "for_id",
+                            "tbl",
+                            "row_id",
+                            "root_table",
+                            "root_id",
+                            "changes"
+                          ],
+                          "type": "string"
+                        },
+                        "fn": {
+                          "enum": [
+                            "sum",
+                            "count",
+                            "min",
+                            "max",
+                            "avg"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "fn"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "filter": {
+                    "items": {
+                      "oneOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "col": {
+                              "enum": [
+                                "call",
+                                "at",
+                                "command",
+                                "principal_id",
+                                "for_id",
+                                "tbl",
+                                "row_id",
+                                "root_table",
+                                "root_id",
+                                "changes"
+                              ],
+                              "type": "string"
+                            },
+                            "op": {
+                              "enum": [
+                                "eq",
+                                "ne",
+                                "lt",
+                                "le",
+                                "gt",
+                                "ge",
+                                "in",
+                                "contains",
+                                "null",
+                                "notnull"
+                              ],
+                              "type": "string"
+                            },
+                            "value": {}
+                          },
+                          "required": [
+                            "col",
+                            "op"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "action": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "action"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  "group": {
+                    "items": {
+                      "oneOf": [
+                        {
+                          "enum": [
+                            "call",
+                            "at",
+                            "command",
+                            "principal_id",
+                            "for_id",
+                            "tbl",
+                            "row_id",
+                            "root_table",
+                            "root_id",
+                            "changes"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "by": {
+                              "enum": [
+                                "day",
+                                "week",
+                                "month",
+                                "year"
+                              ],
+                              "type": "string"
+                            },
+                            "col": {
+                              "enum": [
+                                "at"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "col",
+                            "by"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  "limit": {
+                    "maximum": 5000,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "offset": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "params": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "call": {
+                        "format": "uuid",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "sort": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "col": {
+                          "type": "string"
+                        },
+                        "dir": {
+                          "enum": [
+                            "asc",
+                            "desc"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "col"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "at": {
+                        "description": "Instant of the command.",
+                        "format": "date-time",
+                        "type": "string"
+                      },
+                      "call": {
+                        "description": "Groups the events of one command invocation.",
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      "changes": {
+                        "description": "Changed columns: {column: [before, after]}."
+                      },
+                      "command": {
+                        "description": "Command name.",
+                        "type": "string"
+                      },
+                      "for_id": {
+                        "description": "Human the principal acted for, if any.",
+                        "format": "int64",
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "principal_id": {
+                        "description": "Principal who ran the command.",
+                        "format": "int64",
+                        "type": "integer"
+                      },
+                      "root_id": {
+                        "description": "Root id of the changed row.",
+                        "format": "int64",
+                        "type": "integer"
+                      },
+                      "root_table": {
+                        "description": "Root table of the changed row.",
+                        "type": "string"
+                      },
+                      "row_id": {
+                        "description": "Id of the changed row.",
+                        "format": "int64",
+                        "type": "integer"
+                      },
+                      "tbl": {
+                        "description": "Table of the changed row.",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "call",
+                      "at",
+                      "command",
+                      "principal_id",
+                      "for_id",
+                      "tbl",
+                      "row_id",
+                      "root_table",
+                      "root_id",
+                      "changes"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Rows"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "call_events",
+        "tags": [
+          "views"
+        ]
+      }
+    },
+    "/api/v/call_logs": {
+      "post": {
+        "description": "Log lines of a call, from the logs backend.",
+        "operationId": "view_call_logs",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "agg": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "col": {
+                          "enum": [
+                            "call",
+                            "at",
+                            "level",
+                            "message",
+                            "attributes"
+                          ],
+                          "type": "string"
+                        },
+                        "fn": {
+                          "enum": [
+                            "sum",
+                            "count",
+                            "min",
+                            "max",
+                            "avg"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "fn"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "filter": {
+                    "items": {
+                      "oneOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "col": {
+                              "enum": [
+                                "call",
+                                "at",
+                                "level",
+                                "message",
+                                "attributes"
+                              ],
+                              "type": "string"
+                            },
+                            "op": {
+                              "enum": [
+                                "eq",
+                                "ne",
+                                "lt",
+                                "le",
+                                "gt",
+                                "ge",
+                                "in",
+                                "contains",
+                                "null",
+                                "notnull"
+                              ],
+                              "type": "string"
+                            },
+                            "value": {}
+                          },
+                          "required": [
+                            "col",
+                            "op"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "action": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "action"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  "group": {
+                    "items": {
+                      "oneOf": [
+                        {
+                          "enum": [
+                            "call",
+                            "at",
+                            "level",
+                            "message",
+                            "attributes"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "by": {
+                              "enum": [
+                                "day",
+                                "week",
+                                "month",
+                                "year"
+                              ],
+                              "type": "string"
+                            },
+                            "col": {
+                              "enum": [
+                                "at"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "col",
+                            "by"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  "limit": {
+                    "maximum": 5000,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "offset": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "params": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "call": {
+                        "format": "uuid",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "sort": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "col": {
+                          "type": "string"
+                        },
+                        "dir": {
+                          "enum": [
+                            "asc",
+                            "desc"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "col"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "at": {
+                        "format": "date-time",
+                        "type": "string"
+                      },
+                      "attributes": {
+                        "type": [
+                          "",
+                          "null"
+                        ]
+                      },
+                      "call": {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      "level": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "message": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "call",
+                      "at",
+                      "level",
+                      "message",
+                      "attributes"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Rows"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "call_logs",
+        "tags": [
+          "views"
+        ]
+      }
+    },
+    "/api/v/call_spans": {
+      "post": {
+        "description": "Spans of a call, from the tracing backend: what ran, when, how long, its database round trips and how it ended.",
+        "operationId": "view_call_spans",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "agg": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "col": {
+                          "enum": [
+                            "call",
+                            "span_id",
+                            "parent_span_id",
+                            "name",
+                            "start",
+                            "ms",
+                            "rt",
+                            "outcome",
+                            "message"
+                          ],
+                          "type": "string"
+                        },
+                        "fn": {
+                          "enum": [
+                            "sum",
+                            "count",
+                            "min",
+                            "max",
+                            "avg"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "fn"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "filter": {
+                    "items": {
+                      "oneOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "col": {
+                              "enum": [
+                                "call",
+                                "span_id",
+                                "parent_span_id",
+                                "name",
+                                "start",
+                                "ms",
+                                "rt",
+                                "outcome",
+                                "message"
+                              ],
+                              "type": "string"
+                            },
+                            "op": {
+                              "enum": [
+                                "eq",
+                                "ne",
+                                "lt",
+                                "le",
+                                "gt",
+                                "ge",
+                                "in",
+                                "contains",
+                                "null",
+                                "notnull"
+                              ],
+                              "type": "string"
+                            },
+                            "value": {}
+                          },
+                          "required": [
+                            "col",
+                            "op"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "action": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "action"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  "group": {
+                    "items": {
+                      "oneOf": [
+                        {
+                          "enum": [
+                            "call",
+                            "span_id",
+                            "parent_span_id",
+                            "name",
+                            "start",
+                            "ms",
+                            "rt",
+                            "outcome",
+                            "message"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "by": {
+                              "enum": [
+                                "day",
+                                "week",
+                                "month",
+                                "year"
+                              ],
+                              "type": "string"
+                            },
+                            "col": {
+                              "enum": [
+                                "start"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "col",
+                            "by"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  "limit": {
+                    "maximum": 5000,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "offset": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "params": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "call": {
+                        "format": "uuid",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "sort": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "col": {
+                          "type": "string"
+                        },
+                        "dir": {
+                          "enum": [
+                            "asc",
+                            "desc"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "col"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "call": {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      "message": {
+                        "type": "string"
+                      },
+                      "ms": {
+                        "type": "number"
+                      },
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "outcome": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "parent_span_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "rt": {
+                        "format": "int64",
+                        "type": "integer"
+                      },
+                      "span_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "start": {
+                        "format": "date-time",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "call",
+                      "span_id",
+                      "parent_span_id",
+                      "name",
+                      "start",
+                      "ms",
+                      "rt",
+                      "outcome",
+                      "message"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Rows"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "call_spans",
         "tags": [
           "views"
         ]
@@ -13197,6 +14488,258 @@
         ]
       }
     },
+    "/api/v/failed_jobs": {
+      "post": {
+        "description": "Job attempts that failed over the last week, from the tracing backend: the job, when, its attempt and its error.",
+        "operationId": "view_failed_jobs",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "agg": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "col": {
+                          "enum": [
+                            "call",
+                            "name",
+                            "start",
+                            "ms",
+                            "attempt",
+                            "error"
+                          ],
+                          "type": "string"
+                        },
+                        "fn": {
+                          "enum": [
+                            "sum",
+                            "count",
+                            "min",
+                            "max",
+                            "avg"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "fn"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "filter": {
+                    "items": {
+                      "oneOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "col": {
+                              "enum": [
+                                "call",
+                                "name",
+                                "start",
+                                "ms",
+                                "attempt",
+                                "error"
+                              ],
+                              "type": "string"
+                            },
+                            "op": {
+                              "enum": [
+                                "eq",
+                                "ne",
+                                "lt",
+                                "le",
+                                "gt",
+                                "ge",
+                                "in",
+                                "contains",
+                                "null",
+                                "notnull"
+                              ],
+                              "type": "string"
+                            },
+                            "value": {}
+                          },
+                          "required": [
+                            "col",
+                            "op"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "action": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "action"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  "group": {
+                    "items": {
+                      "oneOf": [
+                        {
+                          "enum": [
+                            "call",
+                            "name",
+                            "start",
+                            "ms",
+                            "attempt",
+                            "error"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "by": {
+                              "enum": [
+                                "day",
+                                "week",
+                                "month",
+                                "year"
+                              ],
+                              "type": "string"
+                            },
+                            "col": {
+                              "enum": [
+                                "start"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "col",
+                            "by"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  "limit": {
+                    "maximum": 5000,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "offset": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "params": {
+                    "additionalProperties": false,
+                    "type": "object"
+                  },
+                  "sort": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "col": {
+                          "type": "string"
+                        },
+                        "dir": {
+                          "enum": [
+                            "asc",
+                            "desc"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "col"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "attempt": {
+                        "format": "int64",
+                        "type": "integer"
+                      },
+                      "call": {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      "error": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "ms": {
+                        "type": "number"
+                      },
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "start": {
+                        "format": "date-time",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "call",
+                      "name",
+                      "start",
+                      "ms",
+                      "attempt",
+                      "error"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Rows"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "failed_jobs",
+        "tags": [
+          "views"
+        ]
+      }
+    },
     "/api/v/file": {
       "post": {
         "description": "A content-addressed blob of the object storage.",
@@ -14933,7 +16476,7 @@
     },
     "/api/v/history": {
       "post": {
-        "description": "Events of a root, newest first. Served after the root is read through its list view.",
+        "description": "Events of a root, newest first, each with its call: those of the partitions, then those the kernel read from the archive files (@archived). Served after the root is read through its list view.",
         "operationId": "view_history",
         "requestBody": {
           "content": {
@@ -14953,7 +16496,8 @@
                             "for_id",
                             "tbl",
                             "row_id",
-                            "changes"
+                            "changes",
+                            "call"
                           ],
                           "type": "string"
                         },
@@ -14989,7 +16533,8 @@
                                 "for_id",
                                 "tbl",
                                 "row_id",
-                                "changes"
+                                "changes",
+                                "call"
                               ],
                               "type": "string"
                             },
@@ -15043,7 +16588,8 @@
                             "for_id",
                             "tbl",
                             "row_id",
-                            "changes"
+                            "changes",
+                            "call"
                           ],
                           "type": "string"
                         },
@@ -15141,19 +16687,18 @@
                     "additionalProperties": false,
                     "properties": {
                       "at": {
-                        "description": "Instant of the command.",
                         "format": "date-time",
                         "type": "string"
                       },
-                      "changes": {
-                        "description": "Changed columns: {column: [before, after]}."
+                      "call": {
+                        "format": "uuid",
+                        "type": "string"
                       },
+                      "changes": {},
                       "command": {
-                        "description": "Command name.",
                         "type": "string"
                       },
                       "for_id": {
-                        "description": "Human the principal acted for, if any.",
                         "format": "int64",
                         "type": [
                           "integer",
@@ -15161,17 +16706,14 @@
                         ]
                       },
                       "principal_id": {
-                        "description": "Principal who ran the command.",
                         "format": "int64",
                         "type": "integer"
                       },
                       "row_id": {
-                        "description": "Id of the changed row.",
                         "format": "int64",
                         "type": "integer"
                       },
                       "tbl": {
-                        "description": "Table of the changed row.",
                         "type": "string"
                       }
                     },
@@ -15182,7 +16724,8 @@
                       "for_id",
                       "tbl",
                       "row_id",
-                      "changes"
+                      "changes",
+                      "call"
                     ],
                     "type": "object"
                   },
@@ -19402,6 +20945,216 @@
         ]
       }
     },
+    "/api/v/refusals": {
+      "post": {
+        "description": "Commands refused over the last day, from the metrics backend: by command, kind (capability, not_found, rejection) and false condition.",
+        "operationId": "view_refusals",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "agg": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "col": {
+                          "enum": [
+                            "command",
+                            "kind",
+                            "condition",
+                            "refusals"
+                          ],
+                          "type": "string"
+                        },
+                        "fn": {
+                          "enum": [
+                            "sum",
+                            "count",
+                            "min",
+                            "max",
+                            "avg"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "fn"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "filter": {
+                    "items": {
+                      "oneOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "col": {
+                              "enum": [
+                                "command",
+                                "kind",
+                                "condition",
+                                "refusals"
+                              ],
+                              "type": "string"
+                            },
+                            "op": {
+                              "enum": [
+                                "eq",
+                                "ne",
+                                "lt",
+                                "le",
+                                "gt",
+                                "ge",
+                                "in",
+                                "contains",
+                                "null",
+                                "notnull"
+                              ],
+                              "type": "string"
+                            },
+                            "value": {}
+                          },
+                          "required": [
+                            "col",
+                            "op"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "action": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "action"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  "group": {
+                    "items": {
+                      "enum": [
+                        "command",
+                        "kind",
+                        "condition",
+                        "refusals"
+                      ],
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "limit": {
+                    "maximum": 5000,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "offset": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "params": {
+                    "additionalProperties": false,
+                    "type": "object"
+                  },
+                  "sort": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "col": {
+                          "type": "string"
+                        },
+                        "dir": {
+                          "enum": [
+                            "asc",
+                            "desc"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "col"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "command": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "condition": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "kind": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "refusals": {
+                        "format": "int64",
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "command",
+                      "kind",
+                      "condition",
+                      "refusals"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Rows"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "refusals",
+        "tags": [
+          "views"
+        ]
+      }
+    },
     "/api/v/revenue": {
       "post": {
         "description": "Revenue lines of a period, one per activity (services) and one per expense (expenses billed), with their date, project, folder and user: realized and invoiced amounts as in profitability.",
@@ -20614,6 +22367,256 @@
           }
         },
         "summary": "saved_view.lookup",
+        "tags": [
+          "views"
+        ]
+      }
+    },
+    "/api/v/slow_calls": {
+      "post": {
+        "description": "Calls of the kernel slower than 100 ms over the last week, from the tracing backend: the registry key, when, how long, the principal and the database round trips.",
+        "operationId": "view_slow_calls",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "agg": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "col": {
+                          "enum": [
+                            "call",
+                            "name",
+                            "start",
+                            "ms",
+                            "principal_id",
+                            "rt"
+                          ],
+                          "type": "string"
+                        },
+                        "fn": {
+                          "enum": [
+                            "sum",
+                            "count",
+                            "min",
+                            "max",
+                            "avg"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "fn"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "filter": {
+                    "items": {
+                      "oneOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "col": {
+                              "enum": [
+                                "call",
+                                "name",
+                                "start",
+                                "ms",
+                                "principal_id",
+                                "rt"
+                              ],
+                              "type": "string"
+                            },
+                            "op": {
+                              "enum": [
+                                "eq",
+                                "ne",
+                                "lt",
+                                "le",
+                                "gt",
+                                "ge",
+                                "in",
+                                "contains",
+                                "null",
+                                "notnull"
+                              ],
+                              "type": "string"
+                            },
+                            "value": {}
+                          },
+                          "required": [
+                            "col",
+                            "op"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "action": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "action"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  "group": {
+                    "items": {
+                      "oneOf": [
+                        {
+                          "enum": [
+                            "call",
+                            "name",
+                            "start",
+                            "ms",
+                            "principal_id",
+                            "rt"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "by": {
+                              "enum": [
+                                "day",
+                                "week",
+                                "month",
+                                "year"
+                              ],
+                              "type": "string"
+                            },
+                            "col": {
+                              "enum": [
+                                "start"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "col",
+                            "by"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  "limit": {
+                    "maximum": 5000,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "offset": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "params": {
+                    "additionalProperties": false,
+                    "type": "object"
+                  },
+                  "sort": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "col": {
+                          "type": "string"
+                        },
+                        "dir": {
+                          "enum": [
+                            "asc",
+                            "desc"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "col"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "call": {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      "ms": {
+                        "type": "number"
+                      },
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "principal_id": {
+                        "format": "int64",
+                        "type": "integer"
+                      },
+                      "rt": {
+                        "format": "int64",
+                        "type": "integer"
+                      },
+                      "start": {
+                        "format": "date-time",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "call",
+                      "name",
+                      "start",
+                      "ms",
+                      "principal_id",
+                      "rt"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Rows"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "slow_calls",
         "tags": [
           "views"
         ]
@@ -22839,7 +24842,8 @@
                           "scope_tree",
                           "scope_all",
                           "accounting_sync",
-                          "ocr"
+                          "ocr",
+                          "system"
                         ],
                         "type": "string"
                       },

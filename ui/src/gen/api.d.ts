@@ -1662,6 +1662,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * budgets
+         * @description The budgets of the registry and the p95 over one hour of their histogram, from the metrics backend; exceeded when the p95 is over the budget.
+         */
+        post: operations["view_budgets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v/call_conditions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * call_conditions
+         * @description False conditions of the commands a call refused, from the tracing backend: the command, the kind of refusal, the condition.
+         */
+        post: operations["view_call_conditions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v/call_events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * call_events
+         * @description Rows a call changed: its events.
+         */
+        post: operations["view_call_events"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v/call_logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * call_logs
+         * @description Log lines of a call, from the logs backend.
+         */
+        post: operations["view_call_logs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v/call_spans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * call_spans
+         * @description Spans of a call, from the tracing backend: what ran, when, how long, its database round trips and how it ended.
+         */
+        post: operations["view_call_spans"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v/company": {
         parameters: {
             query?: never;
@@ -1981,6 +2081,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v/failed_jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * failed_jobs
+         * @description Job attempts that failed over the last week, from the tracing backend: the job, when, its attempt and its error.
+         */
+        post: operations["view_failed_jobs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v/file": {
         parameters: {
             query?: never;
@@ -2146,7 +2266,7 @@ export interface paths {
         put?: never;
         /**
          * history
-         * @description Events of a root, newest first. Served after the root is read through its list view.
+         * @description Events of a root, newest first, each with its call: those of the partitions, then those the kernel read from the archive files (@archived). Served after the root is read through its list view.
          */
         post: operations["view_history"];
         delete?: never;
@@ -2480,6 +2600,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v/refusals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * refusals
+         * @description Commands refused over the last day, from the metrics backend: by command, kind (capability, not_found, rejection) and false condition.
+         */
+        post: operations["view_refusals"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v/revenue": {
         parameters: {
             query?: never;
@@ -2568,6 +2708,26 @@ export interface paths {
         put?: never;
         /** saved_view.lookup */
         post: operations["view_saved_view.lookup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v/slow_calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * slow_calls
+         * @description Calls of the kernel slower than 100 ms over the last week, from the tracing backend: the registry key, when, how long, the principal and the database round trips.
+         */
+        post: operations["view_slow_calls"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2898,6 +3058,8 @@ export interface components {
             enum?: string;
             /** @enum {string} */
             format: "" | "min" | "tod" | "pct" | "coef" | "money";
+            /** @description Screen a value of the column opens, as its param of the same name */
+            link?: string;
             name: string;
             nullable: boolean;
             ref?: string;
@@ -3043,6 +3205,8 @@ export interface components {
             format: "" | "min" | "tod" | "pct" | "coef" | "money";
             guarded: boolean;
             has_default: boolean;
+            /** @description Screen a value of the column opens, as its param of the same name */
+            link?: string;
             name: string;
             nullable: boolean;
             ref?: string;
@@ -6155,7 +6319,7 @@ export interface operations {
                      * @description Function granted.
                      * @enum {string}
                      */
-                    fn: "activity" | "expense" | "invoice" | "invoice_state" | "period_lock" | "validation" | "cost" | "master_data" | "scope_direct" | "scope_tree" | "scope_all" | "accounting_sync" | "ocr";
+                    fn: "activity" | "expense" | "invoice" | "invoice_state" | "period_lock" | "validation" | "cost" | "master_data" | "scope_direct" | "scope_tree" | "scope_all" | "accounting_sync" | "ocr" | "system";
                     /**
                      * Format: int64
                      * @description Group.
@@ -6234,7 +6398,7 @@ export interface operations {
                      * @description Function granted.
                      * @enum {string}
                      */
-                    fn?: "activity" | "expense" | "invoice" | "invoice_state" | "period_lock" | "validation" | "cost" | "master_data" | "scope_direct" | "scope_tree" | "scope_all" | "accounting_sync" | "ocr";
+                    fn?: "activity" | "expense" | "invoice" | "invoice_state" | "period_lock" | "validation" | "cost" | "master_data" | "scope_direct" | "scope_tree" | "scope_all" | "accounting_sync" | "ocr" | "system";
                     ids: number[];
                     /**
                      * Format: int64
@@ -7566,6 +7730,396 @@ export interface operations {
             };
         };
     };
+    view_budgets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    agg?: {
+                        /** @enum {string} */
+                        col?: "budget" | "histogram" | "name" | "budget_ms" | "p95_ms" | "exceeded";
+                        /** @enum {string} */
+                        fn: "sum" | "count" | "min" | "max" | "avg";
+                    }[];
+                    filter?: ({
+                        /** @enum {string} */
+                        col: "budget" | "histogram" | "name" | "budget_ms" | "p95_ms" | "exceeded";
+                        /** @enum {string} */
+                        op: "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "in" | "contains" | "null" | "notnull";
+                        value?: unknown;
+                    } | {
+                        action: string;
+                    })[];
+                    group?: ("budget" | "histogram" | "name" | "budget_ms" | "p95_ms" | "exceeded")[];
+                    limit?: number;
+                    offset?: number;
+                    params?: Record<string, never>;
+                    sort?: {
+                        col: string;
+                        /** @enum {string} */
+                        dir?: "asc" | "desc";
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        budget: string | null;
+                        budget_ms: number;
+                        exceeded: boolean;
+                        histogram: string | null;
+                        name: string | null;
+                        p95_ms: number;
+                    }[];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    view_call_conditions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    agg?: {
+                        /** @enum {string} */
+                        col?: "call" | "name" | "refusal" | "condition";
+                        /** @enum {string} */
+                        fn: "sum" | "count" | "min" | "max" | "avg";
+                    }[];
+                    filter?: ({
+                        /** @enum {string} */
+                        col: "call" | "name" | "refusal" | "condition";
+                        /** @enum {string} */
+                        op: "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "in" | "contains" | "null" | "notnull";
+                        value?: unknown;
+                    } | {
+                        action: string;
+                    })[];
+                    group?: ("call" | "name" | "refusal" | "condition")[];
+                    limit?: number;
+                    offset?: number;
+                    params?: {
+                        /** Format: uuid */
+                        call?: string | null;
+                    };
+                    sort?: {
+                        col: string;
+                        /** @enum {string} */
+                        dir?: "asc" | "desc";
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        call: string;
+                        condition: string;
+                        name: string | null;
+                        refusal: string | null;
+                    }[];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    view_call_events: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    agg?: {
+                        /** @enum {string} */
+                        col?: "call" | "at" | "command" | "principal_id" | "for_id" | "tbl" | "row_id" | "root_table" | "root_id" | "changes";
+                        /** @enum {string} */
+                        fn: "sum" | "count" | "min" | "max" | "avg";
+                    }[];
+                    filter?: ({
+                        /** @enum {string} */
+                        col: "call" | "at" | "command" | "principal_id" | "for_id" | "tbl" | "row_id" | "root_table" | "root_id" | "changes";
+                        /** @enum {string} */
+                        op: "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "in" | "contains" | "null" | "notnull";
+                        value?: unknown;
+                    } | {
+                        action: string;
+                    })[];
+                    group?: (("call" | "at" | "command" | "principal_id" | "for_id" | "tbl" | "row_id" | "root_table" | "root_id" | "changes") | {
+                        /** @enum {string} */
+                        by: "day" | "week" | "month" | "year";
+                        /** @enum {string} */
+                        col: "at";
+                    })[];
+                    limit?: number;
+                    offset?: number;
+                    params?: {
+                        /** Format: uuid */
+                        call?: string | null;
+                    };
+                    sort?: {
+                        col: string;
+                        /** @enum {string} */
+                        dir?: "asc" | "desc";
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: date-time
+                         * @description Instant of the command.
+                         */
+                        at: string;
+                        /**
+                         * Format: uuid
+                         * @description Groups the events of one command invocation.
+                         */
+                        call: string;
+                        /** @description Changed columns: {column: [before, after]}. */
+                        changes: unknown;
+                        /** @description Command name. */
+                        command: string;
+                        /**
+                         * Format: int64
+                         * @description Human the principal acted for, if any.
+                         */
+                        for_id: number | null;
+                        /**
+                         * Format: int64
+                         * @description Principal who ran the command.
+                         */
+                        principal_id: number;
+                        /**
+                         * Format: int64
+                         * @description Root id of the changed row.
+                         */
+                        root_id: number;
+                        /** @description Root table of the changed row. */
+                        root_table: string;
+                        /**
+                         * Format: int64
+                         * @description Id of the changed row.
+                         */
+                        row_id: number;
+                        /** @description Table of the changed row. */
+                        tbl: string;
+                    }[];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    view_call_logs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    agg?: {
+                        /** @enum {string} */
+                        col?: "call" | "at" | "level" | "message" | "attributes";
+                        /** @enum {string} */
+                        fn: "sum" | "count" | "min" | "max" | "avg";
+                    }[];
+                    filter?: ({
+                        /** @enum {string} */
+                        col: "call" | "at" | "level" | "message" | "attributes";
+                        /** @enum {string} */
+                        op: "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "in" | "contains" | "null" | "notnull";
+                        value?: unknown;
+                    } | {
+                        action: string;
+                    })[];
+                    group?: (("call" | "at" | "level" | "message" | "attributes") | {
+                        /** @enum {string} */
+                        by: "day" | "week" | "month" | "year";
+                        /** @enum {string} */
+                        col: "at";
+                    })[];
+                    limit?: number;
+                    offset?: number;
+                    params?: {
+                        /** Format: uuid */
+                        call?: string | null;
+                    };
+                    sort?: {
+                        col: string;
+                        /** @enum {string} */
+                        dir?: "asc" | "desc";
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        at: string;
+                        attributes: Record<string, never> | null;
+                        /** Format: uuid */
+                        call: string;
+                        level: string | null;
+                        message: string | null;
+                    }[];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    view_call_spans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    agg?: {
+                        /** @enum {string} */
+                        col?: "call" | "span_id" | "parent_span_id" | "name" | "start" | "ms" | "rt" | "outcome" | "message";
+                        /** @enum {string} */
+                        fn: "sum" | "count" | "min" | "max" | "avg";
+                    }[];
+                    filter?: ({
+                        /** @enum {string} */
+                        col: "call" | "span_id" | "parent_span_id" | "name" | "start" | "ms" | "rt" | "outcome" | "message";
+                        /** @enum {string} */
+                        op: "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "in" | "contains" | "null" | "notnull";
+                        value?: unknown;
+                    } | {
+                        action: string;
+                    })[];
+                    group?: (("call" | "span_id" | "parent_span_id" | "name" | "start" | "ms" | "rt" | "outcome" | "message") | {
+                        /** @enum {string} */
+                        by: "day" | "week" | "month" | "year";
+                        /** @enum {string} */
+                        col: "start";
+                    })[];
+                    limit?: number;
+                    offset?: number;
+                    params?: {
+                        /** Format: uuid */
+                        call?: string | null;
+                    };
+                    sort?: {
+                        col: string;
+                        /** @enum {string} */
+                        dir?: "asc" | "desc";
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        call: string;
+                        message: string;
+                        ms: number;
+                        name: string | null;
+                        outcome: string | null;
+                        parent_span_id: string | null;
+                        /** Format: int64 */
+                        rt: number;
+                        span_id: string | null;
+                        /** Format: date-time */
+                        start: string;
+                    }[];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     view_company: {
         parameters: {
             query?: never;
@@ -8832,6 +9386,79 @@ export interface operations {
             };
         };
     };
+    view_failed_jobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    agg?: {
+                        /** @enum {string} */
+                        col?: "call" | "name" | "start" | "ms" | "attempt" | "error";
+                        /** @enum {string} */
+                        fn: "sum" | "count" | "min" | "max" | "avg";
+                    }[];
+                    filter?: ({
+                        /** @enum {string} */
+                        col: "call" | "name" | "start" | "ms" | "attempt" | "error";
+                        /** @enum {string} */
+                        op: "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "in" | "contains" | "null" | "notnull";
+                        value?: unknown;
+                    } | {
+                        action: string;
+                    })[];
+                    group?: (("call" | "name" | "start" | "ms" | "attempt" | "error") | {
+                        /** @enum {string} */
+                        by: "day" | "week" | "month" | "year";
+                        /** @enum {string} */
+                        col: "start";
+                    })[];
+                    limit?: number;
+                    offset?: number;
+                    params?: Record<string, never>;
+                    sort?: {
+                        col: string;
+                        /** @enum {string} */
+                        dir?: "asc" | "desc";
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        attempt: number;
+                        /** Format: uuid */
+                        call: string;
+                        error: string | null;
+                        ms: number;
+                        name: string | null;
+                        /** Format: date-time */
+                        start: string;
+                    }[];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     view_file: {
         parameters: {
             query?: never;
@@ -9416,20 +10043,20 @@ export interface operations {
                 "application/json": {
                     agg?: {
                         /** @enum {string} */
-                        col?: "at" | "command" | "principal_id" | "for_id" | "tbl" | "row_id" | "changes";
+                        col?: "at" | "command" | "principal_id" | "for_id" | "tbl" | "row_id" | "changes" | "call";
                         /** @enum {string} */
                         fn: "sum" | "count" | "min" | "max" | "avg";
                     }[];
                     filter?: ({
                         /** @enum {string} */
-                        col: "at" | "command" | "principal_id" | "for_id" | "tbl" | "row_id" | "changes";
+                        col: "at" | "command" | "principal_id" | "for_id" | "tbl" | "row_id" | "changes" | "call";
                         /** @enum {string} */
                         op: "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "in" | "contains" | "null" | "notnull";
                         value?: unknown;
                     } | {
                         action: string;
                     })[];
-                    group?: (("at" | "command" | "principal_id" | "for_id" | "tbl" | "row_id" | "changes") | {
+                    group?: (("at" | "command" | "principal_id" | "for_id" | "tbl" | "row_id" | "changes" | "call") | {
                         /** @enum {string} */
                         by: "day" | "week" | "month" | "year";
                         /** @enum {string} */
@@ -9458,31 +10085,18 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /**
-                         * Format: date-time
-                         * @description Instant of the command.
-                         */
+                        /** Format: date-time */
                         at: string;
-                        /** @description Changed columns: {column: [before, after]}. */
+                        /** Format: uuid */
+                        call: string;
                         changes: unknown;
-                        /** @description Command name. */
                         command: string;
-                        /**
-                         * Format: int64
-                         * @description Human the principal acted for, if any.
-                         */
+                        /** Format: int64 */
                         for_id: number | null;
-                        /**
-                         * Format: int64
-                         * @description Principal who ran the command.
-                         */
+                        /** Format: int64 */
                         principal_id: number;
-                        /**
-                         * Format: int64
-                         * @description Id of the changed row.
-                         */
+                        /** Format: int64 */
                         row_id: number;
-                        /** @description Table of the changed row. */
                         tbl: string;
                     }[];
                 };
@@ -10819,6 +11433,70 @@ export interface operations {
             };
         };
     };
+    view_refusals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    agg?: {
+                        /** @enum {string} */
+                        col?: "command" | "kind" | "condition" | "refusals";
+                        /** @enum {string} */
+                        fn: "sum" | "count" | "min" | "max" | "avg";
+                    }[];
+                    filter?: ({
+                        /** @enum {string} */
+                        col: "command" | "kind" | "condition" | "refusals";
+                        /** @enum {string} */
+                        op: "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "in" | "contains" | "null" | "notnull";
+                        value?: unknown;
+                    } | {
+                        action: string;
+                    })[];
+                    group?: ("command" | "kind" | "condition" | "refusals")[];
+                    limit?: number;
+                    offset?: number;
+                    params?: Record<string, never>;
+                    sort?: {
+                        col: string;
+                        /** @enum {string} */
+                        dir?: "asc" | "desc";
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        command: string | null;
+                        condition: string | null;
+                        kind: string | null;
+                        /** Format: int64 */
+                        refusals: number;
+                    }[];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     view_revenue: {
         parameters: {
             query?: never;
@@ -11204,6 +11882,80 @@ export interface operations {
                         id: number;
                         /** @description Name. */
                         label: string | null;
+                    }[];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    view_slow_calls: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    agg?: {
+                        /** @enum {string} */
+                        col?: "call" | "name" | "start" | "ms" | "principal_id" | "rt";
+                        /** @enum {string} */
+                        fn: "sum" | "count" | "min" | "max" | "avg";
+                    }[];
+                    filter?: ({
+                        /** @enum {string} */
+                        col: "call" | "name" | "start" | "ms" | "principal_id" | "rt";
+                        /** @enum {string} */
+                        op: "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "in" | "contains" | "null" | "notnull";
+                        value?: unknown;
+                    } | {
+                        action: string;
+                    })[];
+                    group?: (("call" | "name" | "start" | "ms" | "principal_id" | "rt") | {
+                        /** @enum {string} */
+                        by: "day" | "week" | "month" | "year";
+                        /** @enum {string} */
+                        col: "start";
+                    })[];
+                    limit?: number;
+                    offset?: number;
+                    params?: Record<string, never>;
+                    sort?: {
+                        col: string;
+                        /** @enum {string} */
+                        dir?: "asc" | "desc";
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        call: string;
+                        ms: number;
+                        name: string | null;
+                        /** Format: int64 */
+                        principal_id: number;
+                        /** Format: int64 */
+                        rt: number;
+                        /** Format: date-time */
+                        start: string;
                     }[];
                 };
             };
@@ -11915,7 +12667,7 @@ export interface operations {
                          * @description Function granted.
                          * @enum {string}
                          */
-                        fn: "activity" | "expense" | "invoice" | "invoice_state" | "period_lock" | "validation" | "cost" | "master_data" | "scope_direct" | "scope_tree" | "scope_all" | "accounting_sync" | "ocr";
+                        fn: "activity" | "expense" | "invoice" | "invoice_state" | "period_lock" | "validation" | "cost" | "master_data" | "scope_direct" | "scope_tree" | "scope_all" | "accounting_sync" | "ocr" | "system";
                         /** Format: int64 */
                         id: number;
                         /**

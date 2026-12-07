@@ -12,6 +12,9 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/metric"
 )
 
 // ringSize is how many live keys the hub keeps: a reader further behind than that reads a reset.
@@ -116,6 +119,7 @@ func (k *Kernel) publish(payload string) {
 		C   string  `json:"c"`
 		E   string  `json:"e"`
 	}{key.T, key.IDs, key.C, key.E})
+	liveKeys.Add(context.Background(), 1, metric.WithAttributes(attribute.String("sor.name", "command "+key.C)))
 	h := &k.hub
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -132,7 +136,7 @@ func (k *Kernel) Listen(ctx context.Context) {
 	again := false
 	for ctx.Err() == nil {
 		if err := k.listen(ctx, &again); err != nil && ctx.Err() == nil {
-			slog.Error("live listener", "err", err)
+			slog.ErrorContext(ctx, "live listener", "err", err)
 			time.Sleep(time.Second)
 		}
 	}

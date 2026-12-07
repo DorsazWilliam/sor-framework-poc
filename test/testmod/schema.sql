@@ -1,4 +1,4 @@
-create type fn as enum ('entry', 'admin', 'validate');
+create type fn as enum ('entry', 'admin', 'validate', 'system');
 create type person_kind as enum ('human', 'agent', 'service');
 
 create table org (

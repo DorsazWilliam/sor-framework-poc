@@ -31,4 +31,21 @@ var Core = Module{Name: "kernel", Schema: coreSchema, Register: func(r *Registry
 	r.Archive("event", "4 weeks", "10 years", "at", "id")
 	r.Job("archive", archiveJob, Every(24*time.Hour), Unique())
 	r.Job("file.gc", fileGC, Every(24*time.Hour), Unique())
+
+	// Observability (SPEC §26): views of the backend, a screen each, and the trace of a call, which a call opens.
+	r.Link("call", "call")
+	byDesc := func(col string) *Wrap { return &Wrap{Sort: []Sort{{Col: col, Dir: "desc"}}} }
+	r.Screen(Screen{ID: "slow_calls", Group: "system", Icon: "time", Views: []string{"slow_calls"}, Wrap: byDesc("start")})
+	r.Screen(Screen{ID: "refusals", Group: "system", Icon: "refused", Views: []string{"refusals"}, Wrap: byDesc("refusals")})
+	r.Screen(Screen{ID: "failed_jobs", Group: "system", Icon: "error", Views: []string{"failed_jobs"}, Wrap: byDesc("start")})
+	r.Screen(Screen{ID: "budgets", Group: "system", Icon: "scales", Views: []string{"budgets"},
+		Wrap: &Wrap{Sort: []Sort{{Col: "exceeded", Dir: "desc"}, {Col: "budget", Dir: "asc"}, {Col: "name", Dir: "asc"}}}})
+	byStart := &Wrap{Sort: []Sort{{Col: "start", Dir: "asc"}}}
+	byAt := &Wrap{Sort: []Sort{{Col: "at", Dir: "asc"}}}
+	r.Screen(Screen{ID: "call", Group: "system", Icon: "details", Component: "dashboard", Tiles: []Tile{
+		{Title: "tile.call_spans", View: "call_spans", Form: "table", Span: 4, Wrap: byStart},
+		{Title: "tile.call_conditions", View: "call_conditions", Form: "table", Span: 2},
+		{Title: "tile.call_events", View: "call_events", Form: "table", Span: 2, Wrap: byAt},
+		{Title: "tile.call_logs", View: "call_logs", Form: "table", Span: 4, Wrap: byAt},
+	}})
 }}

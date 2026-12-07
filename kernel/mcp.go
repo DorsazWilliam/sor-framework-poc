@@ -27,17 +27,14 @@ func (k *Kernel) mcpHandler() http.Handler {
 		s := mcp.NewServer(&mcp.Implementation{Name: "sor", Version: "0.1.0"}, nil)
 		for _, v := range m.Views {
 			s.AddTool(&mcp.Tool{Name: v.Name, Description: v.Description, InputSchema: schemas["v "+v.Name]},
-				func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-					out, err := k.View(ctx, p, v.Name, req.Params.Arguments)
-					return toolResult(map[string]json.RawMessage{"rows": out}, err)
-				})
+				k.tool(p, v.Name, func(ctx context.Context, args json.RawMessage) (any, error) {
+					out, err := k.View(ctx, p, v.Name, args)
+					return map[string]json.RawMessage{"rows": out}, err
+				}))
 		}
 		for _, c := range m.Commands {
 			s.AddTool(&mcp.Tool{Name: c.Name, Description: c.Description, InputSchema: schemas["c "+c.Name]},
-				func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-					res, err := k.Call(ctx, p, c.Name, req.Params.Arguments)
-					return toolResult(res, err)
-				})
+				k.tool(p, c.Name, func(ctx context.Context, args json.RawMessage) (any, error) { return k.Call(ctx, p, c.Name, args) }))
 		}
 		screens, _ := json.Marshal(m.Screens)
 		s.AddResource(&mcp.Resource{URI: "screen://", Name: "screens", Description: "All screens: their views, commands and children.",
@@ -60,18 +57,28 @@ func (k *Kernel) mcpHandler() http.Handler {
 		info(r.Context()).name = "mcp"
 		p, err := k.authenticate(r)
 		if err != nil {
-			writeProblem(w, err)
+			writeProblem(w, r, err)
 			return
 		}
 		h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), principalKey{}, p)))
 	})
 }
 
-// toolResult returns out as text and structured content, or the problem body with isError.
-func toolResult(out any, err error) (*mcp.CallToolResult, error) {
+// tool is the handler of the tool of a view or command: a span per call (SPEC §26), then the output as text and
+// structured content, or the problem body with isError.
+func (k *Kernel) tool(p *Principal, name string, run func(ctx context.Context, args json.RawMessage) (any, error)) mcp.ToolHandler {
+	return func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		ctx, end := k.span(ctx, "mcp", name, p)
+		out, err := run(ctx, req.Params.Arguments)
+		end(err)
+		return toolResult(ctx, out, err)
+	}
+}
+
+func toolResult(ctx context.Context, out any, err error) (*mcp.CallToolResult, error) {
 	isErr := err != nil
 	if isErr {
-		out = asProblem(err)
+		out = asProblem(ctx, err)
 	}
 	b, _ := json.Marshal(out)
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: string(b)}}, StructuredContent: json.RawMessage(b), IsError: isErr}, nil

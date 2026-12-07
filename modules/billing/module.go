@@ -55,4 +55,6 @@ var Module = kernel.Module{Name: "billing", Schema: schema, Register: func(r *ke
 			{ID: "invoice_export", Views: []string{"accounting_export"}, Commands: []string{"delivery.retry"}, Link: map[string]string{"invoice_id": "id"}},
 			{ID: "invoice_pdf", Component: "pdf", Views: []string{"invoice"}, Link: map[string]string{"id": "id"}},
 		}})
+	r.Budget("B2", 120, "browser", "screen invoicing")
+	r.Budget("B11", 1500, "browser", "saved invoice_pdf")
 }}

@@ -16,6 +16,7 @@ type Col struct {
 	Nullable    bool   `json:"nullable"`
 	Ref         string `json:"ref,omitempty"`
 	Enum        string `json:"enum,omitempty"`
+	Link        string `json:"link,omitempty" doc:"Screen a value of the column opens, as its param of the same name"`
 	Description string `json:"description,omitempty"`
 	required    bool
 }
@@ -63,6 +64,7 @@ type View struct {
 	params  []string            // by $n
 	actions map[string][]string // actions of its roots whose conditions are columns of the view
 	history bool
+	source  *Source // where @source is read
 	in, out *huma.Schema
 }
 

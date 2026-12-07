@@ -167,11 +167,21 @@ func boot(ctx context.Context) (*kernel.Kernel, *pgxpool.Pool, error) {
 }
 
 func serve(ctx context.Context) error {
+	flush, err := kernel.Telemetry(ctx)
+	if err != nil {
+		return fmt.Errorf("telemetry: %w", err)
+	}
+	defer func() {
+		stop, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		flush(stop)
+	}()
 	k, pool, err := boot(ctx)
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
+	k.Backend = os.Getenv("OBS_URL")
 	if err := k.OpenStorage(ctx, kernel.Storage{Endpoint: os.Getenv("S3_ENDPOINT"), PublicEndpoint: os.Getenv("S3_PUBLIC_ENDPOINT"),
 		Bucket: os.Getenv("S3_BUCKET"), AccessKey: os.Getenv("S3_ACCESS_KEY"), SecretKey: os.Getenv("S3_SECRET_KEY")}); err != nil {
 		return fmt.Errorf("storage: %w", err)
@@ -195,7 +205,7 @@ func serve(ctx context.Context) error {
 		defer cancel()
 		srv.Shutdown(shut)
 	}()
-	slog.Info("serving", "addr", addr)
+	slog.InfoContext(ctx, "serving", "addr", addr)
 	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
@@ -285,7 +295,7 @@ func seedIfEmpty(ctx context.Context) error {
 		return err
 	}
 	size := env("SOR_SEED", "demo")
-	slog.Info("seeding", "size", size)
+	slog.InfoContext(ctx, "seeding", "size", size)
 	return seed.Run(ctx, pool, size)
 }
 
