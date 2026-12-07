@@ -7777,7 +7777,7 @@ export interface operations {
                     "application/json": {
                         budget: string | null;
                         budget_ms: number;
-                        exceeded: boolean;
+                        exceeded: boolean | null;
                         histogram: string | null;
                         name: string | null;
                         p95_ms: number;

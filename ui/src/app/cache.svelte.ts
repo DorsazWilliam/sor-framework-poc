@@ -113,7 +113,8 @@ function store(k: string, rows: Row[], roots: string[], ep: number) {
   if (entries.has(k)) put(`v:${k}`, s);
 }
 
-const isFresh = (e: Entry | undefined) => !!e && up && e.epoch === epoch;
+// A view without roots (one read from the observability backend, SPEC §26) has no live key to say it changed: never fresh.
+const isFresh = (e: Entry | undefined) => !!e && up && e.epoch === epoch && e.roots.length > 0;
 
 function fetchRows(k: string, view: string, body: ViewBody, roots: string[]): Promise<Row[]> {
   const known = inflight.get(k);

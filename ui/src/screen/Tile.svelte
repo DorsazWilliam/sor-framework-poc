@@ -82,7 +82,7 @@
     for (const r of rows) wide.set(r[k0], { ...(wide.get(r[k0]) ?? { [k0]: r[k0] }), [`s${values.indexOf(r[k1])}`]: r[aggKey(a)] });
     return { rows: [...wide.values()], series: values.map((x, i) => series(aggCol(a), `s${i}`, fmtOf(g1)(x))) };
   });
-  // A table shows the groups and the aggregates, or the view's columns.
+  // A table shows the groups and the aggregates, or the view's columns but those its params fix.
   const table = $derived<[Col, string][]>(
     g0 || aggs.length
       ? [
@@ -92,7 +92,7 @@
           }),
           ...aggs.map((a): [Col, string] => [aggCol(a), aggLabel(a)]),
         ]
-      : v.columns.filter((c) => c.name !== "id").map((c): [Col, string] => [c, colLabel(c.name)]),
+      : v.columns.filter((c) => c.name !== "id" && !(c.name in own)).map((c): [Col, string] => [c, colLabel(c.name)]),
   );
 
   // The linked screen, with the tile's params and filter that its view has; a mark adds its axis value (a plain column).

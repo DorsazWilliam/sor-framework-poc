@@ -1,0 +1,9 @@
+# Grafana provisioning of the sor dashboards (SPEC §26): one per registry kind, each panel by the label sor_name, so a
+# key of the registry shows as soon as it is measured.
+apiVersion: 1
+providers:
+  - name: sor
+    type: file
+    folder: sor
+    options:
+      path: /otel-lgtm/sor-dashboards

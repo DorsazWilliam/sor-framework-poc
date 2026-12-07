@@ -9,7 +9,7 @@
   import IconButton from "../ds/IconButton.svelte";
   import Select from "../ds/Select.svelte";
   import { defaultWidth, display, isNumeric } from "../app/display";
-  import { store, stored } from "../app/session.svelte";
+  import { linkOf, store, stored } from "../app/session.svelte";
   import { fmtNumber } from "../ds/format";
   import { look } from "../ds/look.svelte";
   import { hue, initials } from "../ds/mark";
@@ -383,6 +383,8 @@
     {#if v}<Icon name="checked" />{/if}
   {:else if c.ref === "file"}
     {#if v != null}<Icon name="attachment" />{/if}
+  {:else if linkOf(c, v)}
+    <a class="text link" href={linkOf(c, v)}>{display(c, v)}</a>
   {:else}
     <span class="text">{display(c, v)}</span>
   {/if}
@@ -630,6 +632,12 @@
     min-width: 0;
     overflow: var(--cell-text-clip);
     text-overflow: var(--cell-overflow);
+  }
+  .link {
+    color: var(--accent);
+  }
+  .link:hover {
+    text-decoration: underline;
   }
   .cell.check {
     position: relative;

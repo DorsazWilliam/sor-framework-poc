@@ -1,5 +1,6 @@
 import type { Changed, Commands, Labels, Lang, Me, Meta, Problem, Row, ViewBody, Views } from "./contract";
 import { clear } from "../app/cache.svelte";
+import { command, traceparent } from "../app/telemetry";
 
 export class ApiError extends Error {
   constructor(public problem: Problem) {
@@ -14,7 +15,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const res = await fetch(path, {
     method,
     credentials: "same-origin",
-    headers: body === undefined ? {} : { "Content-Type": "application/json" },
+    // a new trace per request: its id is the call of what the server runs (SPEC §26)
+    headers: { traceparent: traceparent(), ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (res.status === 401) {
@@ -36,7 +38,7 @@ const view = <K extends string>(name: K, body: Known<K, Views, ViewBody<Views[K 
   request<Known<K, Views, Views[K & keyof Views]["row"], Row>[]>("POST", `/api/v/${name}`, body);
 
 const call = <K extends string>(name: K, input: Known<K, Commands, Commands[K & keyof Commands]["input"], Record<string, unknown>>) =>
-  request<Changed>("POST", `/api/c/${name}`, input);
+  command(name, () => request<Changed>("POST", `/api/c/${name}`, input));
 
 export const api = {
   me: () => request<Me>("GET", "/api/me"),

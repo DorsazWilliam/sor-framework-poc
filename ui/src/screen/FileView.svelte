@@ -13,7 +13,8 @@
   const column = $derived(v.columns.find((c) => c.ref === "file")?.name);
   let file = $state<{ url: string; name: string; type: string } | null>(null);
   let loaded = $state(false);
-  let shown: unknown = null;
+  // the file shown, its id: the marker data-saved (SPEC §26)
+  let shown = $state<unknown>(null);
 
   $effect(() => {
     const { params, filter } = linkWrap(v, link);
@@ -27,7 +28,8 @@
   });
 </script>
 
-<div class="fileview" data-screen={screen.id} data-ready={loaded || undefined} data-fresh={(loaded && !reads.pending) || undefined}>
+<div class="fileview" data-screen={screen.id} data-ready={loaded || undefined} data-fresh={(loaded && !reads.pending) || undefined}
+  data-saved={file ? String(shown) : undefined}>
   {#if file}
     <iframe src={file.url} title={file.name}></iframe>
   {:else if loaded}

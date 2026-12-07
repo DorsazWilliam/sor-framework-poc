@@ -1,13 +1,15 @@
 <script lang="ts">
   import { follow } from "../app/cache.svelte";
-  import { colLabel, table, view } from "../app/session.svelte";
+  import { colLabel, linkOf, table, view } from "../app/session.svelte";
   import { display } from "../app/display";
   import { fmtInstant } from "../ds/format";
   import { t } from "../labels/i18n.svelte";
 
   let { root, id }: { root: string; id: number } = $props();
 
-  type Event = { at: string; command: string; principal_id: number; for_id: number | null; tbl: string; row_id: number; changes: Record<string, [unknown, unknown]> };
+  type Event = { at: string; command: string; principal_id: number; for_id: number | null; tbl: string; row_id: number; changes: Record<string, [unknown, unknown]>; call: string };
+  // The call of an event opens its trace (SPEC §26), for a principal who has the screen.
+  const trace = (e: Event) => linkOf(view("history")?.columns.find((x) => x.name === "call"), e.call);
   // principal_id and for_id carry a ref: shown through the lookup store.
   const who = (name: string, v: unknown) => {
     const c = view("history")?.columns.find((x) => x.name === name);
@@ -33,7 +35,7 @@
     <li>
       <div class="head">
         <strong>{t(`cmd.${e.command}`)}</strong>
-        <span class="caption">{fmtInstant(e.at)} · {who("principal_id", e.principal_id)}{e.for_id != null ? ` (${who("for_id", e.for_id)})` : ""}</span>
+        <span class="caption">{fmtInstant(e.at)} · {who("principal_id", e.principal_id)}{e.for_id != null ? ` (${who("for_id", e.for_id)})` : ""}{#if trace(e)}{" · "}<a class="trace" href={trace(e)}>{t("s.call")}</a>{/if}</span>
       </div>
       {#if e.tbl !== root}<div class="caption">{t(`t.${e.tbl}`)} #{e.row_id}</div>{/if}
       <dl>
@@ -78,6 +80,9 @@
   dd {
     margin: 0;
     font-variant-numeric: tabular-nums;
+  }
+  .trace {
+    color: var(--accent);
   }
   .old {
     color: var(--text-muted);

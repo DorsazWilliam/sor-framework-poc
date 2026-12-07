@@ -81,6 +81,8 @@ services:
       ACCT_URL: http://acct:8070
       SECRET_accounting: acct-dev-secret
       SOR_SEED: demo
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://obs:4318
+      OBS_URL: http://obs:3000
     ports:
       - "8080:8080"
     healthcheck:
@@ -97,7 +99,27 @@ services:
         condition: service_healthy
       acct:
         condition: service_healthy
+      obs:
+        condition: service_started
+
+  # Observability (SPEC §26): OTLP collector, Tempo, Prometheus, Loki and Grafana, with a dashboard per registry kind.
+  obs:
+    image: grafana/otel-lgtm:0.42.0
+    environment:
+      # a counter's first value counts in increase(): its start (OTLP start time) is ingested as a zero
+      PROMETHEUS_EXTRA_ARGS: --enable-feature=created-timestamp-zero-ingestion
+    volumes:
+      - ./deploy/grafana:/otel-lgtm/sor-dashboards:ro
+      - ./deploy/grafana/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/sor.yaml:ro
+      - obs:/data
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/ready"]
+      interval: 2s
+      retries: 60
 
 volumes:
   db:
   s3:
+  obs:

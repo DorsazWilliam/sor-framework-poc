@@ -1,5 +1,6 @@
 import type { Snippet } from "svelte";
-import type { Command, Filter, Lang, Me, Meta, Screen, Table, View } from "../api/contract";
+import type { Col, Command, Filter, Lang, Me, Meta, Screen, Table, View } from "../api/contract";
+import { href } from "./router.svelte";
 import { api } from "../api/client";
 import { begin, clear, remember, restore, type Boot } from "./cache.svelte";
 import { has, i18n, setLabels, setLang, t } from "../labels/i18n.svelte";
@@ -24,6 +25,11 @@ export const view = (name: string) => index.views.get(name);
 export const command = (name: string) => index.commands.get(name);
 // The meta holds what the principal's capability permits (SPEC §8): a screen's view is its first one.
 export const screenView = (s: Screen) => view(s.views[0])!;
+
+// The address a value of column c opens (SPEC §13 Col.link): the linked screen with the value as its param of the same
+// name, when the principal has the screen.
+export const linkOf = (c: Col | undefined, v: unknown) =>
+  c?.link && v != null && session.meta.screens.some((s) => s.id === c.link) ? href(c.link, { params: { [c.name]: v } }) : undefined;
 
 // A screen's label: s.<id>, else the label of its table (SPEC §19).
 export function screenLabel(s: Screen) {

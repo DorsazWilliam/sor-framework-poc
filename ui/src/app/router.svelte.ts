@@ -12,7 +12,7 @@ export type ScreenState = {
 // visit counts the navigations (hash changes): a screen is mounted again with the state of the new URL.
 export const route = $state({ screen: "", state: {} as ScreenState, visit: 0 });
 
-const href = (screen: string, state: ScreenState) =>
+export const href = (screen: string, state: ScreenState) =>
   `#/${screen}` + (Object.keys(state).length ? `?s=${encodeURIComponent(JSON.stringify(state))}` : "");
 
 function read() {
