@@ -15,9 +15,14 @@ Working mode, for this session and all the next: you are the orchestrator. Subag
 1. Write `docs/remodel/PRINCIPLES.md` with the text between the two lines below, verbatim. It is the reference for every later session.
 2. **Inventory** in `docs/remodel/INVENTORY.md`: the layers and technologies; every entity (table, class) with one line on what it means; the entry points (screens, APIs, jobs, imports, integrations); for each functional area, roughly where its logic lives (database, backend, interface) and its size.
 3. **Glossary** in `docs/remodel/GLOSSARY.md`: one term per concept; every synonym (two names, one concept) and every homonym (one name, two concepts) found in code, schema and interface.
-4. **Areas**: cut the application into 5 to 10 areas, each small enough to be modelled in depth in one session, with the dependencies between them, ordered from the foundation up (what others depend on comes first). Write them in `STATE.md`.
+4. **Areas**: cut the application into areas, as many as it has. An area is the smallest set of entities that can be modelled without deciding anything about another area:
+   - two entities that one rule involves together (a check, a workflow step, a computed value, a decision) are in the same area;
+   - an area may read the facts of another area, never decide in its place; that reading is a dependency;
+   - dependencies go one way; a cycle between two areas means they are one area.
 
-Checkpoint: show me the areas and their order, the glossary terms in doubt, and anything that surprised you.
+   Order the areas from the foundation up: an area comes after every area it depends on. Write the areas, their entities, their dependencies and their order in `STATE.md`. An area too large for one session keeps its boundary and is modelled over several sessions, one group of roots at a time.
+
+Checkpoint: show me the areas, their dependencies and their order, the glossary terms in doubt, and anything that surprised you.
 
 ────────────────────────
 
