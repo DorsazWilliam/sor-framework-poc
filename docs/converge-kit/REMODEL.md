@@ -44,6 +44,15 @@ Independent of any stack: the model names concepts, not tables, classes or frame
 9. Condition: a named yes/no value in a projection (`not_invoiced`, `within_budget`, `period_open`). The business rules of the system are its conditions.
 10. Action: a name and a set of conditions; allowed when all are true. Variants and extensions add conditions to existing actions, never private branches.
 
+## Relations between roots
+Roots form a graph with three kinds of edges, none of which may have a cycle; a cycle means a boundary is wrong.
+- Child to root: a tree. A root's invariants are checked in its own change, under its own lock.
+- Under: the only atomic consistency between roots. A rule over a set of roots (lock, closing, budget) lives on the upper root; changes on the roots below hold it shared, a change on it holds it exclusively.
+- Reference: a root's projection reads the facts of roots upstream, never downstream. A downstream decision that constrains upstream writes a stamp on the upstream record ("invoiced", written on the time entry by invoicing).
+- A rule that needs two independent roots consistent at the same instant means they are one root, or the rule lives on an upper root of both; otherwise consistency is deferred, through a reaction.
+
+So a rule between roots takes one of four forms: it reads upstream, it governs a set through under, it is a stamp written by downstream, or it is a reaction.
+
 ## Change
 11. Every change is a named command. Nothing writes a fact any other way: not the interface, an import, a job or an agent.
 12. A command is: an action that must hold before, the effect, an action that must hold after (read on the new projection). If either is false, nothing changes and the refusal names the false conditions.
