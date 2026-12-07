@@ -411,8 +411,11 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Décision : instrumenter les cinq points d'entrée du kernel, nommer spans et métriques par la clé du registry, faire du `call` le trace id, mesurer les budgets chez l'utilisateur depuis les repères existants, exposer l'observabilité comme views du kernel (écrans Système, MCP) ; backend local `grafana/otel-lgtm` (SPEC §26)
 - Pourquoi : zéro code par opération ; l'event log et les traces se rejoignent par une seule clé ; un agent peut se déboguer par les mêmes views qu'un humain
 - 2e ordre : `call` change d'origine (le trace id entrant) : D9 / §9 inchangés sur le fond, un job garde son propre `call`
-- Écarté : Jaeger seul (pas de métriques ni de logs), SigNoz et Uptrace (plusieurs containers, 4 GB), ClickStack (lourd ; seul atout : le replay intégré, que le stockage `file` donne ici) ; `otelslog` tant que le SDK logs de Go est en release candidate
+- Écarté : Jaeger seul (pas de métriques ni de logs), SigNoz et Uptrace (plusieurs containers, 4 GB), ClickStack (lourd ; seul atout : le replay intégré, que le stockage `file` donne ici) 
 - Second lot : replay rrweb, masquage tiré des colonnes `personal`
+- Construit : `3c8ff9c..200fdd3` (OTel Go v1.48, otelpgx, `grafana/otel-lgtm`) ; River sans otelriver, un middleware dans `Work` (traceparent dans les metadata, span link) ; surcoût ~1–2 ms serveur, B3 dans le bruit
+- Trouvé, non corrigé : « trace d'un appel » montre les spans à plat et les attributs de log en JSON brut ; `call_events` ne lit pas les events archivés ; le span d'un job ne porte pas son statut River ; les statements génériques sont nommés par leur premier mot SQL ; fenêtres fixes (7 j, 1 j)
+- Archive (D58), trouvé : sur 10 ans, l'historique d'un root peu actif ouvrirait ~520 fichiers (chaque semaine couvre presque tous les roots) : il faut un index root → périodes
 
 ### D39. Registres du kernel
 
