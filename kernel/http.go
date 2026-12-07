@@ -111,10 +111,10 @@ func (k *Kernel) API(cfg Config) (http.Handler, huma.API) {
 	})
 	mux.Handle("/", spa(cfg.UI))
 	// a span per request of the API and of MCP, named by method and path (a registry key in the path), from the
-	// traceparent of the request when it has one; the live long-poll and the browser's measures are left out
+	// traceparent of the request when it has one; the labels, the live long-poll and the browser's measures are left out
 	traced := func(r *http.Request) bool {
 		p := r.URL.Path
-		return (strings.HasPrefix(p, "/api/") || p == "/mcp") && p != "/api/live" && p != "/api/telemetry"
+		return (strings.HasPrefix(p, "/api/") || p == "/mcp") && !strings.HasPrefix(p, "/api/labels/") && p != "/api/live" && p != "/api/telemetry"
 	}
 	return otelhttp.NewHandler(observe(mux), "http", otelhttp.WithPropagators(traceContext), otelhttp.WithFilter(traced),
 		otelhttp.WithSpanNameFormatter(func(_ string, r *http.Request) string { return r.Method + " " + r.URL.Path })), api

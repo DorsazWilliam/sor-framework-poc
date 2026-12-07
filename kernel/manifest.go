@@ -147,6 +147,8 @@ func Load(manifestJSON []byte, mods ...Module) (*Static, error) {
 			m.Register(r)
 		}
 	}
+	r.module = Core.Name
+	system(r)
 	qs, problems, err := parseManifest(manifestJSON)
 	if err != nil {
 		return nil, err

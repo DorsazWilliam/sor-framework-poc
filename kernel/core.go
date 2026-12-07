@@ -31,8 +31,11 @@ var Core = Module{Name: "kernel", Schema: coreSchema, Register: func(r *Registry
 	r.Archive("event", "4 weeks", "10 years", "at", "id")
 	r.Job("archive", archiveJob, Every(24*time.Hour), Unique())
 	r.Job("file.gc", fileGC, Every(24*time.Hour), Unique())
+}}
 
-	// Observability (SPEC §26): views of the backend, a screen each, and the trace of a call, which a call opens.
+// system declares the kernel's screens of observability (SPEC §26): the views of the backend, a screen each, and the
+// trace of a call, which a call opens. Load registers them after the modules: the nav starts with a module's screen.
+func system(r *Registry) {
 	r.Link("call", "call")
 	byDesc := func(col string) *Wrap { return &Wrap{Sort: []Sort{{Col: col, Dir: "desc"}}} }
 	r.Screen(Screen{ID: "slow_calls", Group: "system", Icon: "time", Views: []string{"slow_calls"}, Wrap: byDesc("start")})
@@ -48,4 +51,4 @@ var Core = Module{Name: "kernel", Schema: coreSchema, Register: func(r *Registry
 		{Title: "tile.call_events", View: "call_events", Form: "table", Span: 2, Wrap: byAt},
 		{Title: "tile.call_logs", View: "call_logs", Form: "table", Span: 4, Wrap: byAt},
 	}})
-}}
+}

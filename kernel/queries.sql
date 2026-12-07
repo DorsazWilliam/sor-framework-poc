@@ -27,7 +27,7 @@ select d.id, @ok::boolean, sqlc.narg(status)::integer, sqlc.narg(detail)::text f
 -- @needs system
 -- @source traces { name =~ "(command|view|job|mcp) .+" && duration > 100ms } | select(span.sor.principal, span.sor.rt)
 select (s.value->>'call')::uuid as call, s.value->>'name' as name, (s.value->>'start')::timestamptz as start,
-       (s.value->>'ms')::float8 as ms, (s.value->'attributes'->>'sor.principal')::bigint as principal_id,
+       round((s.value->>'ms')::numeric, 1) as ms, (s.value->'attributes'->>'sor.principal')::bigint as principal_id,
        (s.value->'attributes'->>'sor.rt')::int as rt
 from jsonb_array_elements(@source::jsonb) s;
 
@@ -37,7 +37,7 @@ from jsonb_array_elements(@source::jsonb) s;
 -- @needs system
 -- @source traces { name =~ "job .+" && status = error } | select(span.sor.attempt, statusMessage)
 select (s.value->>'call')::uuid as call, s.value->>'name' as name, (s.value->>'start')::timestamptz as start,
-       (s.value->>'ms')::float8 as ms, (s.value->'attributes'->>'sor.attempt')::int as attempt,
+       round((s.value->>'ms')::numeric, 1) as ms, (s.value->'attributes'->>'sor.attempt')::int as attempt,
        s.value->'attributes'->>'statusMessage' as error
 from jsonb_array_elements(@source::jsonb) s;
 
@@ -59,8 +59,8 @@ where round((r.value->>'value')::numeric) > 0;
 -- @needs system
 -- @source metrics max by (budget, histogram, sor_name) (sor_budget_milliseconds) or label_replace(1000 * histogram_quantile(0.95, sum by (le, sor_name) (rate(sor_browser_duration_seconds_bucket[1h]))), "histogram", "browser", "", "") or label_replace(1000 * histogram_quantile(0.95, sum by (le, sor_name) (rate(sor_command_duration_seconds_bucket[1h]))), "histogram", "command", "", "") or label_replace(1000 * histogram_quantile(0.95, sum by (le, sor_name) (rate(sor_view_duration_seconds_bucket[1h]))), "histogram", "view", "", "") or label_replace(1000 * histogram_quantile(0.95, sum by (le, sor_name) (rate(sor_job_duration_seconds_bucket[1h]))), "histogram", "job", "", "")
 select b.value->>'budget' as budget, b.value->>'histogram' as histogram, b.value->>'sor_name' as name,
-       (b.value->>'value')::float8 as budget_ms, (p.value->>'value')::float8 as p95_ms,
-       (p.value->>'value')::float8 > (b.value->>'value')::float8 as exceeded
+       (b.value->>'value')::float8 as budget_ms, round((p.value->>'value')::numeric, 1) as p95_ms,
+       coalesce((p.value->>'value')::float8 > (b.value->>'value')::float8, false) as exceeded
 from jsonb_array_elements(@source::jsonb) b
 left join jsonb_array_elements(@source::jsonb) p
   on not p.value ? 'budget' and p.value->>'histogram' = b.value->>'histogram' and p.value->>'sor_name' = b.value->>'sor_name'
@@ -72,7 +72,7 @@ where b.value ? 'budget';
 -- @needs system
 -- @source trace ${call}
 select @call::uuid as call, s.value->>'span_id' as span_id, s.value->>'parent_id' as parent_span_id, s.value->>'name' as name,
-       (s.value->>'start')::timestamptz as start, (s.value->>'ms')::float8 as ms, (s.value->'attributes'->>'sor.rt')::int as rt,
+       (s.value->>'start')::timestamptz as start, round((s.value->>'ms')::numeric, 1) as ms, (s.value->'attributes'->>'sor.rt')::int as rt,
        coalesce(s.value->'attributes'->>'sor.code', nullif(s.value->>'status', '')) as outcome,
        nullif(s.value->>'status_message', '') as message
 from jsonb_array_elements(@source::jsonb) s;

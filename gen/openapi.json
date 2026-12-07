@@ -9409,7 +9409,10 @@
                         "type": "number"
                       },
                       "exceeded": {
-                        "type": "boolean"
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
                       },
                       "histogram": {
                         "type": [

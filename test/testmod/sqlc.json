@@ -68220,7 +68220,7 @@
       }
     },
     {
-      "text": "select (s.value-\u003e\u003e'call')::uuid as call, s.value-\u003e\u003e'name' as name, (s.value-\u003e\u003e'start')::timestamptz as start,\n       (s.value-\u003e\u003e'ms')::float8 as ms, (s.value-\u003e'attributes'-\u003e\u003e'sor.principal')::bigint as principal_id,\n       (s.value-\u003e'attributes'-\u003e\u003e'sor.rt')::int as rt\nfrom jsonb_array_elements($1::jsonb) s",
+      "text": "select (s.value-\u003e\u003e'call')::uuid as call, s.value-\u003e\u003e'name' as name, (s.value-\u003e\u003e'start')::timestamptz as start,\n       round((s.value-\u003e\u003e'ms')::numeric, 1) as ms, (s.value-\u003e'attributes'-\u003e\u003e'sor.principal')::bigint as principal_id,\n       (s.value-\u003e'attributes'-\u003e\u003e'sor.rt')::int as rt\nfrom jsonb_array_elements($1::jsonb) s",
       "name": "SlowCalls",
       "cmd": ":many",
       "columns": [
@@ -68297,14 +68297,14 @@
           "comment": "",
           "length": -1,
           "is_named_param": false,
-          "is_func_call": false,
+          "is_func_call": true,
           "scope": "",
           "table": null,
           "table_alias": "",
           "type": {
             "catalog": "",
             "schema": "",
-            "name": "float8"
+            "name": "numeric"
           },
           "is_sqlc_slice": false,
           "embed_table": null,
@@ -68395,7 +68395,7 @@
       "insert_into_table": null
     },
     {
-      "text": "select (s.value-\u003e\u003e'call')::uuid as call, s.value-\u003e\u003e'name' as name, (s.value-\u003e\u003e'start')::timestamptz as start,\n       (s.value-\u003e\u003e'ms')::float8 as ms, (s.value-\u003e'attributes'-\u003e\u003e'sor.attempt')::int as attempt,\n       s.value-\u003e'attributes'-\u003e\u003e'statusMessage' as error\nfrom jsonb_array_elements($1::jsonb) s",
+      "text": "select (s.value-\u003e\u003e'call')::uuid as call, s.value-\u003e\u003e'name' as name, (s.value-\u003e\u003e'start')::timestamptz as start,\n       round((s.value-\u003e\u003e'ms')::numeric, 1) as ms, (s.value-\u003e'attributes'-\u003e\u003e'sor.attempt')::int as attempt,\n       s.value-\u003e'attributes'-\u003e\u003e'statusMessage' as error\nfrom jsonb_array_elements($1::jsonb) s",
       "name": "FailedJobs",
       "cmd": ":many",
       "columns": [
@@ -68472,14 +68472,14 @@
           "comment": "",
           "length": -1,
           "is_named_param": false,
-          "is_func_call": false,
+          "is_func_call": true,
           "scope": "",
           "table": null,
           "table_alias": "",
           "type": {
             "catalog": "",
             "schema": "",
-            "name": "float8"
+            "name": "numeric"
           },
           "is_sqlc_slice": false,
           "embed_table": null,
@@ -68700,7 +68700,7 @@
       "insert_into_table": null
     },
     {
-      "text": "select b.value-\u003e\u003e'budget' as budget, b.value-\u003e\u003e'histogram' as histogram, b.value-\u003e\u003e'sor_name' as name,\n       (b.value-\u003e\u003e'value')::float8 as budget_ms, (p.value-\u003e\u003e'value')::float8 as p95_ms,\n       (p.value-\u003e\u003e'value')::float8 \u003e (b.value-\u003e\u003e'value')::float8 as exceeded\nfrom jsonb_array_elements($1::jsonb) b\nleft join jsonb_array_elements($1::jsonb) p\n  on not p.value ? 'budget' and p.value-\u003e\u003e'histogram' = b.value-\u003e\u003e'histogram' and p.value-\u003e\u003e'sor_name' = b.value-\u003e\u003e'sor_name'\nwhere b.value ? 'budget'",
+      "text": "select b.value-\u003e\u003e'budget' as budget, b.value-\u003e\u003e'histogram' as histogram, b.value-\u003e\u003e'sor_name' as name,\n       (b.value-\u003e\u003e'value')::float8 as budget_ms, round((p.value-\u003e\u003e'value')::numeric, 1) as p95_ms,\n       coalesce((p.value-\u003e\u003e'value')::float8 \u003e (b.value-\u003e\u003e'value')::float8, false) as exceeded\nfrom jsonb_array_elements($1::jsonb) b\nleft join jsonb_array_elements($1::jsonb) p\n  on not p.value ? 'budget' and p.value-\u003e\u003e'histogram' = b.value-\u003e\u003e'histogram' and p.value-\u003e\u003e'sor_name' = b.value-\u003e\u003e'sor_name'\nwhere b.value ? 'budget'",
       "name": "Budgets",
       "cmd": ":many",
       "columns": [
@@ -68799,14 +68799,14 @@
           "comment": "",
           "length": -1,
           "is_named_param": false,
-          "is_func_call": false,
+          "is_func_call": true,
           "scope": "",
           "table": null,
           "table_alias": "",
           "type": {
             "catalog": "",
             "schema": "",
-            "name": "float8"
+            "name": "numeric"
           },
           "is_sqlc_slice": false,
           "embed_table": null,
@@ -68816,7 +68816,7 @@
         },
         {
           "name": "exceeded",
-          "not_null": true,
+          "not_null": false,
           "is_array": false,
           "comment": "",
           "length": -1,
@@ -68828,7 +68828,7 @@
           "type": {
             "catalog": "",
             "schema": "",
-            "name": "bool"
+            "name": "any"
           },
           "is_sqlc_slice": false,
           "embed_table": null,
@@ -68875,7 +68875,7 @@
       "insert_into_table": null
     },
     {
-      "text": "select $1::uuid as call, s.value-\u003e\u003e'span_id' as span_id, s.value-\u003e\u003e'parent_id' as parent_span_id, s.value-\u003e\u003e'name' as name,\n       (s.value-\u003e\u003e'start')::timestamptz as start, (s.value-\u003e\u003e'ms')::float8 as ms, (s.value-\u003e'attributes'-\u003e\u003e'sor.rt')::int as rt,\n       coalesce(s.value-\u003e'attributes'-\u003e\u003e'sor.code', nullif(s.value-\u003e\u003e'status', '')) as outcome,\n       nullif(s.value-\u003e\u003e'status_message', '') as message\nfrom jsonb_array_elements($2::jsonb) s",
+      "text": "select $1::uuid as call, s.value-\u003e\u003e'span_id' as span_id, s.value-\u003e\u003e'parent_id' as parent_span_id, s.value-\u003e\u003e'name' as name,\n       (s.value-\u003e\u003e'start')::timestamptz as start, round((s.value-\u003e\u003e'ms')::numeric, 1) as ms, (s.value-\u003e'attributes'-\u003e\u003e'sor.rt')::int as rt,\n       coalesce(s.value-\u003e'attributes'-\u003e\u003e'sor.code', nullif(s.value-\u003e\u003e'status', '')) as outcome,\n       nullif(s.value-\u003e\u003e'status_message', '') as message\nfrom jsonb_array_elements($2::jsonb) s",
       "name": "CallSpans",
       "cmd": ":many",
       "columns": [
@@ -68996,14 +68996,14 @@
           "comment": "",
           "length": -1,
           "is_named_param": false,
-          "is_func_call": false,
+          "is_func_call": true,
           "scope": "",
           "table": null,
           "table_alias": "",
           "type": {
             "catalog": "",
             "schema": "",
-            "name": "float8"
+            "name": "numeric"
           },
           "is_sqlc_slice": false,
           "embed_table": null,
