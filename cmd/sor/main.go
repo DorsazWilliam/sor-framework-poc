@@ -35,6 +35,7 @@ const usage = `usage: sor <command>
   seed demo|perf     load the synthetic dataset
   check [--static]   check the layout of the repository (the working directory) and the registry (--static:
                      manifest and declarations only, no database)
+  job <kind>         run a job now on the workers of the running server and wait for its end (archive, file.gc, …)
   openapi            write gen/openapi.json
   call <command> '<json>' | view <view> '<json>' | meta
                      HTTP client ($SOR_URL, $SOR_TOKEN_URL, $SOR_CLIENT_ID)`
@@ -84,6 +85,21 @@ func run(ctx context.Context, args []string) error {
 			return err
 		}
 		return serve(ctx)
+	case "job":
+		if len(args) < 2 {
+			return errors.New(usage)
+		}
+		k, pool, err := boot(ctx)
+		if err != nil {
+			return err
+		}
+		defer pool.Close()
+		began := time.Now()
+		if err := k.RunJob(ctx, args[1]); err != nil {
+			return err
+		}
+		fmt.Printf("%s: done in %s\n", args[1], time.Since(began).Round(time.Millisecond))
+		return nil
 	case "openapi":
 		k, pool, err := boot(ctx)
 		if err != nil {

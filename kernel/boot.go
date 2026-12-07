@@ -356,7 +356,7 @@ func (b *booter) view(ctx context.Context, v *View, notNull []bool, t *Table) {
 	v.Params, v.Columns, v.Roots = []Col{}, []Col{}, []string{}
 	for i, oid := range sd.ParamOIDs {
 		switch name := v.params[i]; {
-		case name == "reach":
+		case name == "reach", v.history && name == "archived":
 		case kernelParams[name]:
 			b.fail("view %s: @%s is a param of commands; a view reads its rows through @reach", v.Name, name)
 		default:

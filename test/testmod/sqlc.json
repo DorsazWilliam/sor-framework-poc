@@ -198,6 +198,250 @@
             "rel": {
               "catalog": "",
               "schema": "",
+              "name": "archive"
+            },
+            "columns": [
+              {
+                "name": "id",
+                "not_null": true,
+                "is_array": false,
+                "comment": "",
+                "length": -1,
+                "is_named_param": false,
+                "is_func_call": false,
+                "scope": "",
+                "table": {
+                  "catalog": "",
+                  "schema": "",
+                  "name": "archive"
+                },
+                "table_alias": "",
+                "type": {
+                  "catalog": "",
+                  "schema": "pg_catalog",
+                  "name": "int8"
+                },
+                "is_sqlc_slice": false,
+                "embed_table": null,
+                "original_name": "",
+                "unsigned": false,
+                "array_dims": 0
+              },
+              {
+                "name": "tbl",
+                "not_null": true,
+                "is_array": false,
+                "comment": "Table whose partition the file holds.",
+                "length": -1,
+                "is_named_param": false,
+                "is_func_call": false,
+                "scope": "",
+                "table": {
+                  "catalog": "",
+                  "schema": "",
+                  "name": "archive"
+                },
+                "table_alias": "",
+                "type": {
+                  "catalog": "",
+                  "schema": "",
+                  "name": "text"
+                },
+                "is_sqlc_slice": false,
+                "embed_table": null,
+                "original_name": "",
+                "unsigned": false,
+                "array_dims": 0
+              },
+              {
+                "name": "period",
+                "not_null": true,
+                "is_array": false,
+                "comment": "Period of the partition, in UTC dates.",
+                "length": -1,
+                "is_named_param": false,
+                "is_func_call": false,
+                "scope": "",
+                "table": {
+                  "catalog": "",
+                  "schema": "",
+                  "name": "archive"
+                },
+                "table_alias": "",
+                "type": {
+                  "catalog": "",
+                  "schema": "",
+                  "name": "daterange"
+                },
+                "is_sqlc_slice": false,
+                "embed_table": null,
+                "original_name": "",
+                "unsigned": false,
+                "array_dims": 0
+              },
+              {
+                "name": "part",
+                "not_null": true,
+                "is_array": false,
+                "comment": "Rank of the file in the partition, from 1.",
+                "length": -1,
+                "is_named_param": false,
+                "is_func_call": false,
+                "scope": "",
+                "table": {
+                  "catalog": "",
+                  "schema": "",
+                  "name": "archive"
+                },
+                "table_alias": "",
+                "type": {
+                  "catalog": "",
+                  "schema": "pg_catalog",
+                  "name": "int4"
+                },
+                "is_sqlc_slice": false,
+                "embed_table": null,
+                "original_name": "",
+                "unsigned": false,
+                "array_dims": 0
+              },
+              {
+                "name": "file_id",
+                "not_null": true,
+                "is_array": false,
+                "comment": "The Parquet file.",
+                "length": -1,
+                "is_named_param": false,
+                "is_func_call": false,
+                "scope": "",
+                "table": {
+                  "catalog": "",
+                  "schema": "",
+                  "name": "archive"
+                },
+                "table_alias": "",
+                "type": {
+                  "catalog": "",
+                  "schema": "pg_catalog",
+                  "name": "int8"
+                },
+                "is_sqlc_slice": false,
+                "embed_table": null,
+                "original_name": "",
+                "unsigned": false,
+                "array_dims": 0
+              },
+              {
+                "name": "rows",
+                "not_null": true,
+                "is_array": false,
+                "comment": "Number of rows of the file.",
+                "length": -1,
+                "is_named_param": false,
+                "is_func_call": false,
+                "scope": "",
+                "table": {
+                  "catalog": "",
+                  "schema": "",
+                  "name": "archive"
+                },
+                "table_alias": "",
+                "type": {
+                  "catalog": "",
+                  "schema": "pg_catalog",
+                  "name": "int8"
+                },
+                "is_sqlc_slice": false,
+                "embed_table": null,
+                "original_name": "",
+                "unsigned": false,
+                "array_dims": 0
+              },
+              {
+                "name": "first_root",
+                "not_null": true,
+                "is_array": false,
+                "comment": "Root of the first row of the file.",
+                "length": -1,
+                "is_named_param": false,
+                "is_func_call": false,
+                "scope": "",
+                "table": {
+                  "catalog": "",
+                  "schema": "",
+                  "name": "archive"
+                },
+                "table_alias": "",
+                "type": {
+                  "catalog": "",
+                  "schema": "",
+                  "name": "root_ref"
+                },
+                "is_sqlc_slice": false,
+                "embed_table": null,
+                "original_name": "",
+                "unsigned": false,
+                "array_dims": 0
+              },
+              {
+                "name": "last_root",
+                "not_null": true,
+                "is_array": false,
+                "comment": "Root of the last row of the file.",
+                "length": -1,
+                "is_named_param": false,
+                "is_func_call": false,
+                "scope": "",
+                "table": {
+                  "catalog": "",
+                  "schema": "",
+                  "name": "archive"
+                },
+                "table_alias": "",
+                "type": {
+                  "catalog": "",
+                  "schema": "",
+                  "name": "root_ref"
+                },
+                "is_sqlc_slice": false,
+                "embed_table": null,
+                "original_name": "",
+                "unsigned": false,
+                "array_dims": 0
+              },
+              {
+                "name": "created_at",
+                "not_null": true,
+                "is_array": false,
+                "comment": "When the file was archived.",
+                "length": -1,
+                "is_named_param": false,
+                "is_func_call": false,
+                "scope": "",
+                "table": {
+                  "catalog": "",
+                  "schema": "",
+                  "name": "archive"
+                },
+                "table_alias": "",
+                "type": {
+                  "catalog": "",
+                  "schema": "",
+                  "name": "timestamptz"
+                },
+                "is_sqlc_slice": false,
+                "embed_table": null,
+                "original_name": "",
+                "unsigned": false,
+                "array_dims": 0
+              }
+            ],
+            "comment": "A Parquet file of the rows of an archived partition, its rows sorted by root; a partition is one or several files."
+          },
+          {
+            "rel": {
+              "catalog": "",
+              "schema": "",
               "name": "event"
             },
             "columns": [
@@ -2660,7 +2904,12 @@
             "comment": ""
           }
         ],
-        "composite_types": []
+        "composite_types": [
+          {
+            "name": "root_ref",
+            "comment": "A root: its table and id; ordered as the rows of an archive file."
+          }
+        ]
       },
       {
         "comment": "",
@@ -67507,7 +67756,7 @@
   },
   "queries": [
     {
-      "text": "select e.at, e.command, e.principal_id, e.for_id, e.tbl, e.row_id, e.changes\nfrom event e\nwhere e.root_table = $1 and e.root_id = $2\norder by e.at desc, e.id desc",
+      "text": "select e.at, e.command, e.principal_id, e.for_id, e.tbl, e.row_id, e.changes\nfrom (select h.id, h.at, h.command, h.principal_id, h.for_id, h.tbl, h.row_id, h.changes\n      from event h where h.root_table = $1 and h.root_id = $2\n      union all\n      select a.id, a.at, a.command, a.principal_id, a.for_id, a.tbl, a.row_id, a.changes\n      from jsonb_populate_recordset(null::event, $3::jsonb) a) e\norder by e.at desc, e.id desc",
       "name": "History",
       "cmd": ":many",
       "columns": [
@@ -67752,10 +68001,36 @@
             "unsigned": false,
             "array_dims": 0
           }
+        },
+        {
+          "number": 3,
+          "column": {
+            "name": "archived",
+            "not_null": true,
+            "is_array": false,
+            "comment": "",
+            "length": -1,
+            "is_named_param": true,
+            "is_func_call": false,
+            "scope": "",
+            "table": null,
+            "table_alias": "",
+            "type": {
+              "catalog": "",
+              "schema": "",
+              "name": "jsonb"
+            },
+            "is_sqlc_slice": false,
+            "embed_table": null,
+            "original_name": "",
+            "unsigned": false,
+            "array_dims": 0
+          }
         }
       ],
       "comments": [
-        " Events of a root, newest first. Served after the root is read through its list view.",
+        " Events of a root, newest first: those of the partitions, then those the kernel read from the archive files (@archived).",
+        " Served after the root is read through its list view.",
         " @anchor none",
         " @needs any"
       ],

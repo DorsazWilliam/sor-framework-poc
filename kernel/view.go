@@ -67,10 +67,14 @@ func (k *Kernel) view(ctx context.Context, q querier, p *Principal, name string,
 		params[c.Name] = c
 	}
 	var args []any
+	archived := -1 // the index of @archived in args
 	for _, name := range v.params {
-		switch name {
-		case "reach":
+		switch {
+		case name == "reach":
 			args = append(args, ints(p.reach(v.Anchor, "")))
+		case v.history && name == "archived":
+			archived = len(args)
+			args = append(args, "[]")
 		default:
 			args = append(args, pgValue(req.Params[name], params[name].Type))
 		}
@@ -93,20 +97,57 @@ func (k *Kernel) view(ctx context.Context, q querier, p *Principal, name string,
 	if pr := p.can(t.Read); pr != nil {
 		return nil, pr
 	}
-	args = append(args, pgValue(req.Params["root_id"], "int8"))
-	guard := fmt.Sprintf("select exists(select 1 from %s r where r.id = $%d::bigint and %s)", ident(t.Name), len(args)-1, t.reachFilter(len(args)))
+	rootID, err := strconv.ParseInt(fmt.Sprint(pgValue(req.Params["root_id"], "int8")), 10, 64)
+	if err != nil {
+		return nil, problem(422, "invalid", "root_id")
+	}
+	query, n := sql, len(args)
+	args = append(args, rootID, t.Name)
+	guard := fmt.Sprintf("select exists(select 1 from %s r where r.id = $%d::bigint and %s)", ident(t.Name), n, t.reachFilter(n+2))
 	if t.Anchor != nil {
 		args = append(args, ints(p.reach(t.Anchor, "")))
 	}
+	// the archive files whose range of roots holds the root, newest first
+	files := fmt.Sprintf(`select coalesce(json_agg(json_build_object('hash', f.hash, 'size', f.size, 'period', a.period::text)
+  order by a.period desc, a.part), '[]')
+from archive a join file f on f.id = a.file_id
+where a.tbl = %s and row($%d::text, $%d::bigint)::root_ref between a.first_root and a.last_root`, literal(eventTable), n+1, n)
 	var ok bool
-	var out []byte
-	if err := q.QueryRow(ctx, "select ("+guard+"), ("+sql+")", args...).Scan(&ok, &out); err != nil {
+	var out, list []byte
+	if err := q.QueryRow(ctx, "select ("+guard+"), ("+sql+"), ("+files+")", args...).Scan(&ok, &out, &list); err != nil {
 		return nil, err
 	}
 	if !ok {
 		return nil, problem(404, "not_found", "")
 	}
-	return out, nil
+	var archive []archiveFile
+	if err := json.Unmarshal(list, &archive); err != nil || len(archive) == 0 {
+		return out, err
+	}
+	// past the partitions: the archive, newest first; for the contract's page (newest first, no filter or group) only
+	// as far as the page reaches
+	need := -1
+	if len(req.Filter)+len(req.Group)+len(req.Agg) == 0 && (len(req.Sort) == 0 || len(req.Sort) == 1 && req.Sort[0] == Sort{"at", "desc"}) {
+		limit := req.Limit
+		if limit <= 0 {
+			limit = defaultLimit
+		}
+		var page []json.RawMessage
+		if err := json.Unmarshal(out, &page); err != nil || len(page) == min(limit, maxLimit) {
+			return out, err
+		}
+		need = max(req.Offset, 0) + min(limit, maxLimit)
+	}
+	rows, err := k.archivedRows(ctx, archive, t.Name, rootID, need)
+	if err != nil || len(rows) == 0 {
+		return out, err
+	}
+	b, err := json.Marshal(rows)
+	if err != nil {
+		return nil, err
+	}
+	args[archived+1] = string(b)
+	return out, q.QueryRow(ctx, query, args[:n]...).Scan(&out)
 }
 
 // wrap builds filter, sort, group, aggregate and page around the view query; values become params.

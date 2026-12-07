@@ -69,6 +69,16 @@ type JobDecl struct {
 	Unique bool
 }
 
+// ArchiveDecl declares that the partitions of an append-only table older than Hot become Parquet files, kept for Retain
+// (SPEC §9 Archive). The table is partitioned by week on an instant and has the columns root_table and root_id: the rows
+// of a file are sorted by root, then by Order, and each file covers a range of roots.
+type ArchiveDecl struct {
+	Table  string
+	Hot    string // a Postgres interval; the tenant setting sor.<table>_hot replaces it
+	Retain string // a Postgres interval; the tenant setting sor.<table>_retain replaces it
+	Order  []string
+}
+
 // Job is one execution of a job kind.
 type Job struct {
 	Kind     string          `json:"kind"`
@@ -216,6 +226,7 @@ type Registry struct {
 	Actions   map[string]map[string][]string // table → action → conditions
 	Commands  []*CommandDecl
 	Jobs      []*JobDecl
+	Archives  []*ArchiveDecl
 	Reactions map[string][]string // command → job kinds
 	OnInserts map[string][]string // table → job kinds, a job per inserted row
 	Screens   []Screen
@@ -326,6 +337,12 @@ func (r *Registry) Job(kind string, fn JobFunc, opts ...JobOpt) {
 func As(subject string) JobOpt     { return func(j *JobDecl) { j.As = subject } }
 func Every(d time.Duration) JobOpt { return func(j *JobDecl) { j.Every = d } }
 func Unique() JobOpt               { return func(j *JobDecl) { j.Unique = true } }
+
+// Archive declares the archive of table: its partitions older than hot become Parquet files sorted by root then by
+// order, kept for retain (Postgres intervals).
+func (r *Registry) Archive(table, hot, retain string, order ...string) {
+	r.Archives = append(r.Archives, &ArchiveDecl{Table: table, Hot: hot, Retain: retain, Order: order})
+}
 
 // Reaction inserts a job of jobKind when command commits.
 func (r *Registry) Reaction(command, jobKind string) {

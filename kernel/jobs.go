@@ -172,3 +172,36 @@ func (t batchTx) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row 
 }
 
 func (t batchTx) Conn() *pgx.Conn { return t.conn }
+
+// RunJob runs a job of kind now and waits for its end: it is inserted for the workers of a running kernel (one already
+// waiting stands for it when the kind is unique). It returns the error of the attempt that ends the wait.
+func (k *Kernel) RunJob(ctx context.Context, kind string) error {
+	d := k.jobs[kind]
+	if d == nil {
+		return fmt.Errorf("no job %s", kind)
+	}
+	p := k.jobParams(kind, nil, nil, d.Unique)
+	res, err := k.river.Insert(ctx, p.Args, p.InsertOpts)
+	if err != nil {
+		return err
+	}
+	for {
+		var state, last string
+		var attempt int
+		if err := k.Pool.QueryRow(ctx, `select state::text, attempt, coalesce(errors[array_length(errors, 1)]->>'error', '')
+from river.river_job where id = $1`, res.Job.ID).Scan(&state, &attempt, &last); err != nil {
+			return err
+		}
+		switch {
+		case state == "completed":
+			return nil
+		case state == "cancelled" || state == "discarded" || state == "retryable" && attempt > res.Job.Attempt:
+			return fmt.Errorf("job %s %s: %s", kind, state, last)
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
+}

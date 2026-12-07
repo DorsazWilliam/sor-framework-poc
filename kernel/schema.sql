@@ -16,6 +16,17 @@ $$ begin
 end $$;
 comment on function sor_append_only() is 'Refuses update and delete on an append-only table.';
 
+create function sor_partitions(tbl regclass) returns table (part regclass, lo timestamptz, hi timestamptz)
+language sql stable as
+$$ select p.relid::regclass, b[1]::timestamptz, b[2]::timestamptz
+   from pg_partition_tree(tbl) p join pg_class c on c.oid = p.relid,
+        regexp_match(pg_get_expr(c.relpartbound, c.oid), $re$FROM \('([^']+)'\) TO \('([^']+)'\)$re$) b
+   where p.isleaf $$;
+comment on function sor_partitions(regclass) is 'The range partitions of a table on an instant, with their bounds.';
+
+create type root_ref as (root_table text, root_id bigint);
+comment on type root_ref is 'A root: its table and id; ordered as the rows of an archive file.';
+
 create type run_state as enum ('queued', 'running', 'done', 'cancelled', 'failed');
 comment on type run_state is 'Lifecycle of a run.';
 
@@ -33,6 +44,28 @@ comment on column file.size is 'Size in bytes.';
 comment on column file.type is 'Media type.';
 comment on column file.name is 'File name.';
 comment on column file.created_at is 'When the file was registered.';
+
+create table archive (
+    id bigint generated always as identity primary key,
+    tbl text not null,
+    period daterange not null,
+    part integer not null check (part >= 1),
+    file_id bigint not null references file,
+    rows bigint not null check (rows > 0),
+    first_root root_ref not null,
+    last_root root_ref not null,
+    created_at timestamptz not null default sor_now(),
+    unique (tbl, period, part)
+);
+comment on table archive is 'A Parquet file of the rows of an archived partition, its rows sorted by root; a partition is one or several files.';
+comment on column archive.tbl is 'Table whose partition the file holds.';
+comment on column archive.period is 'Period of the partition, in UTC dates.';
+comment on column archive.part is 'Rank of the file in the partition, from 1.';
+comment on column archive.file_id is 'The Parquet file.';
+comment on column archive.rows is 'Number of rows of the file.';
+comment on column archive.first_root is 'Root of the first row of the file.';
+comment on column archive.last_root is 'Root of the last row of the file.';
+comment on column archive.created_at is 'When the file was archived.';
 
 create table event (
     id bigint generated always as identity,

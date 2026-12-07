@@ -27,6 +27,8 @@ var Core = Module{Name: "kernel", Schema: coreSchema, Register: func(r *Registry
 	r.Job("run.execute", runExecute)
 	r.Job("delivery.send", deliverySend)
 	r.Job("event.partition", func(ctx context.Context, k *Kernel, _ Job) error { return EnsurePartitions(ctx, k.Pool) },
-		Every(30*24*time.Hour), Unique())
+		Every(24*time.Hour), Unique())
+	r.Archive("event", "4 weeks", "10 years", "at", "id")
+	r.Job("archive", archiveJob, Every(24*time.Hour), Unique())
 	r.Job("file.gc", fileGC, Every(24*time.Hour), Unique())
 }}
