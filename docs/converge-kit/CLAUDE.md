@@ -2,7 +2,7 @@
 
 This repository was first generated fast and without a method. The work now is to converge it: write down what it should be, then bring the code to that, step by step, without losing what already works.
 
-Read `docs/HANDOFF.md` first: it says where the work stands and what comes next. The method is in `docs/APPROACH.md`; the idea is in `docs/MODEL.md`; the target is `docs/SPEC.md`; behaviour to keep is in `docs/CASES.md`; decisions are in `docs/DECISIONS.md`.
+Read `docs/HANDOFF.md` first: it says where the work stands and what comes next. The method is in `docs/APPROACH.md`; the philosophy the model follows is in `docs/PRINCIPLES.md`; the idea is in `docs/MODEL.md`; the target is `docs/SPEC.md`; behaviour to keep is in `docs/CASES.md`; decisions are in `docs/DECISIONS.md`.
 
 ## Roles
 
