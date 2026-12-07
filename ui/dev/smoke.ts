@@ -67,15 +67,15 @@ async function post<T = Record<string, unknown>[]>(ctx: BrowserContext, path: st
   return r.json();
 }
 const view = (ctx: BrowserContext, v: string, body: object) => post(ctx, `/api/v/${v}`, body);
-const call = (ctx: BrowserContext, c: string, body: object) => post<{ ids: number[] }>(ctx, `/api/c/${c}`, body);
+const call = (ctx: BrowserContext, c: string, body: object) => post<{ ids: number[]; changed: { table: string; ids: number[] }[] }>(ctx, `/api/c/${c}`, body);
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const today = new Date();
 const monday = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
-// The test week: a future week never seeded, different on each run (an exported invoice cannot be removed).
-const weeks = 8 + (Math.floor(Date.now() / 60000) % 40);
-const testMonday = monday(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7 * weeks));
+// The test week (testMonday, set once signed in) and a tag of this run for the names it gives.
+let testMonday = monday(today);
 const testDay = (n: number) => iso(new Date(testMonday.getFullYear(), testMonday.getMonth(), testMonday.getDate() + n));
+const run = Date.now() % 100000;
 
 const ready = (p: Page, id: string) => p.waitForSelector(`[data-screen="${id}"][data-ready]`);
 const open = async (p: Page, screen: string, state?: object) => {
@@ -118,6 +118,15 @@ async function receipt(p: Page): Promise<Buffer> {
 
 const admin = await login("admin");
 const { page } = admin;
+const me = (await (await admin.ctx.request.get(`${base}/api/me`)).json()).id;
+
+// The test week: from eight weeks ahead, the first with no activity in reach and no day locked or a holiday. A run that
+// failed leaves what it created there, and an invoiced activity cannot be removed.
+for (testMonday = monday(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 56)); ; testMonday.setDate(testMonday.getDate() + 7)) {
+  const params = { date_from: testDay(0), date_to: testDay(6) };
+  const [acts, days] = await Promise.all([view(admin.ctx, "activity_grid", { params, limit: 1 }), view(admin.ctx, "timesheet_day", { params: { ...params, user_id: me } })]);
+  if (!acts.length && days.every((d) => !d.locked && !d.holiday)) break;
+}
 
 // Test data: a folder open to entry with a task billed "always", and its label as typed in the calendar.
 const folders = await view(admin.ctx, "folder.lookup", { filter: [{ col: "entry_open", op: "eq", value: true }], limit: 50 });
@@ -136,7 +145,7 @@ const [projectLabel, folderName] = String(folder.label).split(" / ");
 const folderQuery = `${projectLabel.split(" ").pop()} ${folderName}`;
 // The activity the generic screens work on (expenses, drawer, live, invoicing), in the test week.
 const activityId = (await call(admin.ctx, "activity.create", {
-  user_id: (await (await admin.ctx.request.get(`${base}/api/me`)).json()).id,
+  user_id: me,
   date: testDay(0), start_tod: 480, duration_min: 60, folder_id: folder.id, task_id: task.id, description: "Smoke frais",
 })).ids[0];
 
@@ -205,7 +214,8 @@ await step("1 calendar: keyboard create, update, lock, duplicate, delete", async
   await page.locator(`.block[data-key="${key}"][data-saved="2"]`).waitFor();
   await until(page, async () => (await page.locator(`.dayhead[data-date="${testDay(1)}"]`).innerText()).includes("2:45"), "day total 2:45");
   // a lock on the test Wednesday: its head carries the lock, a digit typed there opens no block
-  lockId = (await call(admin.ctx, "period_lock.create", { company_id: 1, date_from: testDay(2), date_to: testDay(2) })).ids[0];
+  // ids are the roots' (the company); the lock is in changed
+  lockId = (await call(admin.ctx, "period_lock.create", { company_id: 1, date_from: testDay(2), date_to: testDay(2) })).changed.find((c) => c.table === "period_lock")!.ids[0];
   await page.locator(`.dayhead[data-date="${testDay(2)}"] .lock`).waitFor();
   await page.locator(".grid").focus();
   await cursorTo(testDay(2));
@@ -293,7 +303,7 @@ await step("4 activities: sort (number, ref by label), filter, group with totals
 });
 
 await step("4 activities: saved views save, load, delete", async () => {
-  const name = `Smoke ${weeks}`;
+  const name = `Smoke ${run}`;
   await page.getByRole("button", { name: /Vues/ }).click();
   await page.getByRole("menuitem", { name: "Enregistrer la vue sous…" }).click();
   await page.locator("#sv-name").fill(name);
@@ -313,7 +323,7 @@ await step("4 activities: saved views save, load, delete", async () => {
 await step("4/11 activities: drawer form update, classes, history", async () => {
   await open(page, "activities", { params: { date_from: testDay(0), date_to: testDay(0) }, wrap: { filter: [{ col: "id", op: "eq", value: activityId }] } });
   await grid(page).first().dblclick();
-  const text = `Smoke modifiée ${weeks}`;
+  const text = `Smoke modifiée ${run}`;
   await page.locator("#f-description").fill(text);
   await page.locator(".drawer").getByRole("button", { name: "Enregistrer" }).click();
   await toast(page, "Enregistré");
@@ -523,13 +533,13 @@ await step("9 master data: every screen opens", async () => {
 });
 
 await step("9 master data: task, project, folder with allowed tasks, archive, delete refused by a foreign key", async () => {
-  const tag = `Smoke ${weeks}`;
+  const tag = `Smoke ${run}`;
   await createRow("task", () => text("name", `${tag} tâche`));
   const taskId = await lastId("task");
   const [account] = await view(admin.ctx, "account.lookup", { limit: 1 });
   await createRow("project", async () => {
     await text("name", `${tag} projet`);
-    await text("external_id", `S${weeks}-${Date.now() % 100000}`);
+    await text("external_id", `S${run}-${Date.now() % 100000}`);
     await pick("account_id", account.label as string);
   });
   const projectId = await lastId("project");
@@ -560,10 +570,10 @@ await step("9 master data: task, project, folder with allowed tasks, archive, de
 });
 
 await step("9 master data: user and group membership, work period, holiday, hour class with slots, expense type", async () => {
-  const tag = `Smoke ${weeks}`;
+  const tag = `Smoke ${run}`;
   await createRow("user", async () => {
     await text("name", `${tag} utilisateur`);
-    await text("subject", `smoke-${weeks}`);
+    await text("subject", `smoke-${run}`);
   });
   const userId = await lastId("user");
   const [group] = await view(admin.ctx, "user_group", { filter: [{ col: "name", op: "eq", value: "manager" }] });

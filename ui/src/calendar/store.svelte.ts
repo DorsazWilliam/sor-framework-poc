@@ -30,7 +30,8 @@ const same = (a: unknown, b: unknown) => (a ?? "") === (b ?? "");
 
 // The folder lookup is loaded once and filtered in memory (folders open to entry), with each folder's project; the
 // tasks allowed in a folder are fetched once per folder. A task's billing comes from those rows and the timesheet's.
-const picks = { folders: [] as Item[], loading: null as Promise<void> | null };
+let folders = $state.raw<Item[]>([]);
+let loadingPicks: Promise<void> | null = null;
 const projectOf = new SvelteMap<number, number>();
 const projectNames = new SvelteMap<number, string>();
 const allowed = new SvelteMap<number, Item[]>();
@@ -38,15 +39,15 @@ const billings = new SvelteMap<number, unknown>();
 const asking = new Set<number>();
 
 export function loadPicks() {
-  return (picks.loading ??= Promise.all([all("folder"), all("project")]).then(([f, p]) => {
+  return (loadingPicks ??= Promise.all([all("folder"), all("project")]).then(([f, p]) => {
     for (const r of f) projectOf.set(r.id as number, r.project_id as number);
     for (const r of p) projectNames.set(r.id as number, String(r.name));
-    picks.folders = f.filter((r) => r.entry_open !== false).map((r) => ({ value: String(r.id), label: String(r.label) }));
+    folders = f.filter((r) => r.entry_open !== false).map((r) => ({ value: String(r.id), label: String(r.label) }));
   }));
 }
 // A project's own name (its lookup label is "client / project").
 export const projectName = (id: number) => projectNames.get(id);
-export const folderItems = () => picks.folders;
+export const folderItems = () => folders;
 export const folderProject = (folder: number | null) => (folder == null ? undefined : projectOf.get(folder));
 export const taskLabel = (id: number | null) => (id == null ? "" : (lookup("task", id) ?? ""));
 export const billing = (task: number | null) => (task == null ? undefined : billings.get(task));
@@ -79,6 +80,7 @@ export class Act {
   reasons = $state<string[]>([]);
   saved = $state(0);
   rev = $state(0); // remount key: reverting also resets what is being typed
+  saving: Promise<boolean> = Promise.resolve(true); // the last save, settled once its row is known
 
   constructor(date: string, row?: Row) {
     this.draft = blank(date);
@@ -200,8 +202,12 @@ export class Cal {
 
   // One command per save: create with every field, update with the changed fields only. A refused gesture puts the
   // block back where it was.
-  async save(a: Act, gesture = false) {
-    if (a.status === "saving") return false;
+  save(a: Act, gesture = false): Promise<boolean> {
+    if (a.status === "saving") return Promise.resolve(false);
+    return (a.saving = this.#save(a, gesture));
+  }
+
+  async #save(a: Act, gesture: boolean) {
     const d = { ...a.draft, start_tod: this.startOf(a) };
     if (d.duration_min == null || d.folder_id == null || d.task_id == null) return false;
     const fields = a.id == null ? FIELDS.filter((f) => d[f] != null && (f !== "billed_min" || billing(d.task_id) === "sometimes")) : a.changed;
@@ -256,7 +262,9 @@ export class Cal {
     return c;
   }
 
+  // A block removed while its create is in flight is deleted once created.
   async remove(a: Act) {
+    await a.saving;
     if (a.id == null) return this.discard(a);
     const res = await call("activity.delete", { ids: [a.id] });
     if (res instanceof ApiError) return this.#refuse(a, res, "activity.delete");
