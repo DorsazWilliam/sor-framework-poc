@@ -36,35 +36,32 @@ Aucun Go généré. Un module = SQL + ~100 lignes de déclarations.
 
 ## 3. Layout
 
+Pas de module (D60) : un fichier par sujet, à la place que son sujet donne.
+
 ```
-cmd/sor/            binaire : up, serve, migrate, seed, check, openapi, call, view, meta
-cmd/fakeacct/       faux serveur de comptabilité (main.go lit l'env ; server/ porte le serveur, testé depuis test/)
-kernel/             package kernel + schema.sql + queries.sql
-modules/base/       module.go, schema.sql, queries.sql, cases.sql   (company, users, groupes, données de base)
-modules/time/       idem + adapters/ocr.read.go                      (activities, frais, validation, locks, soldes)
-modules/billing/    idem + adapters/invoice.render.go, assets/invoice.typ  (invoices, rentabilité)
-modules/accounting/ idem + adapters/accounting.pull.go               (connection, pull, push)
-test/               tous les tests Go, par l'API publique ; test/testmod/ : le module factice des tests du kernel
-seed/               seed synthétique déterministe
-labels/             fr.json, de.json, en.json
-gen/                sqlc.json, openapi.json (commités)
-ui/                 SPA
-deploy/             Dockerfile, idp.json, s3.json
-perf/               harness Playwright
+kernel/             package kernel + schema.sql + queries.sql : stores (Postgres, S3) et pipeline
+platform/           x.sql + x.go : connection, delivery, file, run, saved_view ; transports et sync génériques
+domain/             x.sql + x.go par aggregate, rien d'autre
+views/              x.sql : une view dont la row n'est la row d'aucun aggregate
+screens/            x.go : un écran par fichier, dashboard compris
+services/<s>/       fonctions simples : render/ (+ gabarits .typ), ocr/, mail/, notify/
+connectors/<sys>/   traduction d'un système externe et particularités de son API ; aucun job
+cmd/sor/            binaire : up, serve, migrate, seed, check, docs, openapi, call, view, meta
+cmd/fakeacct/       faux système comptable (main.go lit l'env ; server/ testé depuis test/)
+test/               tests Go par l'API publique ; cases/<sujet>.sql ; testmod/ : sujets factices des tests du kernel
+seed/  labels/  gen/  ui/  deploy/  perf/
 compose.yaml, sqlc.yaml, .squawk.toml
 ```
 
-Ordre des schemas (sqlc et pgschema) : kernel, base, time, billing, accounting.
-
-Un module a toujours les mêmes fichiers, sans nom à choisir :
-
-- `module.go` : déclarations ; `schema.sql` : tables ; `queries.sql` : views ; `cases.sql` : cas que le module rejoue, exécutés par `test/` sur une base neuve
-- `cases.sql` : du SQL simple, sans commandes psql ; `test/` exécute chaque fichier dans une transaction annulée, sur une base au schema du build et au domaine vide, avec les queries du manifest préparées sous leur nom et deux aides : `pg_temp.eq(label, got, want)` lève une erreur si `got` ≠ `want`, `pg_temp.exec(statement)` exécute une instruction construite ; un cas échoue en levant une erreur
-- La liste des modules du build est dans le package racine `sor` (`modules.go`) ; le binaire et les tests la lisent
-- `adapters/` : le seul Go qui n'est pas déclaration, celui qui agit hors de la base (un autre système, un programme, un format de fichier) ; un fichier par job, nommé exactement comme lui (`invoice.render.go`)
-- `assets/` : les fichiers que lisent ses adapters (gabarits, polices)
-- Aucun `_test.go` dans `kernel/`, `modules/` ni `cmd/` : les tests Go sont dans `test/` à la racine, un fichier par sujet, et passent par l'API publique
-- `sor check` refuse un fichier de module hors de cette liste, un fichier de `adapters/` sans job du même nom, un job sans son fichier, un `_test.go` hors de `test/`
+- `x.sql` d'un aggregate : ses tables (root et children), sa projection `x_p`, ses views (une row = une row de l'aggregate) et les queries de ses effets ; `x.go` : déclarations (table, under, anchor, tampons, actions, commands, views), jobs et reactions du domaine ; un job du domaine appelle un service comme une fonction
+- Le nom du fichier est le sujet : le root pour `domain/` et `platform/`, la view pour `views/`, l'écran pour `screens/`
+- Ordre des schemas (sqlc et pgschema) : kernel, puis l'ordre topologique du graphe des roots, puis `views/`
+- `services/` n'importe ni le kernel ni le domaine ; `connectors/` n'importe pas le kernel : le platform l'appelle avec des rows et reçoit des commands
+- Un connector expose : vers le système (rows d'une view → chemin, type, corps, ou appels de son API) et depuis le système (item → command et arguments) ; auth, pagination, appels en plusieurs étapes, signature des webhooks sont dans le connector ; l'état d'un appel en plusieurs étapes (id externe obtenu) est une donnée de la `delivery`
+- `cases/<sujet>.sql` : du SQL simple, sans commandes psql ; `test/` exécute chaque fichier dans une transaction annulée, sur une base au schema du build et au domaine vide, avec les queries du manifest préparées sous leur nom et deux aides : `pg_temp.eq(label, got, want)` lève une erreur si `got` ≠ `want`, `pg_temp.exec(statement)` exécute une instruction construite ; un cas échoue en levant une erreur
+- Aucun `_test.go` hors de `test/`
+- `sor check` impose (architecture tests) : graphe des roots sans cycle (child, under, référence) ; une projection ou une view d'un aggregate ne lit un autre root que par sa projection `_p` ; un effet n'écrit que les tables de son aggregate, sauf les colonnes tampon déclarées sur l'aggregate tamponné et possédées par cette command ; une view de `views/` ne lit que des projections ; `services/` et `connectors/` sans import interdit ; chaque fichier à la place de son sujet ; aucun fichier hors de cette liste
+- `sor docs` écrit le site de documentation (un fichier HTML autonome) depuis le registry
 
 ## 4. Conventions SQL
 

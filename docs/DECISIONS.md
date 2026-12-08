@@ -417,6 +417,24 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Trouvé, non corrigé : « trace d'un appel » montre les spans à plat et les attributs de log en JSON brut ; `call_events` ne lit pas les events archivés ; le span d'un job ne porte pas son statut River ; les statements génériques sont nommés par leur premier mot SQL ; fenêtres fixes (7 j, 1 j)
 - Archive (D58), trouvé : sur 10 ans, l'historique d'un root peu actif ouvrirait ~520 fichiers (chaque semaine couvre presque tous les roots) : il faut un index root → périodes
 
+### D60. Plus de modules : un fichier par sujet, des frontières vérifiées par aggregate
+
+- Constat : le découpage `base` / `time` / `billing` / `accounting` ne suit pas le model (`base` fourre-tout ; le dashboard déclaré « par le module qui vient en dernier » ; un format CSV d'un fournisseur en SQL ; un job OCR qui porte un flux métier). Un découpage calculé depuis les relations ne retrouve pas ces modules ; aucun calcul ne tranche là où le graphe ne montre pas de frontière (folder, task)
+- Décision : le module disparaît. La structure vit dans le graphe des aggregates (MODEL §2), vérifié au build ; le code est plat, rangé par sujet :
+  - `domain/` : une paire `x.sql` + `x.go` par aggregate : tables (root + children), projection, conditions, actions, commands, ses views (une row = une row de l'aggregate), ses jobs et reactions. Rien d'autre
+  - `views/` : une view dont la row n'est la row d'aucun aggregate (personne × jour, mois, projet × période), un fichier par view
+  - `screens/` : un fichier par écran (dashboard compris)
+  - `platform/` : les aggregates du kernel (connection, delivery, file, run, saved_view), même forme que `domain/`
+  - `services/` : fonctions simples (render + ses gabarits, ocr, mail, notify) ; ni kernel, ni view, ni command ; le domaine déclare le flux et les appelle
+  - `connectors/<système>/` : traduction d'un système externe (vers son format, depuis ses items) et ce qui est propre à son API (auth, pagination, appels en plusieurs étapes, signature des webhooks) ; aucun job : connection, delivery, pull à curseur, webhook, retries sont génériques dans le platform ; un transport s'ajoute au platform quand il le faut
+  - le stockage objet reste dans le kernel (second store, même rang que Postgres ; on-prem = un serveur compatible S3) ; aucune interface
+- Dépendances à sens unique : `kernel ← platform ← domain ← views ← screens` ; `services` et `connectors` sont appelés par le domaine et ne le connaissent pas ; l'ordre des schemas est calculé depuis le graphe
+- Le build impose (architecture tests dans `sor check`) : graphe des roots sans cycle (child, under, référence) ; un aggregate ne lit un autre que par sa projection ; un effet n'écrit que les tables de son aggregate, une écriture croisée est un tampon déclaré sur l'aggregate tamponné et possédé par une command de l'autre ; `services/` n'importe pas le kernel ; un fichier est à la place que son sujet donne
+- `sor docs` génère le site de documentation (aggregates, lifecycle, commands, accès et reach, views, déclarés, plateforme), depuis le registry ; le registry déclare ce que le site devinait : colonnes tampon et leur command, source de chaque condition, grain et owner de chaque view, tables écrites par chaque effet, reach d'équipe par rôle
+- 1er ordre : `modules/`, les `module.go`, `modules.go` disparaissent ; `adapters/` et `assets/` (D57) deviennent `services/` et `connectors/` ; le format CSV du fournisseur comptable sort du SQL ; le domaine déclare « attacher un reçu lit son montant » et « facturer rend le PDF »
+- 2e ordre : une extension n'est plus « un module » : c'est un dossier `ext/<x>/` de même forme (domain, views, screens), installé et retiré d'un bloc ; `cases.sql` part dans `test/cases/<sujet>.sql` ; labels par sujet dans les mêmes fichiers de langue
+- Écarté : modules calculés (le calcul échoue là où le graphe ne montre pas de frontière ; un nom de module est une décision humaine) ; un dossier par aggregate ; des interfaces pour le stockage ou les services ; un adapter par catégorie (« accounting ») au lieu d'un par système
+
 ### D39. Registres du kernel
 
 - `event`, `run`, `file` sont écrits par le kernel hors pipeline ; toute autre row change par une command. La règle sur les sous-requêtes corrélées (D24) vaut pour une projection agrégée en masse, pas pour un root lu par pages

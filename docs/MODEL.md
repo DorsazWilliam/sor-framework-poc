@@ -135,7 +135,7 @@ Même ordre pour humain, agent, reaction et job :
 
 ## 12. Extensions
 
-- Une extension = un module : schema `ext_x`, son propre principal, même pipeline
+- Une extension = un dossier `ext/<x>/` de même forme que l'application : schema `ext_x`, son propre principal, même pipeline
 - Elle ajoute tables, colonnes `_x`, conditions sur les actions existantes, actions, commands, views, reactions
 - Workflow custom = colonnes + conditions + commands
 - Désinstaller = retirer ses ajouts
@@ -144,14 +144,22 @@ Même ordre pour humain, agent, reaction et job :
 ## 13. Stack et layout
 
 ```
-modules/<m>/  module.go (déclarations), schema.sql, queries.sql, cases.sql, adapters/ (un fichier par job), assets/
-test/         tests Go, par l'API publique
+kernel/       stores (Postgres, S3) et pipeline : command, view, access, event, job, live, file
+platform/     aggregates du kernel : connection, delivery, file, run, saved_view
+domain/       x.sql + x.go par aggregate : tables, projection, conditions, actions, commands, ses views, jobs
+views/        une view par fichier, quand sa row n'est la row d'aucun aggregate
+screens/      un fichier par écran
+services/     fonctions simples appelées par le domaine : render, ocr, mail, notify
+connectors/   un dossier par système externe : traduction et particularités de son API, aucun job
+ext/<x>/      extension : même forme, installée et retirée d'un bloc ; runtime WASM
+test/         tests Go par l'API publique ; cases/<sujet>.sql
 gen/          manifest sqlc, OpenAPI
-kernel/       command, view, access, event, job, live, file, connection, tenant
-ext/          runtime WASM
 ui/           shell SPA, composants génériques
-cmd/sor/      binaire : serve, migrate, check, call, view, meta
+cmd/sor/      binaire : serve, migrate, check, docs, call, view, meta
 ```
+
+- Pas de module : la structure est le graphe des roots (§2), vérifié par `sor check` ; dépendances `kernel ← platform ← domain ← views ← screens`, `services` et `connectors` appelés par le domaine ; ordre des schemas calculé
+- `sor docs` : site de documentation généré depuis le registry
 
 - Go 1.27, net/http, pgx v5 ; un pool pgx par tenant, ouvert à la demande
 - Tenant = database (ce POC : une seule database)
@@ -202,3 +210,6 @@ cmd/sor/      binaire : serve, migrate, check, call, view, meta
 - 2026-12-07 : graphe des roots écrit comme principe (§2) : child, `under` et référence, sans cycle ; l'aval lit l'amont, l'amont reçoit un tampon
   - 1er ordre : une règle entre roots prend une des quatre formes : lecture amont, gouvernance par `under`, tampon posé par l'aval, reaction
   - 2e ordre : le graphe est vérifiable depuis le registry et peut être dessiné
+- 2026-12-08 : plus de modules ([DECISIONS.md](./DECISIONS.md) D60) : un fichier par sujet (`domain/`, `views/`, `screens/`, `platform/`), `services/` en fonctions simples, `connectors/` en traduction sans job ; frontières vérifiées par aggregate ; `sor docs`
+  - 1er ordre : les flux métier (OCR, rendu, export) se déclarent dans le domaine ; transports et sync génériques dans le platform
+  - 2e ordre : une extension a la forme de l'application ; l'ordre des schemas vient du graphe
