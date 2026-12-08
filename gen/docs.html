@@ -665,7 +665,7 @@ function overview() {
   };
   const lab = d => d == 0 ? 'reads no other aggregate' : 'reads depth ' + (d == 1 ? '0' : '0–' + (d - 1));
   return `<div class="eyebrow">Overview <span class="m" style="text-transform:none;letter-spacing:0">registry ${esc(M.version.slice(0, 8))}</span></div>
-  <h1>Business aggregates, upstream first</h1>
+  <h1>Aggregates</h1>
   <div class="facts"><span><b>aggregates</b>${BUSINESS.length}</span><span><b>commands</b>${Object.keys(C).length}</span><span><b>views</b>${VIEWS.length}</span><span><b>roles</b>${D.roles.length}</span><span><b>conditions</b>${CONDS.length}</span><span><b>platform</b>${list(PLATFORM, A)}</span></div>
   <section><div class="layers">${Object.keys(byDepth).sort((a, b) => a - b).map(d => `<div class="layer"><div class="k"><b>${d}</b>${lab(+d)}</div><div class="cards">${byDepth[d].map(card).join('')}</div></div>`).join('')}</div></section>`;
 }
@@ -834,7 +834,7 @@ function access(args) {
     return `<tr><td class="m">${esc(f)}</td><td class="num m f2">${cs.length}</td><td class="num m f2">${vs.length}</td>${D.roles.map(x => `<td class="c">${x.admin ? '<span class="f3">●</span>' : x.fns.includes(f) ? '●' : ''}</td>`).join('')}</tr>`;
   }).join('');
   const teamRows = (M.enums.team_scope || []).map(e => `<tr><td class="m">team ${esc(e)}</td><td class="num m f3">—</td><td class="num m f3">—</td>${D.roles.map(x => `<td class="c">${x.team.includes(e) ? (x.admin ? '<span class="f3">●</span>' : '●') : ''}</td>`).join('')}</tr>`).join('');
-  return `<div class="eyebrow">Access</div><h1>Who can do what, on which rows</h1>
+  return `<div class="eyebrow">Access</div><h1>Access</h1>
   ${sec('check', 'Check', 'can role R run command C on a row of owner O', `<div id="checker">${accessChecker()}</div>`)}
   ${sec('chain', 'Grant chain', 'function declared in the schema (enum fn) ← granted by a group → to its members', `<div class="tw"><table class="mx"><thead><tr><th>Function · needs</th><th class="num">cmds</th><th class="num">views</th>${D.roles.map(x => `<th class="rl"><a href="#/role/${encodeURIComponent(x.n)}">${esc(x.n)}</a></th>`).join('')}</tr></thead><tbody>${fnRows}<tr><td colspan="${D.roles.length + 3}" class="f3" style="padding-top:14px;font-size:11.5px">team reach</td></tr>${teamRows}</tbody></table></div>
     <div class="cap"><b>Groups</b>rows of the database when the site was generated · <span class="f3">●</span> an admin group holds every function</div>`)}
@@ -872,7 +872,7 @@ function condition(key) {
 const VGROUPS = [['Aggregate views', v => v.own && !v.n.endsWith('.lookup')], ['Read models', v => !v.own && v.roots.length], ['Lookups', v => v.n.endsWith('.lookup')], ['System', v => !v.own && !v.roots.length]];
 function viewsPage() {
   const rows = vs => vs.map(v => `<tr data-q="${esc(v.n + ' ' + v.roots.join(' ') + ' ' + v.roles.join(' '))}"><td class="nowrap">${Vl(v.n)}</td><td class="m">${v.roots.length ? list(v.roots, A, ', ') : '<span class="f3">kernel</span>'}</td><td class="m f2 nowrap">${v.params.map(esc).join(', ')}</td><td class="m nowrap">${v.anchor ? esc(v.anchor.reach) : '<span class="f3">—</span>'}</td><td class="m f2">${esc(v.needs)}</td><td class="num m f3">${v.roles.length}</td></tr>`).join('');
-  return `<div class="eyebrow">Views</div><h1>Views and what they read</h1>
+  return `<div class="eyebrow">Views</div><h1>Views</h1>
   <div class="facts"><span><b>views</b>${VIEWS.length}</span>${VGROUPS.map(([g, f]) => `<span><b>${g.toLowerCase()}</b>${VIEWS.filter(f).length}</span>`).join('')}</div>
   <section><div class="bar"><input type="search" id="vf" placeholder="Filter by view, aggregate or role" aria-label="Filter views"></div>
   ${VGROUPS.map(([g, f]) => `<div class="vg"><h3>${g}</h3><div class="tw"><table><thead><tr><th>View</th><th>Reads</th><th>Params</th><th>Anchor</th><th>Needs</th><th class="num">Roles</th></tr></thead><tbody>${rows(VIEWS.filter(f))}</tbody></table></div></div>`).join('')}</section>`;
@@ -915,7 +915,7 @@ function view(n) {
 function declared() {
   const t = (head, rows) => `<div class="tw"><table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
   const subjects = [...new Set(Object.values(D.places))].sort();
-  return `<div class="eyebrow">Declared</div><h1>Everything declared in code</h1>
+  return `<div class="eyebrow">Declared</div><h1>Declared</h1>
   ${sec('roles', 'Roles', 'groups and the functions granted to them', t(['Role', 'Functions', 'Team reach', 'Commands', 'Views'], D.roles.map(x => `<tr><td>${Rl(x.n)}</td><td class="m">${x.admin ? 'admin' : x.fns.map(esc).join(', ')}</td><td>${glyph(teamSet(x), 12)} <span class="m f2">${esc(x.team.join(', ') || 'none')}</span></td><td class="num m">${Object.values(C).filter(c => grants(x, c.needs)).length}</td><td class="num m">${VIEWS.filter(v => v.roles.includes(x.n)).length}</td></tr>`)))}
   ${sec('reaches', 'Reaches', 'named row sets per principal', t(['Reach', 'Covers', 'Anchors'], REACHES.map(x => `<tr><td class="m">${esc(x)}</td><td class="nowrap">${reachCovers(x)}</td><td class="num m">${M.tables.filter(t => t.anchor?.reach === x).length + M.views.filter(v => v.anchor?.reach === x).length + M.commands.filter(c => c.reach === x).length}</td></tr>`)))}
   ${sec('conditions', 'Conditions', 'boolean columns of a projection', t(['Table', 'Condition', 'Meaning', 'Reads'], CONDS.map(k => `<tr><td>${A(TROOT[k.t])}</td><td><a class="id" href="#/condition/${k.t}.${k.n}">${esc(k.n)}</a></td><td class="f2">${esc(k.m)}</td><td>${list(k.src, A, ', ')}</td></tr>`)))}
@@ -963,7 +963,7 @@ function platform() {
     {t: 'Live', sub: 'NOTIFY', body: 'keys (root table, id) to the streams'},
   ];
   const cards = PLATFORM.map(n => { const r = R[n]; return `<a class="card" href="#/aggregate/${n}"><div class="t"><span class="id">${esc(n)}</span><span class="mod">${esc(r.place)}</span></div><p>${esc(r.desc)}</p><div class="cnt"><span><i>${r.tables.reduce((s, t) => s + t.cols.length, 0)}</i> cols</span><span><i>${cmdsOfRoot(r).length}</i> cmds</span></div></a>`; }).join('');
-  return `<div class="eyebrow">Platform</div><h1>How it works</h1>
+  return `<div class="eyebrow">Platform</div><h1>Platform</h1>
   <div class="facts"><span><b>source</b>fixed kernel mechanisms; the same for every system on the framework</span></div>
   ${sec('pipeline', 'Command pipeline', 'same order for human, agent, reaction and job', timeline(pipe.map(s => ({...s, fx: 1}))))}
   ${sec('live', 'Live updates', 'a commit re-runs the views that read the changed roots', seq(['Client', 'API instance', 'Postgres', 'Other instances'], [
