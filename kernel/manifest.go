@@ -115,11 +115,11 @@ func snake(s string) string {
 
 var fnEnum = regexp.MustCompile(`(?is)create\s+type\s+(?:public\.)?fn\s+as\s+enum\s*\(([^)]*)\)`)
 
-// schemaFunctions reads the capability functions: the values of enum fn in the module schemas.
-func schemaFunctions(mods []Module) []string {
+// schemaFunctions reads the capability functions: the values of enum fn in the schemas of the subjects.
+func schemaFunctions(subjects []Subject) []string {
 	var fns []string
-	for _, m := range mods {
-		for _, g := range fnEnum.FindAllStringSubmatch(m.Schema, -1) {
+	for _, sub := range subjects {
+		for _, g := range fnEnum.FindAllStringSubmatch(sub.Schema(), -1) {
 			for v := range strings.SplitSeq(g[1], ",") {
 				fns = append(fns, strings.Trim(strings.TrimSpace(v), "'"))
 			}
@@ -131,29 +131,40 @@ func schemaFunctions(mods []Module) []string {
 // Static is the registry known without a database: declarations and manifest.
 type Static struct {
 	*Registry
-	Modules   []Module
+	Subjects  []Subject // in schema order
 	Queries   map[string]*Query
 	Functions []string
 	problems  []string
 }
 
-// Load registers Core then mods and parses the manifest.
-func Load(manifestJSON []byte, mods ...Module) (*Static, error) {
-	mods = append([]Module{Core}, mods...)
+// Load registers Core then the subjects, by place then by name, then the kernel's screens; it orders the subjects in
+// schema order, which fails on a cycle, and parses the manifest.
+func Load(manifestJSON []byte, subjects ...Subject) (*Static, error) {
+	subjects = append([]Subject{Core}, subjects...)
+	slices.SortStableFunc(subjects, func(x, y Subject) int {
+		if d := slices.Index(places, x.Place) - slices.Index(places, y.Place); d != 0 {
+			return d
+		}
+		return strings.Compare(x.Name, y.Name)
+	})
 	r := newRegistry()
-	for _, m := range mods {
-		if m.Register != nil {
-			r.module = m.Name
-			m.Register(r)
+	for _, sub := range subjects {
+		if sub.Register != nil {
+			r.subject = sub.key()
+			sub.Register(r)
 		}
 	}
-	r.module = Core.Name
+	r.subject = Core.key()
 	system(r)
+	subjects, problems := order(subjects, r.Tables)
+	if len(problems) > 0 {
+		return nil, fmt.Errorf("schema order: %s", strings.Join(problems, "; "))
+	}
 	qs, problems, err := parseManifest(manifestJSON)
 	if err != nil {
 		return nil, err
 	}
-	return &Static{Registry: r, Modules: mods, Queries: qs, Functions: schemaFunctions(mods), problems: problems}, nil
+	return &Static{Registry: r, Subjects: subjects, Queries: qs, Functions: schemaFunctions(subjects), problems: problems}, nil
 }
 
 // CheckStatic lists the violations visible without a database. labels is labels/fr.json, or nil.

@@ -394,6 +394,7 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Écarté : `code.go`, `jobs.go`, `effects/` (noms trop vagues ou mal ressentis par le PM) ; garder les tests en boîte blanche à côté du code
 - Construit : `f0e566c` ; `sor check` refuse un fichier hors liste, un adapter sans job, un job sans adapter, un `_test.go` hors de `test/`. Le serveur de `fakeacct` est devenu un package (`cmd/fakeacct/server`) pour être testé de l'extérieur ; `assets/` est embarqué par `module.go` et passé à l'adapter
 - Trouvé : rien n'exécutait les cas (`test.sql` se lançait à la main) ; ils passent dans `test/`
+- Remplacé par D60 : plus de modules ; `sor check` vérifie la place de chaque fichier
 
 ### D58. Archive : une partition devient un fichier
 
@@ -416,6 +417,29 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Construit : `3c8ff9c..200fdd3` (OTel Go v1.48, otelpgx, `grafana/otel-lgtm`) ; River sans otelriver, un middleware dans `Work` (traceparent dans les metadata, span link) ; surcoût ~1–2 ms serveur, B3 dans le bruit
 - Trouvé, non corrigé : « trace d'un appel » montre les spans à plat et les attributs de log en JSON brut ; `call_events` ne lit pas les events archivés ; le span d'un job ne porte pas son statut River ; les statements génériques sont nommés par leur premier mot SQL ; fenêtres fixes (7 j, 1 j)
 - Archive (D58), trouvé : sur 10 ans, l'historique d'un root peu actif ouvrirait ~520 fichiers (chaque semaine couvre presque tous les roots) : il faut un index root → périodes
+
+### D60. Plus de modules : un fichier par sujet, des frontières vérifiées par aggregate
+
+- Constat : le découpage `base` / `time` / `billing` / `accounting` ne suit pas le model (`base` fourre-tout ; le dashboard déclaré « par le module qui vient en dernier » ; un format CSV d'un fournisseur en SQL ; un job OCR qui porte un flux métier). Un découpage calculé depuis les relations ne retrouve pas ces modules ; aucun calcul ne tranche là où le graphe ne montre pas de frontière (folder, task)
+- Décision : le module disparaît. La structure vit dans le graphe des aggregates (MODEL §2), vérifié au build ; le code est plat, rangé par sujet :
+  - `domain/` : une paire `x.sql` + `x.go` par aggregate : tables (root + children), projection, conditions, actions, commands, ses views (une row = une row de l'aggregate), ses jobs et reactions. Rien d'autre
+  - `views/` : une view dont la row n'est la row d'aucun aggregate (personne × jour, mois, projet × période), un fichier par view
+  - `screens/` : un fichier par écran (dashboard compris)
+  - `platform/` : les aggregates du kernel (connection, delivery, file, run, saved_view), même forme que `domain/`
+  - `services/` : fonctions simples (render + ses gabarits, ocr, mail, notify) ; ni kernel, ni view, ni command ; le domaine déclare le flux et les appelle
+  - `connectors/<système>/` : traduction d'un système externe (vers son format, depuis ses items) et ce qui est propre à son API (auth, pagination, appels en plusieurs étapes, signature des webhooks) ; aucun job : connection, delivery, pull à curseur, webhook, retries sont génériques dans le platform ; un transport s'ajoute au platform quand il le faut
+  - le stockage objet reste dans le kernel (second store, même rang que Postgres ; on-prem = un serveur compatible S3) ; aucune interface
+- Dépendances à sens unique : `kernel ← platform ← domain ← views ← screens` ; `services` et `connectors` sont appelés par le domaine et ne le connaissent pas ; l'ordre des schemas est calculé depuis le graphe
+- Le build impose (architecture tests dans `sor check`) : graphe des roots sans cycle (child, under, référence) ; un aggregate ne lit un autre que par sa projection ; un effet n'écrit que les tables de son aggregate, une écriture croisée est un tampon déclaré sur l'aggregate tamponné et possédé par une command de l'autre ; `services/` n'importe pas le kernel ; un fichier est à la place que son sujet donne
+- `sor docs` génère le site de documentation (aggregates, lifecycle, commands, accès et reach, views, déclarés, plateforme), depuis le registry ; le registry déclare ce que le site devinait : colonnes tampon et leur command, source de chaque condition, grain et owner de chaque view, tables écrites par chaque effet, reach d'équipe par rôle
+- 1er ordre : `modules/`, les `module.go`, `modules.go` disparaissent ; `adapters/` et `assets/` (D57) deviennent `services/` et `connectors/` ; le format CSV du fournisseur comptable sort du SQL ; le domaine déclare « attacher un reçu lit son montant » et « facturer rend le PDF »
+- 2e ordre : une extension n'est plus « un module » : c'est un dossier `ext/<x>/` de même forme (domain, views, screens), installé et retiré d'un bloc ; `cases.sql` part dans `test/cases/<sujet>.sql` ; labels par sujet dans les mêmes fichiers de langue
+- Écarté : modules calculés (le calcul échoue là où le graphe ne montre pas de frontière ; un nom de module est une décision humaine) ; un dossier par aggregate ; des interfaces pour le stockage ou les services ; un adapter par catégorie (« accounting ») au lieu d'un par système
+- Construit (1re étape : le layout, comportement inchangé) : `55154b7`. `domain/` 15 aggregates, `views/` 14 views, `screens/` 9 écrans + `nav.go`, `platform/` connection, delivery, file, `services/` ocr et render, `connectors/fakeacct/` (le nom du serveur de `cmd/fakeacct`). Un fichier Go déclare son sujet par `kernel.Declare` (place et nom lus dans le chemin du fichier) ; l'ordre des schemas est calculé depuis les noms que le SQL utilise et les `Under` ; `sor schema` écrit `gen/schema.sql` pour sqlc. L'export livre les rows de `invoice_line` en JSON ; le transport du kernel applique la traduction déclarée par kind (`r.Out`) à l'envoi. Le pull est le job générique `connection.pull` du platform (il remplace `accounting.pull`). `sor check` vérifie la place de chaque fichier (`CheckPlacement`, remplace la vérification de D57) ; les architecture tests sont l'étape suivante
+- Écart, trouvé en construisant : les tables `file`, `run`, `saved_view`, `connection`, `delivery`, `delivery_result` et leur mécanique restent dans le kernel. Le pipeline écrit `run`, le stockage écrit `file` et la table `archive` la référence, le transport des deliveries et les tests du kernel (`testmod`) utilisent connection et delivery : les sortir ferait dépendre le kernel du platform, à l'inverse de `kernel ← platform`. `platform/` porte ce que l'application déclare sur eux (capabilities, `delivery_state`, `connection_delivery`, pull générique, branchement des connectors) ; `run` et `saved_view` n'ont rien d'applicatif et n'y ont pas de fichier
+- Écart : l'ordre de la navigation, qui sortait de l'ordre des modules, est une déclaration (`r.Nav` dans `screens/nav.go`) : un fichier par écran ne porte pas d'ordre
+- Écart : les cas des views de `views/` restent dans le fichier de cas de l'aggregate dont ils partagent les fixtures (`test/cases/activity.sql`, `invoice.sql`) ; les découper copierait les fixtures
+- Trouvé, non corrigé : `pgschema apply` sur une base existante échoue (il supprime `csv_field` avant la view `invoice_csv` qui en dépend) ; une base neuve s'applique (même défaut que D41) ; pgschema n'applique pas les commentaires des colonnes de views : une base faite par `sor migrate` sert une OpenAPI sans ces descriptions
 
 ### D39. Registres du kernel
 

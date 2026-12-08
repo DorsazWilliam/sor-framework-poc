@@ -3,13 +3,12 @@ package test
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
-
-	sor "github.com/DorsazWilliam/sor-framework-poc"
 )
 
-// caseHelpers are defined for every cases.sql: eq raises the failure of the case it names; exec runs a statement
+// caseHelpers are defined for every case file: eq raises the failure of the case it names; exec runs a statement
 // built from values, what a parameter of EXECUTE cannot hold (a subquery).
 const caseHelpers = `
 create function pg_temp.eq(label text, got anycompatible, want anycompatible) returns void language plpgsql as $$
@@ -19,14 +18,15 @@ end $$;
 create function pg_temp.exec(statement text) returns void language plpgsql as $$ begin execute statement; end $$;
 `
 
-// TestCases runs the cases.sql of every module of the build on a fresh database with the schema of the build and
-// an empty domain: in one transaction, rolled back, with the queries of the manifest prepared under their lowercase
+// TestCases runs the cases of every subject, test/cases/<subject>.sql, on a fresh database with the schema of the build
+// and an empty domain: in one transaction, rolled back, with the queries of the manifest prepared under their lowercase
 // names and caseHelpers defined. A case fails by raising an exception.
 func TestCases(t *testing.T) {
 	pool, s := buildDB(t, "cases")
-	for _, m := range sor.Modules {
-		t.Run(m.Name, func(t *testing.T) {
-			cases, err := os.ReadFile("../modules/" + m.Name + "/cases.sql")
+	files, _ := filepath.Glob("cases/*.sql")
+	for _, f := range files {
+		t.Run(strings.TrimSuffix(filepath.Base(f), ".sql"), func(t *testing.T) {
+			cases, err := os.ReadFile(f)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -46,7 +46,7 @@ func TestCases(t *testing.T) {
 				t.Fatal(err)
 			}
 			if _, err := conn.Exec(ctx, string(cases)).ReadAll(); err != nil {
-				t.Fatalf("modules/%s/cases.sql: %v", m.Name, err)
+				t.Fatalf("%s: %v", f, err)
 			}
 		})
 	}

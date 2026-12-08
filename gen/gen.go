@@ -3,7 +3,7 @@ package gen
 
 import _ "embed"
 
-// SQLC is the sqlc manifest of all modules.
+// SQLC is the sqlc manifest of the build.
 //
 //go:embed sqlc.json
 var SQLC []byte

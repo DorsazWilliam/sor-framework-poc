@@ -9,16 +9,10 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 )
 
-// Module is a unit of SQL plus declarations.
-type Module struct {
-	Name     string
-	Schema   string // the module's schema.sql
-	Register func(r *Registry)
-}
-
-// TableDecl is what a module says about a table beyond the SQL.
+// TableDecl is what the declarations say about a table beyond the SQL.
 type TableDecl struct {
 	Name       string
+	DeclaredBy string // the subject that declares it first, <place>/<name>
 	ChildOf    string // root table; "" = the table is a root
 	ChildFK    string
 	Under      string
@@ -62,7 +56,6 @@ type RunDecl struct {
 // JobDecl declares a job kind.
 type JobDecl struct {
 	Kind   string
-	Module string // the module that declares it
 	Fn     JobFunc
 	As     string
 	Every  time.Duration
@@ -228,7 +221,7 @@ func Sum(cols ...string) []Agg {
 	return aggs
 }
 
-// Registry collects the declarations of all modules.
+// Registry collects the declarations of all subjects.
 type Registry struct {
 	Tables    map[string]*TableDecl
 	tableSeq  []string
@@ -243,12 +236,15 @@ type Registry struct {
 	Refs      map[string]string // column name → referenced table, for columns that are not foreign keys
 	Links     map[string]string // column name → screen its value opens
 	Icons     map[string]string // screen group → its icon
-	module    string            // the module registering
+	NavOrder  []string          // screen ids in the order of the navigation
+	Outs      map[string]OutFunc
+	subject   string // the subject registering, <place>/<name>
 }
 
 func newRegistry() *Registry {
 	return &Registry{Tables: map[string]*TableDecl{}, Actions: map[string]map[string][]string{}, Reactions: map[string][]string{},
-		OnInserts: map[string][]string{}, Refs: map[string]string{}, Links: map[string]string{}, Icons: map[string]string{}}
+		OnInserts: map[string][]string{}, Refs: map[string]string{}, Links: map[string]string{}, Icons: map[string]string{},
+		Outs: map[string]OutFunc{}}
 }
 
 // Ref gives every column named column a reference to table, like a foreign key column (stamps such as
@@ -270,7 +266,7 @@ type TableOpt func(*TableDecl)
 func (r *Registry) Table(name string, opts ...TableOpt) {
 	t := r.Tables[name]
 	if t == nil {
-		t = &TableDecl{Name: name}
+		t = &TableDecl{Name: name, DeclaredBy: r.subject}
 		r.Tables[name] = t
 		r.tableSeq = append(r.tableSeq, name)
 	}
@@ -297,9 +293,9 @@ func Label(column string) TableOpt { return func(t *TableDecl) { t.Label = colum
 func AppendOnly() TableOpt         { return func(t *TableDecl) { t.AppendOnly = true } }
 func NoCRUD() TableOpt             { return func(t *TableDecl) { t.NoCRUD = true } }
 
-// Subject names the column that says what a row is about (a reading order puts it after the person, in bold); by
+// SubjectColumn names the column that says what a row is about (a reading order puts it after the person, in bold); by
 // default the label.
-func Subject(column string) TableOpt { return func(t *TableDecl) { t.Subject = column } }
+func SubjectColumn(column string) TableOpt { return func(t *TableDecl) { t.Subject = column } }
 
 // Group gives the table a generic screen in a nav group (SPEC §6 `Screen(group)`; renamed because Screen is the type of §19).
 func Group(group string) TableOpt { return func(t *TableDecl) { t.Group = group } }
@@ -347,7 +343,7 @@ type JobOpt func(*JobDecl)
 
 // Job declares a job kind.
 func (r *Registry) Job(kind string, fn JobFunc, opts ...JobOpt) {
-	j := &JobDecl{Kind: kind, Module: r.module, Fn: fn}
+	j := &JobDecl{Kind: kind, Fn: fn}
 	for _, o := range opts {
 		o(j)
 	}
@@ -379,3 +375,15 @@ func (r *Registry) Screen(s Screen) { r.Screens = append(r.Screens, s) }
 
 // GroupIcon gives a group of screens its icon (the destination of a navigation rail, SPEC §20 Looks).
 func (r *Registry) GroupIcon(group, icon string) { r.Icons[group] = icon }
+
+// Nav orders the screens of the navigation (SPEC §19): the declared screens in the order of screens, those not named
+// after them in their order of declaration; then the generic screens of tables, in the same way. A group comes where its
+// first screen does.
+func (r *Registry) Nav(screens ...string) { r.NavOrder = append(r.NavOrder, screens...) }
+
+// OutFunc translates a delivery for the system of its connection (SPEC §12): from the path and body its command wrote
+// (the name of a view and its rows, as JSON) to the path, content type and body the system takes.
+type OutFunc func(path string, body []byte) (sysPath, contentType string, sysBody []byte, err error)
+
+// Out declares the translation of the deliveries to the connections of kind.
+func (r *Registry) Out(kind string, fn OutFunc) { r.Outs[kind] = fn }

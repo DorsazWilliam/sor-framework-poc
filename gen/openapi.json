@@ -3711,7 +3711,7 @@
     },
     "/api/c/invoice.export": {
       "post": {
-        "description": "Writes the delivery of the CSV of each invoice to /invoices of the accounting connection.",
+        "description": "Writes the delivery of the lines of each invoice to the accounting connection: the rows of invoice_line, as JSON, which the connector of the connection translates.",
         "operationId": "command_invoice.export",
         "requestBody": {
           "content": {

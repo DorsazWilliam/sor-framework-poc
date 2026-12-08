@@ -1,4 +1,4 @@
-// Package testmod is the fixture module of the kernel tests in test/.
+// Package testmod is the fixture subject of the kernel tests in test/.
 package testmod
 
 import (
@@ -16,7 +16,7 @@ import (
 //go:embed schema.sql
 var schema string
 
-// Manifest is the sqlc manifest of the kernel and this module.
+// Manifest is the sqlc manifest of the kernel and this subject.
 //
 //go:embed sqlc.json
 var Manifest []byte
@@ -24,7 +24,8 @@ var Manifest []byte
 // Ticks counts the runs of the periodic job tick; TickBy is the principal it ran as.
 var Ticks, TickBy atomic.Int64
 
-var Module = kernel.Module{Name: "testmod", Schema: schema, Register: func(r *kernel.Registry) {
+// Subject is the fixture: a small domain of entries, its schema and its declarations.
+var Subject = kernel.Subject{Place: "domain", Name: "testmod", SQL: schema, Register: func(r *kernel.Registry) {
 	anyone, admin := kernel.Read(kernel.Any), kernel.Write("admin")
 	r.Table("org", anyone, admin, kernel.Group("setup"))
 	r.Table("person", anyone, admin)

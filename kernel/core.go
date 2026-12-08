@@ -9,10 +9,10 @@ import (
 //go:embed schema.sql
 var coreSchema string
 
-// Core is the kernel's own module; it comes first. The rows of run and saved_view are their owner's; the
-// capabilities on file, connection, delivery and delivery_result are set by the module that owns their policy,
-// declaring the table again (options add up), as it adds options to a command by declaring it again.
-var Core = Module{Name: "kernel", Schema: coreSchema, Register: func(r *Registry) {
+// Core is the kernel's own subject; it comes first. The rows of run and saved_view are their owner's; the capabilities
+// on file, connection, delivery and delivery_result are the application's (platform/), declaring the table again
+// (options add up), as it adds options to a command by declaring it again.
+var Core = Subject{Place: "kernel", Name: "kernel", SQL: coreSchema, Register: func(r *Registry) {
 	r.Table("file", NoCRUD())
 	r.Table("run", Anchor("owner_id", "self"), Read(Any), Write(Any), NoCRUD())
 	r.Table("saved_view", Anchor("owner_id", "self"), Read(Any), Write(Any))
@@ -34,7 +34,7 @@ var Core = Module{Name: "kernel", Schema: coreSchema, Register: func(r *Registry
 }}
 
 // system declares the kernel's screens of observability (SPEC §26): the views of the backend, a screen each, and the
-// trace of a call, which a call opens. Load registers them after the modules: the nav starts with a module's screen.
+// trace of a call, which a call opens. Load registers them after the subjects: the nav starts with the application's screens.
 func system(r *Registry) {
 	r.Link("call", "call")
 	byDesc := func(col string) *Wrap { return &Wrap{Sort: []Sort{{Col: col, Dir: "desc"}}} }

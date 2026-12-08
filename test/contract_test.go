@@ -64,7 +64,7 @@ func TestDashboard(t *testing.T) {
 
 	// The version is stable across boots and changes with a declaration; a bad tile fails the boot.
 	boot := func(screens ...kernel.Screen) (*kernel.Kernel, error) {
-		s, err := kernel.Load(testmod.Manifest, testmod.Module, kernel.Module{Name: "extra", Register: func(r *kernel.Registry) {
+		s, err := kernel.Load(testmod.Manifest, testmod.Subject, kernel.Subject{Place: "screens", Name: "extra", Register: func(r *kernel.Registry) {
 			for _, sc := range screens {
 				r.Screen(sc)
 			}

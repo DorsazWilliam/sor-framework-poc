@@ -611,13 +611,27 @@ func (b *booter) effect(ctx context.Context, q *Query, c *Command) *effect {
 
 func (b *booter) meta() {
 	b.Meta.Functions = nonNil(b.Meta.Enums["fn"])
-	all := slices.Clone(b.Screens)
+	rank := func(s Screen) int {
+		if i := slices.Index(b.NavOrder, s.ID); i >= 0 {
+			return i
+		}
+		return len(b.NavOrder)
+	}
+	byNav := func(x, y Screen) int { return rank(x) - rank(y) }
+	all := slices.SortedStableFunc(slices.Values(b.Screens), byNav)
+	var generic []Screen
 	for _, t := range b.Meta.Tables {
 		if t.decl.Group != "" {
-			all = append(all, tableScreen(t))
+			generic = append(generic, tableScreen(t))
 		}
 	}
+	all = append(all, slices.SortedStableFunc(slices.Values(generic), byNav)...)
 	b.Meta.Screens = screens(all)
+	for _, id := range b.NavOrder {
+		if findScreen(b.Meta.Screens, id) == nil {
+			b.fail("nav: no screen %s", id)
+		}
+	}
 	b.Meta.Groups = []string{}
 	ids := map[string]bool{}
 	for _, s := range b.Meta.Screens {
