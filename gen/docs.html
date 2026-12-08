@@ -108,6 +108,23 @@ table.cmds td{padding-top:9px;padding-bottom:9px;overflow-wrap:anywhere}
 .card .cnt i{font-style:normal;color:var(--fg2)}
 .card .rd{font:400 11px var(--mono);color:var(--fg3);margin-top:auto}
 .card .rd+.cnt{margin-top:0}
+.ovbar{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;margin-bottom:14px}
+.seg{display:inline-flex;padding:2px;border:1px solid var(--line2);border-radius:6px;background:var(--bg)}
+.seg a{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:4px;font-size:12.5px;color:var(--fg2)}
+.seg a:hover{color:var(--fg)}
+.seg a.on{background:var(--hover);color:var(--fg);font-weight:500}
+.ovbar .legend{margin:0}
+.og{padding:12px 0}
+.og svg{width:100%;height:auto;min-width:620px}
+.og .gn rect{fill:var(--bg);stroke:var(--line2);transition:stroke .12s,fill .12s}
+.og .gn:hover rect,.og .gn:focus-visible rect,.og .gn.cur rect{stroke:var(--accent);fill:var(--accent-weak)}
+.og .gn:focus-visible{outline:none}
+.og .ge{fill:none;stroke:var(--fg3);stroke-width:1;marker-end:url(#oga);transition:opacity .12s}
+.og .ge.under{stroke:var(--fg2);stroke-width:1.4;stroke-dasharray:4 3}
+.og .gn,.og .gl{transition:opacity .12s}
+.og svg.hl .gn:not(.on),.og svg.hl .gl:not(.on){opacity:.3}
+.og svg.hl .ge:not(.on){opacity:.12}
+.og svg.hl .ge.on{stroke:var(--accent);marker-end:url(#ogb)}
 
 /* composition */
 .blk{border:1px solid var(--line);border-radius:7px;overflow:hidden}
@@ -649,7 +666,124 @@ const cmdsOfRoot = r => Object.values(C).filter(c => c.root === r.n);
 const viewsOfRoot = r => [...r.own, ...r.readby];
 const stateCount = r => r.lc.states.length;
 
-function overview() {
+/* ---------- overview: the business roots as a graph, or as cards by depth ---------- */
+const OV_KEY = 'atlas.overview';
+const ovMode = kind => kind === 'graph' || kind === 'cards' ? kind : (() => { try { return localStorage.getItem(OV_KEY) === 'cards' ? 'cards' : 'graph'; } catch { return 'graph'; } })();
+
+// the upstream relation among business roots, transitively reduced: u → d is left out when d reaches u through another root;
+// under is kept, drawn as a rail
+const ANC = {};
+const anc = r => ANC[r] ??= new Set(T[r].upstream.filter(u => BUSINESS0.includes(u)).flatMap(u => [u, ...anc(u)]));
+const EDGES = BUSINESS0.flatMap(d => T[d].upstream.filter(u => BUSINESS0.includes(u)
+  && (u === T[d].under || !T[d].upstream.some(w => w !== u && BUSINESS0.includes(w) && anc(w).has(u)))).map(u => ({u, d, under: u === T[d].under})));
+
+function rootGraph() {                     // layered top-down: rows are depths, order by barycentre sweeps, smooth edges
+  const GAP = 30, DGAP = 14, BAND = 66, PAD = 20, LAB = 64, NAME = F_MONO(500, 12.5), KID = F_MONO(400, 11);
+  const L = [], put = it => (L[it.layer] ||= []).push(it), node = {};
+  for (const n of BUSINESS) { const kids = R[n].tables.slice(1).map(t => t.n);
+    put(node[n] = {n, kids, layer: R[n].depth, w: Math.max(tw(n, NAME), ...kids.map(k => tw('└ ' + k, KID))) + 28, h: 34 + kids.length * 16}); }
+  const up = new Map(), dn = new Map(), adj = (m, a, b) => (m.get(a) || m.set(a, []).get(a)).push(b);
+  const edges = EDGES.map(e => {
+    const chain = [node[e.u]];
+    for (let l = node[e.u].layer + 1; l < node[e.d].layer; l++) { const d = {layer: l, w: 0, h: 0, dummy: true}; put(d); chain.push(d); }
+    chain.push(node[e.d]);
+    chain.slice(1).forEach((b, i) => { adj(dn, chain[i], b); adj(up, b, chain[i]); });
+    return {...e, chain};
+  });
+  // order within rows: barycentre sweeps down and up, the order with the fewest crossings kept
+  const index = () => L.forEach(row => row.forEach((it, i) => it.i = i));
+  const crossings = () => { let c = 0, len = 0;                     // crossings first, then how far edges lean
+    for (const row of L) { const es = row.flatMap(a => (dn.get(a) || []).map(b => [a.i, b.i, a.i / row.length - b.i / L[b.layer].length]));
+      es.forEach((p, i) => es.slice(i + 1).forEach(q => c += (p[0] - q[0]) * (p[1] - q[1]) < 0)); len += es.reduce((s, e) => s + Math.abs(e[2]), 0); }
+    return c + len / 100; };
+  // from the registry order, then from shuffled orders (a fixed seed, the same drawing every time), the best kept
+  index(); let best = L.map(r => [...r]), bc = crossings(), seed = 7;
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let run = 0; run < 16; run++) {
+    if (run) L.forEach(row => row.sort(() => rnd() - .5)), index();
+    for (let k = 0; k < 6; k++) {
+      const down = k % 2 === 0, ls = down ? [...L.keys()].slice(1) : [...L.keys()].reverse().slice(1);
+      for (const l of ls) {
+        L[l].forEach(it => { const ns = (down ? up : dn).get(it) || []; it.b = ns.length ? ns.reduce((s, x) => s + x.i, 0) / ns.length : it.i; });
+        L[l].sort((a, b) => a.b - b.b).forEach((it, i) => it.i = i);
+      }
+      for (const row of L) for (const it of [...row]) {                // sifting: each item moved to its best place in its row
+        row.splice(row.indexOf(it), 1); let bi = 0, bs = Infinity;
+        for (let i = 0; i <= row.length; i++) { row.splice(i, 0, it); index(); const c = crossings(); if (c < bs) { bs = c; bi = i; } row.splice(i, 1); }
+        row.splice(bi, 0, it); index();
+      }
+      const c = crossings(); if (c < bc) { bc = c; best = L.map(r => [...r]); }
+    }
+  }
+  best.forEach((r, l) => L[l] = r); index();
+  // x: each item pulled to the mean of its neighbours, in order, kept apart (least squares, pool adjacent violators)
+  const sep = (a, b) => (a.dummy || b.dummy ? DGAP : GAP) + (a.w + b.w) / 2;
+  const packed = row => row.reduce((s, it, i) => s + (i ? sep(row[i - 1], it) : 0), 0) + (row[0].w + row.at(-1).w) / 2;
+  const W = Math.max(940, ...L.map(packed).map(w => w + LAB + 2 * PAD));
+  function place(row, want) {
+    const off = row.map(() => 0); for (let i = 1; i < row.length; i++) off[i] = off[i - 1] + sep(row[i - 1], row[i]);
+    const bl = [], wt = it => it.dummy ? 3 : 1;                         // dummies weigh more: long edges stay straight
+    row.forEach((it, i) => { bl.push({s: wt(it) * (want[i] - off[i]), m: wt(it), n: 1});
+      while (bl.length > 1 && bl.at(-2).s / bl.at(-2).m >= bl.at(-1).s / bl.at(-1).m) { const b = bl.pop(); bl.at(-1).s += b.s; bl.at(-1).m += b.m; bl.at(-1).n += b.n; } });
+    const x = bl.flatMap(b => Array(b.n).fill(b.s / b.m)).map((z, i) => z + off[i]);
+    for (let i = 0; i < row.length; i++) x[i] = Math.max(x[i], i ? x[i - 1] + sep(row[i - 1], row[i]) : LAB + PAD + row[0].w / 2);
+    for (let i = row.length - 1; i >= 0; i--) x[i] = Math.min(x[i], i < row.length - 1 ? x[i + 1] - sep(row[i], row[i + 1]) : W - PAD - row[i].w / 2);
+    row.forEach((it, i) => it.x = x[i]);
+  }
+  const mean = (it, ns) => ns.length ? ns.reduce((s, x) => s + x.x, 0) / ns.length : it.x;
+  L.forEach(row => place(row, row.map(() => (LAB + W) / 2)));
+  for (let k = 0; k < 10; k++) {                                        // down sweeps follow the row above, up sweeps the row below
+    const down = k % 2 === 0;
+    for (const l of down ? [...L.keys()].slice(1) : [...L.keys()].reverse().slice(1)) place(L[l], L[l].map(it => mean(it, (down ? up : dn).get(it) || [])));
+  }
+  for (const l of L.keys()) place(L[l], L[l].map(it => mean(it, [...(up.get(it) || []), ...(dn.get(it) || [])])));
+  const xs = L.flat().filter(it => !it.dummy), sh = (LAB + W) / 2 - (Math.min(...xs.map(it => it.x - it.w / 2)) + Math.max(...xs.map(it => it.x + it.w / 2))) / 2;
+  L.flat().forEach(it => it.x += sh);                                   // the drawing centred in its frame
+  // y: rows top-aligned, a band between rows for the edges
+  const top = [PAD + 6], rh = L.map(row => Math.max(...row.map(it => it.h)));
+  L.forEach((_, l) => top[l + 1] = top[l] + rh[l] + BAND);
+  const H = top[L.length - 1] + rh.at(-1) + PAD;
+  // ports: a node's edges leave and arrive spread along its side, in the order of where they go
+  const ports = (it, list, key) => { const s = Math.min(12, (it.w - 28) / Math.max(1, list.length - 1));
+    list.sort((a, b) => key(a) - key(b)).forEach((e, j) => e[it === e.chain[0] ? 'x0' : 'x1'] = it.x + (j - (list.length - 1) / 2) * s); };
+  for (const n of BUSINESS) { const it = node[n];
+    ports(it, edges.filter(e => e.chain[0] === it), e => e.chain[1].x);
+    ports(it, edges.filter(e => e.chain.at(-1) === it), e => e.chain.at(-2).x); }
+  const seg = (x1, y1, x2, y2) => { const m = (y2 - y1) / 2; return `C${x1} ${y1 + m} ${x2} ${y2 - m} ${x2} ${y2}`; };
+  let g = '', lbl = '';
+  L.forEach((_, l) => g += `<text x="${PAD}" y="${top[l] + 20}" class="mt" font-size="11" fill="var(--fg3)">depth ${l}</text>`);
+  for (const e of edges) {
+    const a = e.chain[0], b = e.chain.at(-1), pts = e.chain.slice(1, -1);
+    let x = e.x0, y = top[a.layer] + a.h, d = `M${x} ${y}`;
+    for (const p of pts) { d += seg(x, y, p.x, top[p.layer]) + `V${top[p.layer] + rh[p.layer]}`; x = p.x; y = top[p.layer] + rh[p.layer]; }
+    d += seg(x, y, e.x1, top[b.layer] - 2);
+    g += `<path class="ge${e.under ? ' under' : ''}" data-u="${e.u}" data-d="${e.d}" d="${d}"/>`;
+    if (e.under) { const p = pts[0] || {x: e.x1, layer: b.layer}, yy = pts[0] ? top[p.layer] + rh[p.layer] / 2 : top[b.layer] - BAND / 2;
+      lbl += `<text class="gl" data-u="${e.u}" data-d="${e.d}" x="${p.x + 8}" y="${yy + 4}" font-size="11" fill="var(--fg2)">under</text>`; }
+  }
+  for (const n of BUSINESS) { const it = node[n], x = it.x - it.w / 2, y = top[it.layer];
+    g += `<a class="gn" data-n="${n}" href="#/aggregate/${n}"><rect x="${x}" y="${y}" width="${it.w}" height="${it.h}" rx="6"/>
+      <text x="${x + 14}" y="${y + 21}" class="mt" font-size="12.5" font-weight="500" fill="var(--fg)">${X(n)}</text>${it.kids.map((k, i) =>
+      `<text x="${x + 14}" y="${y + 39 + i * 16}" class="mt" font-size="11" fill="var(--fg3)">└ <tspan fill="var(--fg2)">${X(k)}</tspan></text>`).join('')}</a>`; }
+  const mk = (id, c) => `<marker id="${id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0.5L7.5 4L0 7.5z" fill="${c}"/></marker>`;
+  return `<div class="dg og"><svg id="og" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="max-width:${W}px" role="img" aria-label="Business aggregates by depth">
+    <defs>${mk('oga', 'var(--fg3)')}${mk('ogb', 'var(--accent)')}</defs>${g}${lbl}</svg></div>`;
+}
+function bindGraph() {                     // hover or focus: what the aggregate reads and what reads it, through the reduced edges
+  const svg = $('#og'); if (!svg) return;
+  const show = n => {
+    const A = new Set([n, ...anc(n)]), Dn = new Set([n, ...BUSINESS0.filter(x => anc(x).has(n))]);
+    svg.classList.toggle('hl', !!n);
+    svg.querySelectorAll('.gn').forEach(el => { el.classList.toggle('on', A.has(el.dataset.n) || Dn.has(el.dataset.n)); el.classList.toggle('cur', el.dataset.n === n); });
+    svg.querySelectorAll('.ge,.gl').forEach(el => { const {u, d} = el.dataset; el.classList.toggle('on', A.has(u) && A.has(d) || Dn.has(u) && Dn.has(d)); });
+  };
+  const clear = () => { svg.classList.remove('hl'); svg.querySelectorAll('.cur').forEach(el => el.classList.remove('cur')); };
+  for (const ev of ['mouseover', 'focusin']) svg.addEventListener(ev, e => { const a = e.target.closest('.gn'); a ? show(a.dataset.n) : clear(); });
+  svg.addEventListener('mouseleave', clear); svg.addEventListener('focusout', clear);
+}
+
+function overview(mode) {
+  try { localStorage.setItem(OV_KEY, mode); } catch {}
   const byDepth = {};
   for (const r of BUSINESS) (byDepth[R[r].depth] = byDepth[R[r].depth] || []).push(r);
   const card = n => {
@@ -664,10 +798,12 @@ function overview() {
     </a>`;
   };
   const lab = d => d == 0 ? 'reads no other aggregate' : 'reads depth ' + (d == 1 ? '0' : '0–' + (d - 1));
+  const bar = `<div class="ovbar"><nav class="seg" aria-label="Overview as">${[['graph', 'Graph'], ['cards', 'Cards']].map(([m, t]) => `<a href="#/${m}"${m === mode ? ' class="on" aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
+    ${mode === 'graph' ? `<div class="legend"><span>arrow: the lower aggregate reads the upper one; an arrow a longer path implies is left out</span><span>dashed: its commands hold the upper root for share</span></div>` : ''}</div>`;
   return `<div class="eyebrow">Overview <span class="m" style="text-transform:none;letter-spacing:0">registry ${esc(M.version.slice(0, 8))}</span></div>
   <h1>Aggregates</h1>
   <div class="facts"><span><b>aggregates</b>${BUSINESS.length}</span><span><b>commands</b>${Object.keys(C).length}</span><span><b>views</b>${VIEWS.length}</span><span><b>roles</b>${D.roles.length}</span><span><b>conditions</b>${CONDS.length}</span><span><b>platform</b>${list(PLATFORM, A)}</span></div>
-  <section><div class="layers">${Object.keys(byDepth).sort((a, b) => a - b).map(d => `<div class="layer"><div class="k"><b>${d}</b>${lab(+d)}</div><div class="cards">${byDepth[d].map(card).join('')}</div></div>`).join('')}</div></section>`;
+  <section>${bar}${mode === 'graph' ? rootGraph() : `<div class="layers">${Object.keys(byDepth).sort((a, b) => a - b).map(d => `<div class="layer"><div class="k"><b>${d}</b>${lab(+d)}</div><div class="cards">${byDepth[d].map(card).join('')}</div></div>`).join('')}</div>`}</section>`;
 }
 
 function composition(r) {
@@ -995,7 +1131,7 @@ function sidebar(route) {
   return `<div class="brand"><b>Registry Atlas</b><span>${esc(M.version.slice(0, 8))}</span></div>
   <button class="search" id="search1">Search<kbd>⌘K</kbd></button>
   <nav class="nav">
-    ${nv('#/', 'Overview', !kind)}
+    ${nv('#/', 'Overview', !kind || kind === 'graph' || kind === 'cards')}
     ${nv('#/access', 'Access', kind === 'access' || kind === 'role')}
     ${nv('#/views', 'Views', kind === 'views' || kind === 'view', `<span class="n">${VIEWS.length}</span>`)}
     ${nv('#/declared', 'Declared', kind === 'declared' || kind === 'condition')}
@@ -1023,7 +1159,7 @@ function render() {
     case 'view': html = view(name); break;
     case 'declared': html = declared(); break;
     case 'platform': html = platform(); break;
-    default: html = overview();
+    default: html = overview(ovMode(kind));
   }
   $('#page').innerHTML = html;
   $('#side').innerHTML = sidebar(rt);
@@ -1031,9 +1167,10 @@ function render() {
   closeSide();
   if (kind === 'access') bindAccess();
   if (kind === 'views') bindViews();
+  bindGraph();
   const sid = kind === 'aggregate' && rt[2], target = sid && document.getElementById('s-' + sid);
   if (target) target.scrollIntoView(); else window.scrollTo(0, 0);
-  document.title = (kind ? (name ? decodeURIComponent(name) : kind[0].toUpperCase() + kind.slice(1)) + ' · ' : '') + 'Registry Atlas';
+  document.title = (kind && kind !== 'graph' && kind !== 'cards' ? (name ? decodeURIComponent(name) : kind[0].toUpperCase() + kind.slice(1)) + ' · ' : '') + 'Registry Atlas';
   obs?.disconnect();
   const subs = document.querySelectorAll('.nav .sub a');
   if (subs.length) {
