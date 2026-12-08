@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -68,6 +67,7 @@ func Boot(ctx context.Context, pool *pgxpool.Pool, s *Static) (*Kernel, error) {
 		return nil, err
 	}
 	b.bootTables()
+	b.bootSources(ctx)
 	b.bootViews(ctx)
 	b.bootCommands(ctx)
 	b.bootJobs(ctx)
@@ -191,6 +191,7 @@ func (k *Kernel) col(name string, oid uint32, nullable bool, desc string) Col {
 }
 
 func (b *booter) bootTables() {
+	stamp, up := b.stampOf(), b.Upstream()
 	for _, name := range b.tableSeq {
 		d := b.Tables[name]
 		r := b.rels[name]
@@ -200,10 +201,16 @@ func (b *booter) bootTables() {
 		}
 		t := &Table{Name: name, Read: d.Read, Write: d.Write, Label: d.Label, CRUD: !d.NoCRUD, Under: d.Under,
 			Anchor: d.Anchor, ChildFK: d.ChildFK, Description: r.desc, Actions: map[string][]string{}, Conditions: []string{},
-			decl: d, source: name}
+			Sources: map[string][]string{}, Upstream: nonNil(up[name]), decl: d, source: name}
 		for _, c := range r.cols {
-			t.Columns = append(t.Columns, TableCol{Col: b.col(c.name, c.typ, !c.notNull, c.desc),
-				Guarded: slices.Contains(d.Guarded, c.name), HasDefault: c.hasDefault || c.generated, generated: c.generated, def: c.def})
+			s := stamp[name][c.name]
+			t.Columns = append(t.Columns, TableCol{Col: b.col(c.name, c.typ, !c.notNull, c.desc), Guarded: slices.Contains(d.Guarded, c.name) || s != "",
+				Stamp: s, HasDefault: c.hasDefault || c.generated, generated: c.generated, def: c.def})
+		}
+		for col := range stamp[name] {
+			if t.column(col) == nil {
+				b.fail("command %s: Stamps(%s, %s): no column %s", stamp[name][col], name, col, col)
+			}
 		}
 		if t.Label == "" && t.column("name") != nil {
 			t.Label = "name"
@@ -277,6 +284,30 @@ func (b *booter) bootTables() {
 	}
 }
 
+// bootSources derives the roots each condition reads: the relations of the plan of the condition alone on the
+// projection, the planner leaving out the joins it does not need (SPEC §4).
+func (b *booter) bootSources(ctx context.Context) {
+	for _, t := range b.Meta.Tables {
+		for _, c := range t.Conditions {
+			res, err := b.conn.Conn().PgConn().Exec(ctx, "explain (generic_plan, format json) select "+ident(c)+" from "+ident(t.source)).ReadAll()
+			if err != nil {
+				b.fail("condition %s.%s: explain: %v", t.Name, c, err)
+				continue
+			}
+			var tree any
+			json.Unmarshal(res[0].Rows[0][0], &tree)
+			roots := []string{}
+			for _, rel := range relations(tree) {
+				if r := b.tables[rel]; r != nil && !slices.Contains(roots, r.Root) {
+					roots = append(roots, r.Root)
+				}
+			}
+			slices.Sort(roots)
+			t.Sources[c] = roots
+		}
+	}
+}
+
 func (t *Table) column(name string) *TableCol {
 	for i := range t.Columns {
 		if t.Columns[i].Name == name {
@@ -310,14 +341,14 @@ func (b *booter) bootViews(ctx context.Context) {
 		if t.root.Anchor != nil {
 			params, where = []string{"reach"}, " where "+t.reachFilter(1)
 		}
-		b.view(ctx, &View{Name: t.Name, Needs: t.Read, Anchor: t.root.Anchor, Description: t.Description,
-			sql: mark(t.Name, "select * from "+ident(t.source)+" r"+where), params: params}, nil, t)
+		b.view(ctx, &View{Name: t.Name, Needs: t.Read, Anchor: t.root.Anchor, Description: t.Description, Subject: t.decl.DeclaredBy,
+			Owner: t.Root, sql: mark(t.Name, "select * from "+ident(t.source)+" r"+where), params: params}, nil, t)
 		if b.Queries[pascal(t.Name)+"Lookup"] == nil {
 			label := "r.id::text"
 			if t.Label != "" {
 				label = "r." + ident(t.Label) + "::text"
 			}
-			b.view(ctx, &View{Name: t.Name + ".lookup", Needs: t.Read, Anchor: t.root.Anchor,
+			b.view(ctx, &View{Name: t.Name + ".lookup", Needs: t.Read, Anchor: t.root.Anchor, Subject: t.decl.DeclaredBy, Owner: t.Root,
 				sql: mark(t.Name+".lookup", "select r.id, "+label+" as label from "+ident(t.Name)+" r"+where), params: params}, []bool{true, false}, nil)
 		}
 	}
@@ -333,8 +364,9 @@ func (b *booter) bootViews(ctx context.Context) {
 		if !q.isView() {
 			continue
 		}
-		v := &View{Name: viewName(name), Needs: q.Needs, Anchor: q.Anchor, Description: q.Description, sql: mark(name, q.Text), params: q.Params,
-			history: name == "History", source: q.Source}
+		sub := b.querySubject(name)
+		v := &View{Name: viewName(name), Needs: q.Needs, Anchor: q.Anchor, Description: q.Description, Subject: sub, Owner: aggregate(sub),
+			sql: mark(name, q.Text), params: q.Params, history: name == "History", source: q.Source}
 		if b.views[v.Name] != nil {
 			b.fail("query %s: view name %s already taken by a generic view", name, v.Name)
 			continue
@@ -440,8 +472,6 @@ type effect struct {
 	table  *Table
 }
 
-var dmlTarget = regexp.MustCompile(`(?is)^\s*(?:insert\s+into|update|delete\s+from)\s+(?:only\s+)?(?:public\.)?"?([a-z_][a-z0-9_]*)"?`)
-
 func (b *booter) bootCommands(ctx context.Context) {
 	for _, t := range b.Meta.Tables {
 		if !t.CRUD {
@@ -465,7 +495,7 @@ func (b *booter) bootCommands(ctx context.Context) {
 				when, ensure = "editable", "editable"
 			}
 			b.addCommand(&Command{Name: t.Name + "." + kind, Table: t.Name, Kind: kind, Input: input, When: when, Ensure: ensure,
-				Needs: t.Write, table: t, ensureT: t.root, ensureA: ensure})
+				Needs: t.Write, Effects: []EffectWrite{}, Stamps: []StampDecl{}, table: t, ensureT: t.root, ensureA: ensure})
 		}
 		add("create", "", "editable", writable)
 		if !t.decl.AppendOnly {
@@ -474,7 +504,8 @@ func (b *booter) bootCommands(ctx context.Context) {
 		}
 	}
 	for _, d := range b.Static.Commands {
-		c := &Command{Name: d.Name, Kind: "custom", Rootless: d.Rootless, When: d.When, Ensure: d.Ensure, Reach: d.Reach, Input: []Col{}}
+		c := &Command{Name: d.Name, Kind: "custom", Rootless: d.Rootless, When: d.When, Ensure: d.Ensure, Reach: d.Reach, Input: []Col{},
+			Effects: []EffectWrite{}, Stamps: nonNil(d.Stamps), Clears: d.Clears}
 		if d.On != "" {
 			c.table = b.tables[d.On]
 			if c.table == nil {
@@ -576,18 +607,19 @@ func (b *booter) effect(ctx context.Context, q *Query, c *Command) *effect {
 		b.fail("effect %s: must be a simple DML statement (no leading with, no returning)", q.Name)
 		return nil
 	}
+	w, ok := parseWrite(q.Name, q.Text)
+	if !ok {
+		b.fail("effect %s: not a select, insert, update or delete", q.Name)
+		return nil
+	}
 	var t *Table // nil: a lock statement (select … for update), run as is
-	if !strings.HasPrefix(strings.ToLower(strings.TrimSpace(q.Text)), "select") {
-		m := dmlTarget.FindStringSubmatch(q.Text)
-		if m == nil {
-			b.fail("effect %s: not a select, insert, update or delete", q.Name)
-			return nil
-		}
-		if t = b.tables[m[1]]; t == nil {
-			b.fail("effect %s: table %s is not declared", q.Name, m[1])
+	if w.Op != "lock" {
+		if t = b.tables[w.Table]; t == nil {
+			b.fail("effect %s: table %s is not declared", q.Name, w.Table)
 			return nil
 		}
 	}
+	c.Effects = append(c.Effects, w)
 	sd, err := b.describe(ctx, q.Text)
 	if err != nil {
 		b.fail("effect %s: %v", q.Name, err)

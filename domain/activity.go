@@ -13,9 +13,9 @@ import (
 
 var _ = kernel.Declare(func(r *kernel.Registry) {
 	r.Table("activity", kernel.Under("company"), kernel.Anchor("user_id", "user"), kernel.Read("activity"), kernel.Write("activity"),
-		kernel.Guarded("validated_by", "validated_at", "invoice_id", "frozen_rate", "frozen_billed_min", "frozen_amount"), kernel.Label("description"), kernel.SubjectColumn("task_id"))
+		kernel.Label("description"), kernel.SubjectColumn("task_id"))
 	r.Table("expense", kernel.ChildOf("activity", "activity_id"), kernel.Read("expense"), kernel.Write("expense"),
-		kernel.Guarded("receipt_file_id", "ocr_amount", "frozen_user_amount", "frozen_billed_amount"), kernel.Label("expense_type_id"))
+		kernel.Guarded("receipt_file_id", "ocr_amount"), kernel.Label("expense_type_id"))
 
 	r.Action("activity", "editable", "not_locked", "not_invoiced", "not_validated", "entry_open", "task_allowed")
 	r.Action("activity", "deletable", "not_locked", "not_invoiced", "not_validated")
@@ -23,9 +23,9 @@ var _ = kernel.Declare(func(r *kernel.Registry) {
 	r.Action("activity", "unvalidatable", "is_validated", "not_invoiced")
 
 	r.Command("activity.validate", kernel.On("activity"), kernel.When("validatable"), kernel.Effect("ActivityValidate"),
-		kernel.Needs("validation"), kernel.Reach("team"))
+		kernel.Stamps("activity", "validated_by", "validated_at"), kernel.Needs("validation"), kernel.Reach("team"))
 	r.Command("activity.unvalidate", kernel.On("activity"), kernel.When("unvalidatable"), kernel.Effect("ActivityUnvalidate"),
-		kernel.Needs("validation"), kernel.Reach("team"))
+		kernel.Clears("activity.validate"), kernel.Needs("validation"), kernel.Reach("team"))
 	r.Command("expense.attach_receipt", kernel.On("expense"), kernel.When("editable"), kernel.Ensure("editable"),
 		kernel.Effect("ExpenseAttachReceipt"), kernel.Needs("expense"))
 	r.Command("expense.apply_ocr", kernel.On("expense"), kernel.When("editable"), kernel.Effect("ExpenseApplyOcr"), kernel.Needs("ocr"))

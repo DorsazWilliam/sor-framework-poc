@@ -65,27 +65,33 @@ func Subjects(fsys fs.FS) []Subject {
 	return out
 }
 
-var (
-	creates = regexp.MustCompile(`(?i)\bcreate\s+(?:or\s+replace\s+)?(?:table|view|function|type)\s+(?:public\.)?"?(\w+)"?`)
-	noise   = regexp.MustCompile(`--[^\n]*|'(?:[^']|'')*'`)
-	words   = regexp.MustCompile(`\w+`)
-)
+var noise = regexp.MustCompile(`--[^\n]*|'(?:[^']|'')*'`)
+
+// sqlOf reads the SQL of the subjects: the statements of each, by subject key, and the subject creating each name
+// (table, view, function, type).
+func sqlOf(subjects []Subject) (map[string][]statement, map[string]string) {
+	stmts, creator := map[string][]statement{}, map[string]string{}
+	for _, s := range subjects {
+		stmts[s.key()] = statements(s.SQL)
+		for _, st := range stmts[s.key()] {
+			if st.Kind == "table" || st.Kind == "view" || st.Kind == "function" || st.Kind == "type" {
+				creator[st.Name] = s.key()
+			}
+		}
+	}
+	return stmts, creator
+}
 
 // order sorts the subjects into schema order (SPEC §3): the kernel, then each place in turn, a place in the topological
 // order of the names its SQL uses (tables, views, functions and types created by another subject) and of Under, ties by
-// name. A subject using what a later place creates, or a cycle, is a problem.
-func order(subjects []Subject, tables map[string]*TableDecl) ([]Subject, []string) {
+// name. A subject using what a later place creates is a problem; so is a cycle, which is a cycle of the root graph
+// (MODEL §2: child, under, reference), named with the name each subject uses.
+func order(subjects []Subject, tables map[string]*TableDecl, stmts map[string][]statement, creator map[string]string) ([]Subject, []string) {
 	rank := func(s Subject) int { return slices.Index(places, s.Place) }
-	owner := map[string]string{} // created name → subject
-	for _, s := range subjects {
-		for _, m := range creates.FindAllStringSubmatch(s.Schema(), -1) {
-			owner[strings.ToLower(m[1])] = s.key()
-		}
-	}
-	after := map[string]map[string]bool{} // subject → subjects it comes after
+	after := map[string]map[string]string{} // subject → subjects it comes after → the name it uses of each
 	byKey := map[string]Subject{}
 	var problems []string
-	need := func(s Subject, k string) {
+	need := func(s Subject, k, why string) {
 		if k == "" || k == s.key() {
 			return
 		}
@@ -93,19 +99,23 @@ func order(subjects []Subject, tables map[string]*TableDecl) ([]Subject, []strin
 			problems = append(problems, fmt.Sprintf("%s uses %s, which comes after it", s.key(), k))
 			return
 		}
-		after[s.key()][k] = true
+		if after[s.key()][k] == "" {
+			after[s.key()][k] = why
+		}
 	}
 	for _, s := range subjects {
-		byKey[s.key()], after[s.key()] = s, map[string]bool{}
+		byKey[s.key()], after[s.key()] = s, map[string]string{}
 	}
 	for _, s := range subjects {
-		for _, w := range words.FindAllString(noise.ReplaceAllString(s.SQL, " "), -1) {
-			need(s, owner[strings.ToLower(w)])
+		for _, st := range stmts[s.key()] {
+			for _, n := range st.uses() {
+				need(s, creator[n], n)
+			}
 		}
 	}
 	for _, t := range tables {
 		if t.Under != "" && tables[t.Under] != nil {
-			need(byKey[t.DeclaredBy], tables[t.Under].DeclaredBy)
+			need(byKey[t.DeclaredBy], tables[t.Under].DeclaredBy, "under "+t.Under)
 		}
 	}
 	var out []Subject
@@ -118,13 +128,7 @@ func order(subjects []Subject, tables map[string]*TableDecl) ([]Subject, []strin
 			}
 		}
 		if len(ready) == 0 {
-			var left []string
-			for _, s := range subjects {
-				if !done[s.key()] {
-					left = append(left, s.key())
-				}
-			}
-			return out, append(problems, "cycle between "+strings.Join(left, ", "))
+			return out, append(problems, "root graph: cycle "+cycle(after, done))
 		}
 		first := slices.MinFunc(ready, func(x, y Subject) int {
 			if d := rank(x) - rank(y); d != 0 {
@@ -136,6 +140,31 @@ func order(subjects []Subject, tables map[string]*TableDecl) ([]Subject, []strin
 		out = append(out, first)
 	}
 	return out, problems
+}
+
+// cycle names a cycle among the subjects not done, each of which comes after another of them: "a uses x of b, b uses
+// y of a".
+func cycle(after map[string]map[string]string, done map[string]bool) string {
+	next := func(k string) string {
+		i := slices.IndexFunc(sortedKeys(after[k]), func(n string) bool { return !done[n] })
+		return sortedKeys(after[k])[i]
+	}
+	var path []string
+	for _, k := range sortedKeys(after) {
+		if !done[k] {
+			for at := k; !slices.Contains(path, at); at = next(at) {
+				path = append(path, at)
+			}
+			path = path[slices.Index(path, next(path[len(path)-1])):]
+			break
+		}
+	}
+	var b []string
+	for i, k := range path {
+		n := path[(i+1)%len(path)]
+		b = append(b, fmt.Sprintf("%s uses %s of %s", k, after[k][n], n))
+	}
+	return strings.Join(b, ", ")
 }
 
 // Schema is the schema of the build: that of every subject, in schema order.

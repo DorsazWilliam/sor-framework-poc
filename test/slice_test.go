@@ -467,3 +467,21 @@ func TestPrint(t *testing.T) {
 		t.Fatalf("not a PDF: %q", pdf[:min(len(pdf), 20)])
 	}
 }
+
+// TestArchitecture runs the architecture tests of SPEC §3 on the build: those without a database on the repository,
+// the reads on a database of its schema.
+func TestArchitecture(t *testing.T) {
+	pool, s := buildDB(t, "arch")
+	k, err := kernel.Boot(context.Background(), pool, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := s.CheckArchitecture(os.DirFS(".."))
+	reads, err := k.CheckReads(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p = append(p, reads...); len(p) > 0 {
+		t.Fatal(strings.Join(p, "\n"))
+	}
+}

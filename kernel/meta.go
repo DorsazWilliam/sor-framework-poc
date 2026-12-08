@@ -23,8 +23,9 @@ type Col struct {
 
 type TableCol struct {
 	Col
-	Guarded    bool `json:"guarded"`
-	HasDefault bool `json:"has_default"`
+	Guarded    bool   `json:"guarded"`
+	Stamp      string `json:"stamp,omitempty" doc:"Command whose stamp the column is: it sets it, the commands that clear its stamps reset it, no other command writes it"`
+	HasDefault bool   `json:"has_default"`
 	generated  bool
 	def        string // default expression
 }
@@ -42,7 +43,9 @@ type Table struct {
 	CRUD        bool                `json:"crud"`
 	Columns     []TableCol          `json:"columns"`
 	Conditions  []string            `json:"conditions"`
+	Sources     map[string][]string `json:"condition_sources" doc:"Roots each condition reads, by condition: the relations Postgres reads for it in the projection"`
 	Actions     map[string][]string `json:"actions"`
+	Upstream    []string            `json:"upstream" doc:"Of a root: the roots upstream of it in the root graph, which its aggregate's SQL references or reads, and the root it is under"`
 	Description string              `json:"description,omitempty"`
 
 	decl     *TableDecl
@@ -58,6 +61,8 @@ type View struct {
 	Roots       []string    `json:"roots"`
 	Needs       string      `json:"needs"`
 	Anchor      *AnchorDecl `json:"anchor,omitempty"`
+	Subject     string      `json:"subject" doc:"Subject whose file writes the view, <place>/<name>; a generic view, the subject declaring its table"`
+	Owner       string      `json:"owner,omitempty" doc:"Root whose aggregate's rows the view lists, one row per row; empty when its row is no aggregate's"`
 	Description string      `json:"description,omitempty"`
 
 	sql     string
@@ -69,17 +74,20 @@ type View struct {
 }
 
 type Command struct {
-	Name        string `json:"name"`
-	Table       string `json:"table"`
-	Kind        string `json:"kind" enum:"create,update,delete,custom,run"`
-	IDs         bool   `json:"ids" doc:"Takes the ids of rows"`
-	Rootless    bool   `json:"rootless"`
-	Input       []Col  `json:"input"`
-	When        string `json:"when,omitempty"`
-	Ensure      string `json:"ensure,omitempty"`
-	Reach       string `json:"reach,omitempty"`
-	Needs       string `json:"needs"`
-	Description string `json:"description,omitempty"`
+	Name        string        `json:"name"`
+	Table       string        `json:"table"`
+	Kind        string        `json:"kind" enum:"create,update,delete,custom,run"`
+	IDs         bool          `json:"ids" doc:"Takes the ids of rows"`
+	Rootless    bool          `json:"rootless"`
+	Input       []Col         `json:"input"`
+	When        string        `json:"when,omitempty"`
+	Ensure      string        `json:"ensure,omitempty"`
+	Reach       string        `json:"reach,omitempty"`
+	Needs       string        `json:"needs"`
+	Effects     []EffectWrite `json:"effects" doc:"What each statement of its effect writes, in order"`
+	Stamps      []StampDecl   `json:"stamps" doc:"The stamps it sets"`
+	Clears      string        `json:"clears,omitempty" doc:"The command whose stamps it clears"`
+	Description string        `json:"description,omitempty"`
 
 	table   *Table
 	ensureT *Table // table whose touched roots Ensure reads

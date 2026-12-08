@@ -773,7 +773,7 @@ export interface paths {
         put?: never;
         /**
          * invoice.export
-         * @description Writes the delivery of the CSV of each invoice to /invoices of the accounting connection.
+         * @description Writes the delivery of the lines of each invoice to the accounting connection: the rows of invoice_line, as JSON, which the connector of the connection translates.
          */
         post: operations["command_invoice.export"];
         delete?: never;
@@ -2962,6 +2962,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v/user_group_team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * user_group_team
+         * @description Team reach each group grants to its members, one row per extent.
+         */
+        post: operations["view_user_group_team"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v/user_task_rate": {
         parameters: {
             query?: never;
@@ -3066,7 +3086,11 @@ export interface components {
             type: string;
         };
         Command: {
+            /** @description The command whose stamps it clears */
+            clears?: string;
             description?: string;
+            /** @description What each statement of its effect writes, in order */
+            effects: components["schemas"]["EffectWrite"][];
             ensure?: string;
             /** @description Takes the ids of rows */
             ids: boolean;
@@ -3077,8 +3101,18 @@ export interface components {
             needs: string;
             reach?: string;
             rootless: boolean;
+            /** @description The stamps it sets */
+            stamps: components["schemas"]["StampDecl"][];
             table: string;
             when?: string;
+        };
+        EffectWrite: {
+            /** @description Columns it sets; empty for a delete, a lock, or an insert of every column */
+            columns: string[];
+            /** @enum {string} */
+            op: "insert" | "update" | "delete" | "lock";
+            query: string;
+            table: string;
         };
         Me: {
             for?: components["schemas"]["MeFor"];
@@ -3179,6 +3213,10 @@ export interface components {
             /** @enum {string} */
             dir: "asc" | "desc";
         };
+        StampDecl: {
+            columns: string[];
+            table: string;
+        };
         Table: {
             actions: {
                 [key: string]: string[];
@@ -3186,6 +3224,10 @@ export interface components {
             anchor?: components["schemas"]["AnchorDecl"];
             child_fk?: string;
             columns: components["schemas"]["TableCol"][];
+            /** @description Roots each condition reads, by condition: the relations Postgres reads for it in the projection */
+            condition_sources: {
+                [key: string]: string[];
+            };
             conditions: string[];
             crud: boolean;
             description?: string;
@@ -3196,6 +3238,8 @@ export interface components {
             /** @description Column that says what a row is about */
             subject: string;
             under?: string;
+            /** @description Of a root: the roots upstream of it in the root graph, which its aggregate's SQL references or reads, and the root it is under */
+            upstream: string[];
             write: string;
         };
         TableCol: {
@@ -3210,6 +3254,8 @@ export interface components {
             name: string;
             nullable: boolean;
             ref?: string;
+            /** @description Command whose stamp the column is: it sets it, the commands that clear its stamps reset it, no other command writes it */
+            stamp?: string;
             type: string;
         };
         Tile: {
@@ -3241,8 +3287,12 @@ export interface components {
             description?: string;
             name: string;
             needs: string;
+            /** @description Root whose aggregate's rows the view lists, one row per row; empty when its row is no aggregate's */
+            owner?: string;
             params: components["schemas"]["Col"][];
             roots: string[];
+            /** @description Subject whose file writes the view, <place>/<name>; a generic view, the subject declaring its table */
+            subject: string;
         };
         Wrap: {
             agg?: components["schemas"]["Agg"][];
@@ -12870,6 +12920,75 @@ export interface operations {
                         /** Format: int64 */
                         id: number;
                         label: string | null;
+                    }[];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    view_user_group_team: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    agg?: {
+                        /** @enum {string} */
+                        col?: "user_group_id" | "team";
+                        /** @enum {string} */
+                        fn: "sum" | "count" | "min" | "max" | "avg";
+                    }[];
+                    filter?: ({
+                        /** @enum {string} */
+                        col: "user_group_id" | "team";
+                        /** @enum {string} */
+                        op: "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "in" | "contains" | "null" | "notnull";
+                        value?: unknown;
+                    } | {
+                        action: string;
+                    })[];
+                    group?: ("user_group_id" | "team")[];
+                    limit?: number;
+                    offset?: number;
+                    params?: Record<string, never>;
+                    sort?: {
+                        col: string;
+                        /** @enum {string} */
+                        dir?: "asc" | "desc";
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Extent of the team reach it grants.
+                         * @enum {string}
+                         */
+                        team: "direct" | "tree" | "all";
+                        /**
+                         * Format: int64
+                         * @description Group.
+                         */
+                        user_group_id: number;
                     }[];
                 };
             };

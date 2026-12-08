@@ -19,8 +19,8 @@ var root = []string{"kernel", "platform", "domain", "views", "screens", "service
 // directly in services/ or connectors/, whose subjects are folders; a test/cases/x.sql of no subject x; a Go file of
 // platform/, domain/ or screens/ declaring nothing, a subject declared elsewhere; a _test.go outside test/.
 //
-// The architecture tests of SPEC §3 (root graph, reads through projections, writes of effects, imports) check the
-// registry the same way and will join this check.
+// The architecture tests of SPEC §3 check the rest: the root graph (Load), the stamps, the writes of effects and the
+// imports (CheckArchitecture), the reads (CheckReads).
 func (s *Static) CheckPlacement(repo fs.FS) []string {
 	var p []string
 	bad := func(name, why string) { p = append(p, name+": "+why) }
@@ -91,7 +91,9 @@ func (s *Static) CheckPlacement(repo fs.FS) []string {
 
 // createsName reports whether the schema of sub creates a table, view, function or type named name.
 func createsName(sub Subject, name string) bool {
-	return slices.ContainsFunc(creates.FindAllStringSubmatch(sub.Schema(), -1), func(m []string) bool { return strings.EqualFold(m[1], name) })
+	return slices.ContainsFunc(statements(sub.Schema()), func(st statement) bool {
+		return st.Name == strings.ToLower(name) && slices.Contains([]string{"table", "view", "function", "type"}, st.Kind)
+	})
 }
 
 // camel is the sqlc name of a registry name: activity_grid → ActivityGrid.
