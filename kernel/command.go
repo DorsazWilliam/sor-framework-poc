@@ -42,13 +42,13 @@ func (k *Kernel) Call(ctx context.Context, p *Principal, name string, body []byt
 	return res, nil
 }
 
-// newCall checks the capability and validates the input of a command.
+// newCall checks the permission and validates the input of a command.
 func (k *Kernel) newCall(p *Principal, name string, body []byte, id string) (*call, error) {
 	c := k.commands[name]
 	if c == nil {
 		return nil, problem(404, "not_found", "no command "+name)
 	}
-	if pr := p.can(c.Needs); pr != nil {
+	if pr := p.can(c.Permission); pr != nil {
 		return nil, pr
 	}
 	in := map[string]any{}

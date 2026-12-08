@@ -2,7 +2,7 @@
 -- Hours and vacation balances per user in reach over [date_from, date_to], nothing after today, in minutes.
 -- Carried = done minus due from the first work period of the user to date_from excluded.
 -- @anchor user_id user
--- @needs activity
+-- @permission activity
 select u.id as user_id, k.carried_min, k.due_min, k.done_min, k.carried_min + k.done_min - k.due_min as balance_min,
        k.vac_carried_min, k.vac_available_min, k.vac_taken_min, k.vac_carried_min + k.vac_available_min - k.vac_taken_min as vac_balance_min
 from "user" u

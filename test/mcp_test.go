@@ -45,7 +45,7 @@ func TestMCP(t *testing.T) {
 	}
 	alice, boss := session("user"), session("boss")
 	if a, b := tools(alice), tools(boss); slices.Contains(a, "entry.validate") || !slices.Contains(b, "entry.validate") || !slices.Contains(a, "entry_grid") {
-		t.Fatalf("tools by capability: alice %v, boss %v", a, b)
+		t.Fatalf("tools by permission: alice %v, boss %v", a, b)
 	}
 
 	res, err := alice.CallTool(ctx, &mcp.CallToolParams{Name: "entry_grid", Arguments: map[string]any{"sort": []any{map[string]any{"col": "day"}}}})

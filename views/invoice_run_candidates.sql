@@ -1,7 +1,7 @@
 -- name: InvoiceRunCandidates :many
 -- Projects with billable activities over a period and no draft invoice overlapping it: the invoices a run creates.
 -- @anchor none
--- @needs invoice
+-- @permission invoice
 select f.project_id, @date_from::date as date_from, @date_to::date as date_to
 from billable_activity b
 join folder f on f.id = b.folder_id

@@ -341,14 +341,14 @@ func (b *booter) bootViews(ctx context.Context) {
 		if t.root.Anchor != nil {
 			params, where = []string{"reach"}, " where "+t.reachFilter(1)
 		}
-		b.view(ctx, &View{Name: t.Name, Needs: t.Read, Anchor: t.root.Anchor, Description: t.Description, Subject: t.decl.DeclaredBy,
+		b.view(ctx, &View{Name: t.Name, Permission: t.Read, Anchor: t.root.Anchor, Description: t.Description, Subject: t.decl.DeclaredBy,
 			Owner: t.Root, sql: mark(t.Name, "select * from "+ident(t.source)+" r"+where), params: params}, nil, t)
 		if b.Queries[pascal(t.Name)+"Lookup"] == nil {
 			label := "r.id::text"
 			if t.Label != "" {
 				label = "r." + ident(t.Label) + "::text"
 			}
-			b.view(ctx, &View{Name: t.Name + ".lookup", Needs: t.Read, Anchor: t.root.Anchor, Subject: t.decl.DeclaredBy, Owner: t.Root,
+			b.view(ctx, &View{Name: t.Name + ".lookup", Permission: t.Read, Anchor: t.root.Anchor, Subject: t.decl.DeclaredBy, Owner: t.Root,
 				sql: mark(t.Name+".lookup", "select r.id, "+label+" as label from "+ident(t.Name)+" r"+where), params: params}, []bool{true, false}, nil)
 		}
 	}
@@ -365,7 +365,7 @@ func (b *booter) bootViews(ctx context.Context) {
 			continue
 		}
 		sub := b.querySubject(name)
-		v := &View{Name: viewName(name), Needs: q.Needs, Anchor: q.Anchor, Description: q.Description, Subject: sub, Owner: aggregate(sub),
+		v := &View{Name: viewName(name), Permission: q.Permission, Anchor: q.Anchor, Description: q.Description, Subject: sub, Owner: aggregate(sub),
 			sql: mark(name, q.Text), params: q.Params, history: name == "History", source: q.Source}
 		if b.views[v.Name] != nil {
 			b.fail("query %s: view name %s already taken by a generic view", name, v.Name)
@@ -495,7 +495,7 @@ func (b *booter) bootCommands(ctx context.Context) {
 				when, ensure = "editable", "editable"
 			}
 			b.addCommand(&Command{Name: t.Name + "." + kind, Table: t.Name, Kind: kind, Input: input, When: when, Ensure: ensure,
-				Needs: t.Write, Effects: []EffectWrite{}, Stamps: []StampDecl{}, table: t, ensureT: t.root, ensureA: ensure})
+				Permission: t.Write, Effects: []EffectWrite{}, Stamps: []StampDecl{}, table: t, ensureT: t.root, ensureA: ensure})
 		}
 		add("create", "", "editable", writable)
 		if !t.decl.AppendOnly {
@@ -513,10 +513,10 @@ func (b *booter) bootCommands(ctx context.Context) {
 				continue
 			}
 			c.Table = d.On
-			c.Needs = c.table.Write
+			c.Permission = c.table.Write
 		}
-		if d.Needs != nil {
-			c.Needs = *d.Needs
+		if d.Permission != nil {
+			c.Permission = *d.Permission
 		}
 		if c.table == nil && (c.When != "" || c.Ensure != "" || !c.Rootless && d.Run == nil) {
 			b.fail("command %s: When, Ensure and ids need On(table)", d.Name)
@@ -642,7 +642,7 @@ func (b *booter) effect(ctx context.Context, q *Query, c *Command) *effect {
 }
 
 func (b *booter) meta() {
-	b.Meta.Functions = nonNil(b.Meta.Enums["fn"])
+	b.Meta.Permissions = nonNil(b.Meta.Enums["permission"])
 	rank := func(s Screen) int {
 		if i := slices.Index(b.NavOrder, s.ID); i >= 0 {
 			return i

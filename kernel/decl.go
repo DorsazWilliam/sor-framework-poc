@@ -36,17 +36,17 @@ type AnchorDecl struct {
 
 // CommandDecl declares a command.
 type CommandDecl struct {
-	Name     string
-	On       string
-	Rootless bool
-	When     string
-	Ensure   string
-	Effects  []string
-	Needs    *string // nil = the Write capability of its table
-	Reach    string
-	Run      *RunDecl
-	Stamps   []StampDecl // the stamps it sets
-	Clears   string      // the command whose stamps it clears
+	Name       string
+	On         string
+	Rootless   bool
+	When       string
+	Ensure     string
+	Effects    []string
+	Permission *string // nil = the Write permission of its table
+	Reach      string
+	Run        *RunDecl
+	Stamps     []StampDecl // the stamps it sets
+	Clears     string      // the command whose stamps it clears
 }
 
 // StampDecl is a stamp (MODEL §1): columns of a table that a decision sets, written by its command alone and by the
@@ -290,11 +290,11 @@ func Anchor(column, reach string) TableOpt {
 	return func(t *TableDecl) { t.Anchor = &AnchorDecl{column, reach} }
 }
 
-// Any is the capability of every authenticated principal, said explicitly: nothing is open by default.
+// Any is the permission of every authenticated principal, said explicitly: nothing is open by default.
 const Any = "any"
 
-func Read(fn string) TableOpt  { return func(t *TableDecl) { t.Read = fn } }
-func Write(fn string) TableOpt { return func(t *TableDecl) { t.Write = fn } }
+func Read(permission string) TableOpt  { return func(t *TableDecl) { t.Read = permission } }
+func Write(permission string) TableOpt { return func(t *TableDecl) { t.Write = permission } }
 func Guarded(columns ...string) TableOpt {
 	return func(t *TableDecl) { t.Guarded = append(t.Guarded, columns...) }
 }
@@ -340,7 +340,9 @@ func Ensure(action string) CommandOpt { return func(c *CommandDecl) { c.Ensure =
 func Effect(queries ...string) CommandOpt {
 	return func(c *CommandDecl) { c.Effects = append(c.Effects, queries...) }
 }
-func Needs(fn string) CommandOpt   { return func(c *CommandDecl) { c.Needs = &fn } }
+func Permission(permission string) CommandOpt {
+	return func(c *CommandDecl) { c.Permission = &permission }
+}
 func Reach(name string) CommandOpt { return func(c *CommandDecl) { c.Reach = name } }
 
 // Stamps declares that the command sets the stamp columns of table: it alone sets them, the commands that Clears it

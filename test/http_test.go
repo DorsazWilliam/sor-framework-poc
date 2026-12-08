@@ -44,7 +44,7 @@ func TestHTTP(t *testing.T) {
 		t.Fatalf("unknown subject: %d %v", res.StatusCode, m)
 	}
 	res, m, _ := do("GET", "/api/me", "agent-user", "")
-	if res.StatusCode != 200 || m["id"].(float64) != 4 || m["self"].(float64) != 2 || m["for"].(map[string]any)["name"] != "Alice" || len(m["functions"].([]any)) != 1 ||
+	if res.StatusCode != 200 || m["id"].(float64) != 4 || m["self"].(float64) != 2 || m["for"].(map[string]any)["name"] != "Alice" || len(m["permissions"].([]any)) != 1 ||
 		m["reach"].(map[string]any)["self"].([]any)[0].(float64) != 2 {
 		t.Fatalf("me as agent for alice: %v", m)
 	}
@@ -74,7 +74,7 @@ func TestHTTP(t *testing.T) {
 	if _, _, body := do("GET", "/screens/x", "", ""); body != "<p>app" {
 		t.Fatalf("spa fallback: %s", body)
 	}
-	// The meta served to a principal holds what its capability permits only.
+	// The meta served to a principal holds what its permissions permit only.
 	names := func(m map[string]any, key string) []any {
 		var out []any
 		for _, x := range m[key].([]any) {
@@ -84,7 +84,7 @@ func TestHTTP(t *testing.T) {
 	}
 	_, m, _ = do("GET", "/api/meta", "user", "")
 	if !slices.Contains(names(m, "views"), "entry_grid") || slices.Contains(names(m, "commands"), "entry.validate") ||
-		slices.Contains(names(m, "views"), "entry_run_candidates") || slices.Contains(names(m, "tables"), "connection") || m["functions"].([]any)[0] != "entry" {
+		slices.Contains(names(m, "views"), "entry_run_candidates") || slices.Contains(names(m, "tables"), "connection") || m["permissions"].([]any)[0] != "entry" {
 		t.Fatalf("meta of alice: %v", m)
 	}
 	if _, m, _ = do("GET", "/api/meta", "boss", ""); !slices.Contains(names(m, "commands"), "entry.validate") {

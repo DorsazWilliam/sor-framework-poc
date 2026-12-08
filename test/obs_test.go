@@ -198,8 +198,8 @@ func TestRefusalMetric(t *testing.T) {
 			t.Fatalf("refusal of condition %s not counted: %v", cond, got)
 		}
 	}
-	if got["entry.validate capability validate"] == 0 {
-		t.Fatalf("refusal by capability not counted: %v", got)
+	if got["entry.validate permission validate"] == 0 {
+		t.Fatalf("refusal by permission not counted: %v", got)
 	}
 }
 
@@ -207,7 +207,7 @@ func TestRefusalMetric(t *testing.T) {
 func TestSourceViews(t *testing.T) {
 	telemetry()
 	k := setup(t)
-	execSQL(t, k.Pool, "update person set functions = functions || '{system}' where subject = 'boss'")
+	execSQL(t, k.Pool, "update person set permissions = permissions || '{system}' where subject = 'boss'")
 	boss := principal(t, k, "boss")
 	const call = "0af76519-16cd-43dd-8448-eb211c80319c"
 	if rows := view(t, k, boss, "call_spans", `{"params":{"call":"`+call+`"}}`); len(rows) != 0 {
@@ -246,6 +246,6 @@ func TestSourceViews(t *testing.T) {
 		t.Fatalf("logs of a backend without them: %v", rows)
 	}
 	if _, err := k.View(context.Background(), principal(t, k, "user"), "budgets", nil); err == nil {
-		t.Fatal("budgets read without the capability system")
+		t.Fatal("budgets read without the permission system")
 	}
 }

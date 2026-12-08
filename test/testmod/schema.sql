@@ -1,4 +1,4 @@
-create type fn as enum ('entry', 'admin', 'validate', 'system');
+create type permission as enum ('entry', 'admin', 'validate', 'system');
 create type person_kind as enum ('human', 'agent', 'service');
 
 create table org (
@@ -14,7 +14,7 @@ create table person (
     name text not null,
     lang text not null default 'fr',
     manager_id bigint references person,
-    functions fn[] not null default '{}'
+    permissions permission[] not null default '{}'
 );
 comment on table person is 'A principal.';
 comment on column person.name is 'Display name.';

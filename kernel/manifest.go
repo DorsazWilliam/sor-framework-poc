@@ -19,7 +19,7 @@ type Query struct {
 	NotNull     []bool   // per output column, from sqlc
 	Anchor      *AnchorDecl
 	AnchorNone  bool
-	Needs       string
+	Permission  string
 	Source      *Source // @source <kind> <query>
 	Description string
 	File        string
@@ -76,8 +76,8 @@ func parseManifest(data []byte) (map[string]*Query, []string, error) {
 				q.AnchorNone = true
 			case len(f) == 3 && f[0] == "@anchor":
 				q.Anchor = &AnchorDecl{f[1], f[2]}
-			case len(f) == 2 && f[0] == "@needs":
-				q.Needs = f[1]
+			case len(f) == 2 && f[0] == "@permission":
+				q.Permission = f[1]
 			case len(f) > 2 && f[0] == "@source":
 				query := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "@source"))
 				q.Source = &Source{Kind: f[1], Query: strings.TrimSpace(strings.TrimPrefix(query, f[1]))}
@@ -113,30 +113,30 @@ func snake(s string) string {
 	return b.String()
 }
 
-var fnEnum = regexp.MustCompile(`(?is)create\s+type\s+(?:public\.)?fn\s+as\s+enum\s*\(([^)]*)\)`)
+var permissionEnum = regexp.MustCompile(`(?is)create\s+type\s+(?:public\.)?permission\s+as\s+enum\s*\(([^)]*)\)`)
 
-// schemaFunctions reads the capability functions: the values of enum fn in the schemas of the subjects.
-func schemaFunctions(subjects []Subject) []string {
-	var fns []string
+// schemaPermissions reads the permissions: the values of enum permission in the schemas of the subjects.
+func schemaPermissions(subjects []Subject) []string {
+	var permissions []string
 	for _, sub := range subjects {
-		for _, g := range fnEnum.FindAllStringSubmatch(sub.Schema(), -1) {
+		for _, g := range permissionEnum.FindAllStringSubmatch(sub.Schema(), -1) {
 			for v := range strings.SplitSeq(g[1], ",") {
-				fns = append(fns, strings.Trim(strings.TrimSpace(v), "'"))
+				permissions = append(permissions, strings.Trim(strings.TrimSpace(v), "'"))
 			}
 		}
 	}
-	return fns
+	return permissions
 }
 
 // Static is the registry known without a database: declarations and manifest.
 type Static struct {
 	*Registry
-	Subjects  []Subject // in schema order
-	Queries   map[string]*Query
-	Functions []string
-	problems  []string
-	stmts     map[string][]statement // by subject key
-	creator   map[string]string      // name created → subject key
+	Subjects    []Subject // in schema order
+	Queries     map[string]*Query
+	Permissions []string
+	problems    []string
+	stmts       map[string][]statement // by subject key
+	creator     map[string]string      // name created → subject key
 }
 
 // Load registers Core then the subjects, by place then by name, then the kernel's screens; it orders the subjects in
@@ -167,19 +167,19 @@ func Load(manifestJSON []byte, subjects ...Subject) (*Static, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Static{Registry: r, Subjects: subjects, Queries: qs, Functions: schemaFunctions(subjects), problems: problems, stmts: stmts,
+	return &Static{Registry: r, Subjects: subjects, Queries: qs, Permissions: schemaPermissions(subjects), problems: problems, stmts: stmts,
 		creator: creator}, nil
 }
 
 // CheckStatic lists the violations visible without a database. labels is labels/fr.json, or nil.
 func (s *Static) CheckStatic(labels map[string]string) []string {
 	p := slices.Clone(s.problems)
-	fn := func(where, what, f string) {
+	permission := func(where, what, f string) {
 		switch {
 		case f == "":
-			p = append(p, fmt.Sprintf("%s: missing %s (a value of enum fn, or any)", where, what))
-		case f != Any && !slices.Contains(s.Functions, f):
-			p = append(p, fmt.Sprintf("%s: function %q is not a value of enum fn", where, f))
+			p = append(p, fmt.Sprintf("%s: missing %s (a value of enum permission, or any)", where, what))
+		case f != Any && !slices.Contains(s.Permissions, f):
+			p = append(p, fmt.Sprintf("%s: permission %q is not a value of enum permission", where, f))
 		}
 	}
 	used := map[string]bool{} // the :exec queries referenced by commands
@@ -205,7 +205,7 @@ func (s *Static) CheckStatic(labels map[string]string) []string {
 		case q.Anchor != nil && !slices.Contains(q.Params, "reach"):
 			p = append(p, fmt.Sprintf("query %s: anchored on %s but has no @reach param", name, q.Anchor.Column))
 		}
-		fn("query "+name, "@needs", q.Needs)
+		permission("query "+name, "@permission", q.Permission)
 		if s := q.Source; s != nil {
 			if sourceKinds[s.Kind] == nil {
 				p = append(p, fmt.Sprintf("query %s: @source %s is not a kind of source (trace, traces, metrics, logs)", name, s.Kind))
@@ -228,8 +228,8 @@ func (s *Static) CheckStatic(labels map[string]string) []string {
 				p = append(p, fmt.Sprintf("command %s: effect query %s is %s, not :exec", c.Name, e, q.Cmd))
 			}
 		}
-		if c.Needs != nil || c.On == "" {
-			fn("command "+c.Name, "Needs", deref(c.Needs))
+		if c.Permission != nil || c.On == "" {
+			permission("command "+c.Name, "Permission", deref(c.Permission))
 		}
 		if c.On == "" && !c.Rootless && c.Run == nil {
 			p = append(p, fmt.Sprintf("command %s: needs On(table) or Rootless()", c.Name))
@@ -240,8 +240,8 @@ func (s *Static) CheckStatic(labels map[string]string) []string {
 	}
 	for _, name := range s.tableSeq {
 		t := s.Tables[name]
-		fn("table "+name, "Read", t.Read)
-		fn("table "+name, "Write", t.Write)
+		permission("table "+name, "Read", t.Read)
+		permission("table "+name, "Write", t.Write)
 	}
 	if labels != nil {
 		for _, k := range s.labelKeys() {
@@ -286,8 +286,8 @@ func (s *Static) labelKeys() []string {
 			}
 		}
 	}
-	for _, f := range s.Functions {
-		keys["fn."+f] = true
+	for _, f := range s.Permissions {
+		keys["permission."+f] = true
 	}
 	var walk func([]Screen)
 	walk = func(ss []Screen) {

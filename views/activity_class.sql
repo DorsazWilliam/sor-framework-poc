@@ -27,7 +27,7 @@ comment on column activity_class.amount is 'Share of the amount, weighted by the
 -- name: ActivityClass :many
 -- Split of an activity by hour class, plus the part outside any class.
 -- @anchor user_id user
--- @needs activity
+-- @permission activity
 select c.*
 from activity_class c
 where c.activity_id = @activity_id and c.user_id = any(@reach::bigint[])

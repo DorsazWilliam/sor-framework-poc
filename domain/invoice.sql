@@ -163,7 +163,7 @@ comment on column invoice_line.amount is 'Amount of the activity, or amount bill
 -- name: InvoiceDocument :one
 -- The JSON document of an invoice: company, client, project, period, lines, expenses, totals.
 -- @anchor none
--- @needs invoice
+-- @permission invoice
 select d.invoice_id, d.document
 from invoice_document d
 where d.invoice_id = @invoice_id;

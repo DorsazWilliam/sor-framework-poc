@@ -59,7 +59,7 @@ type View struct {
 	Params      []Col       `json:"params"`
 	Columns     []Col       `json:"columns"`
 	Roots       []string    `json:"roots"`
-	Needs       string      `json:"needs"`
+	Permission  string      `json:"permission"`
 	Anchor      *AnchorDecl `json:"anchor,omitempty"`
 	Subject     string      `json:"subject" doc:"Subject whose file writes the view, <place>/<name>; a generic view, the subject declaring its table"`
 	Owner       string      `json:"owner,omitempty" doc:"Root whose aggregate's rows the view lists, one row per row; empty when its row is no aggregate's"`
@@ -83,7 +83,7 @@ type Command struct {
 	When        string        `json:"when,omitempty"`
 	Ensure      string        `json:"ensure,omitempty"`
 	Reach       string        `json:"reach,omitempty"`
-	Needs       string        `json:"needs"`
+	Permission  string        `json:"permission"`
 	Effects     []EffectWrite `json:"effects" doc:"What each statement of its effect writes, in order"`
 	Stamps      []StampDecl   `json:"stamps" doc:"The stamps it sets"`
 	Clears      string        `json:"clears,omitempty" doc:"The command whose stamps it clears"`
@@ -98,23 +98,23 @@ type Command struct {
 }
 
 type Meta struct {
-	Version   string              `json:"version" doc:"Fingerprint of the registry"`
-	Tables    []*Table            `json:"tables"`
-	Views     []*View             `json:"views"`
-	Commands  []*Command          `json:"commands"`
-	Screens   []Screen            `json:"screens"`
-	Enums     map[string][]string `json:"enums"`
-	Functions []string            `json:"functions"`
-	Groups    []string            `json:"groups"`
-	Icons     map[string]string   `json:"group_icons" doc:"Icon of a group, by group"`
+	Version     string              `json:"version" doc:"Fingerprint of the registry"`
+	Tables      []*Table            `json:"tables"`
+	Views       []*View             `json:"views"`
+	Commands    []*Command          `json:"commands"`
+	Screens     []Screen            `json:"screens"`
+	Enums       map[string][]string `json:"enums"`
+	Permissions []string            `json:"permissions"`
+	Groups      []string            `json:"groups"`
+	Icons       map[string]string   `json:"group_icons" doc:"Icon of a group, by group"`
 }
 
-// Permitted is the registry served to p (GET /api/meta, MCP): the views and commands its capability permits,
+// Permitted is the registry served to p (GET /api/meta, MCP): the views and commands its permissions permit,
 // the tables it reads or those commands act on (with their roots), the screens left with a view.
 func (k *Kernel) Permitted(p *Principal) Meta {
 	m := k.Meta
-	m.Views = slices.DeleteFunc(slices.Clone(m.Views), func(v *View) bool { return p.can(v.Needs) != nil })
-	m.Commands = slices.DeleteFunc(slices.Clone(m.Commands), func(c *Command) bool { return p.can(c.Needs) != nil })
+	m.Views = slices.DeleteFunc(slices.Clone(m.Views), func(v *View) bool { return p.can(v.Permission) != nil })
+	m.Commands = slices.DeleteFunc(slices.Clone(m.Commands), func(c *Command) bool { return p.can(c.Permission) != nil })
 	used := map[*Table]bool{}
 	for _, c := range m.Commands {
 		if c.table != nil {
@@ -155,14 +155,14 @@ func permittedScreens(ss []Screen, views []*View, commands []*Command) []Screen 
 
 // Me is the JSON of GET /api/me.
 type Me struct {
-	ID        int64              `json:"id"`
-	Self      int64              `json:"self" doc:"The effective identity: the human an agent acts for"`
-	Name      string             `json:"name"`
-	Kind      string             `json:"kind"`
-	Lang      string             `json:"lang" enum:"fr,de,en"`
-	Functions []string           `json:"functions"`
-	Reach     map[string][]int64 `json:"reach"`
-	For       *MeFor             `json:"for,omitempty"`
+	ID          int64              `json:"id"`
+	Self        int64              `json:"self" doc:"The effective identity: the human an agent acts for"`
+	Name        string             `json:"name"`
+	Kind        string             `json:"kind"`
+	Lang        string             `json:"lang" enum:"fr,de,en"`
+	Permissions []string           `json:"permissions"`
+	Reach       map[string][]int64 `json:"reach"`
+	For         *MeFor             `json:"for,omitempty"`
 }
 
 type MeFor struct {
@@ -176,7 +176,7 @@ type Problem struct {
 	Title      string         `json:"title"`
 	Code       string         `json:"code" enum:"unauthenticated,forbidden,not_found,rejected,constraint,invalid,internal"`
 	Detail     string         `json:"detail,omitempty"`
-	Needs      string         `json:"needs,omitempty"`
+	Permission string         `json:"permission,omitempty"`
 	Action     string         `json:"action,omitempty"`
 	Rejected   []Rejected     `json:"rejected,omitempty"`
 	Constraint string         `json:"constraint,omitempty"`

@@ -146,7 +146,7 @@ comment on column expense_p.billed_amount is 'Amount billed: frozen, else 0 (use
 -- name: Timesheet :many
 -- Activities of a user over a period, with the billing of their task, by date and start.
 -- @anchor user_id user
--- @needs activity
+-- @permission activity
 select a.*, t.billing
 from activity_p a
 left join task t on t.id = a.task_id
@@ -156,7 +156,7 @@ order by a.date, a.start_tod, a.id;
 -- name: ActivityGrid :many
 -- Activities in reach over a period. Unordered: the wrap sorts, so a page stops early.
 -- @anchor user_id user
--- @needs activity
+-- @permission activity
 select a.*
 from activity_p a
 where a.date between @date_from and @date_to and a.user_id = any(@reach::bigint[]);
@@ -164,7 +164,7 @@ where a.date between @date_from and @date_to and a.user_id = any(@reach::bigint[
 -- name: ActivityTeam :many
 -- Activities of the team over a period; the validation list filters them by the action validatable. Unordered: the wrap sorts.
 -- @anchor user_id team
--- @needs validation
+-- @permission validation
 select a.*
 from activity_p a
 where a.date between @date_from and @date_to and a.user_id = any(@reach::bigint[]);
@@ -172,7 +172,7 @@ where a.date between @date_from and @date_to and a.user_id = any(@reach::bigint[
 -- name: ExpenseByActivity :many
 -- Expense lines of an activity with their amounts and whether their type goes by quantity.
 -- @anchor user_id user
--- @needs expense
+-- @permission expense
 select e.*, t.by_quantity
 from expense_p e
 left join expense_type t on t.id = e.expense_type_id
@@ -182,7 +182,7 @@ order by e.id;
 -- name: ExpenseReceipt :many
 -- Expenses of activities that have a receipt, with the hash of the receipt file: the input of the OCR.
 -- @anchor user_id user
--- @needs ocr
+-- @permission ocr
 select e.id, e.activity_id, e.receipt_file_id, f.hash
 from expense_p e
 join file f on f.id = e.receipt_file_id

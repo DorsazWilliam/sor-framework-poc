@@ -2128,7 +2128,7 @@
                 "array_dims": 0
               },
               {
-                "name": "functions",
+                "name": "permissions",
                 "not_null": true,
                 "is_array": true,
                 "comment": "",
@@ -2145,7 +2145,7 @@
                 "type": {
                   "catalog": "",
                   "schema": "",
-                  "name": "fn"
+                  "name": "permission"
                 },
                 "is_sqlc_slice": false,
                 "embed_table": null,
@@ -2886,7 +2886,7 @@
             "comment": "Lifecycle of a run."
           },
           {
-            "name": "fn",
+            "name": "permission",
             "vals": [
               "entry",
               "admin",
@@ -68059,7 +68059,7 @@
         " Events of a root, newest first, each with its call: those of the partitions, then those the kernel read from the",
         " archive files (@archived). Served after the root is read through its list view.",
         " @anchor none",
-        " @needs any"
+        " @permission any"
       ],
       "filename": "queries.sql",
       "insert_into_table": null
@@ -68388,7 +68388,7 @@
         " Calls of the kernel slower than 100 ms over the last week, from the tracing backend: the registry key, when, how long,",
         " the principal and the database round trips.",
         " @anchor none",
-        " @needs system",
+        " @permission system",
         " @source traces { name =~ \"(command|view|job|mcp) .+\" \u0026\u0026 duration \u003e 100ms } | select(span.sor.principal, span.sor.rt)"
       ],
       "filename": "queries.sql",
@@ -68562,7 +68562,7 @@
       "comments": [
         " Job attempts that failed over the last week, from the tracing backend: the job, when, its attempt and its error.",
         " @anchor none",
-        " @needs system",
+        " @permission system",
         " @source traces { name =~ \"job .+\" \u0026\u0026 status = error } | select(span.sor.attempt, statusMessage)"
       ],
       "filename": "queries.sql",
@@ -68690,10 +68690,10 @@
         }
       ],
       "comments": [
-        " Commands refused over the last day, from the metrics backend: by command, kind (capability, not_found, rejection)",
+        " Commands refused over the last day, from the metrics backend: by command, kind (permission, not_found, rejection)",
         " and false condition.",
         " @anchor none",
-        " @needs system",
+        " @permission system",
         " @source metrics sum by (command, kind, condition) (increase(sor_refusal_total[1d]))"
       ],
       "filename": "queries.sql",
@@ -68868,7 +68868,7 @@
         " The budgets of the registry and the p95 over one hour of their histogram, from the metrics backend; exceeded when the",
         " p95 is over the budget.",
         " @anchor none",
-        " @needs system",
+        " @permission system",
         " @source metrics max by (budget, histogram, sor_name) (sor_budget_milliseconds) or label_replace(1000 * histogram_quantile(0.95, sum by (le, sor_name) (rate(sor_browser_duration_seconds_bucket[1h]))), \"histogram\", \"browser\", \"\", \"\") or label_replace(1000 * histogram_quantile(0.95, sum by (le, sor_name) (rate(sor_command_duration_seconds_bucket[1h]))), \"histogram\", \"command\", \"\", \"\") or label_replace(1000 * histogram_quantile(0.95, sum by (le, sor_name) (rate(sor_view_duration_seconds_bucket[1h]))), \"histogram\", \"view\", \"\", \"\") or label_replace(1000 * histogram_quantile(0.95, sum by (le, sor_name) (rate(sor_job_duration_seconds_bucket[1h]))), \"histogram\", \"job\", \"\", \"\")"
       ],
       "filename": "queries.sql",
@@ -69133,7 +69133,7 @@
       "comments": [
         " Spans of a call, from the tracing backend: what ran, when, how long, its database round trips and how it ended.",
         " @anchor none",
-        " @needs system",
+        " @permission system",
         " @source trace ${call}"
       ],
       "filename": "queries.sql",
@@ -69289,7 +69289,7 @@
         " False conditions of the commands a call refused, from the tracing backend: the command, the kind of refusal, the",
         " condition.",
         " @anchor none",
-        " @needs system",
+        " @permission system",
         " @source trace ${call}"
       ],
       "filename": "queries.sql",
@@ -69466,7 +69466,7 @@
       "comments": [
         " Log lines of a call, from the logs backend.",
         " @anchor none",
-        " @needs system",
+        " @permission system",
         " @source logs {service_name=\"sor\"} | trace_id=\"${call}\""
       ],
       "filename": "queries.sql",
@@ -69768,13 +69768,13 @@
       "comments": [
         " Rows a call changed: its events.",
         " @anchor none",
-        " @needs system"
+        " @permission system"
       ],
       "filename": "queries.sql",
       "insert_into_table": null
     },
     {
-      "text": "select p.subject, p.id, p.kind, p.name, p.lang, p.functions,\n       jsonb_build_object(\n         'team', coalesce((select jsonb_agg(t.id) from person t where t.manager_id = p.id), '[]'::jsonb),\n         'user', jsonb_build_array(p.id) || coalesce((select jsonb_agg(t.id) from person t where t.manager_id = p.id), '[]'::jsonb)\n       ) as reach\nfrom person p\nwhere p.subject = any($1::text[])",
+      "text": "select p.subject, p.id, p.kind, p.name, p.lang, p.permissions,\n       jsonb_build_object(\n         'team', coalesce((select jsonb_agg(t.id) from person t where t.manager_id = p.id), '[]'::jsonb),\n         'user', jsonb_build_array(p.id) || coalesce((select jsonb_agg(t.id) from person t where t.manager_id = p.id), '[]'::jsonb)\n       ) as reach\nfrom person p\nwhere p.subject = any($1::text[])",
       "name": "Principal",
       "cmd": ":many",
       "columns": [
@@ -69909,7 +69909,7 @@
           "array_dims": 0
         },
         {
-          "name": "functions",
+          "name": "permissions",
           "not_null": true,
           "is_array": true,
           "comment": "",
@@ -69926,11 +69926,11 @@
           "type": {
             "catalog": "",
             "schema": "",
-            "name": "fn"
+            "name": "permission"
           },
           "is_sqlc_slice": false,
           "embed_table": null,
-          "original_name": "functions",
+          "original_name": "permissions",
           "unsigned": false,
           "array_dims": 1
         },
@@ -70259,7 +70259,7 @@
       "comments": [
         " Entries with the name of their person.",
         " @anchor person_id user",
-        " @needs entry"
+        " @permission entry"
       ],
       "filename": "queries.sql",
       "insert_into_table": null
@@ -70544,7 +70544,7 @@
       "comments": [
         " Entries a run creates on day: n of them, for person 1 before index split and person 2 after; index bad is too long.",
         " @anchor none",
-        " @needs admin"
+        " @permission admin"
       ],
       "filename": "queries.sql",
       "insert_into_table": null

@@ -18,10 +18,10 @@ import (
 
 const fixture = `
 insert into org (name) values ('Org');
-insert into person (subject, name, functions) values ('boss', 'Boss', '{entry,validate,admin}');
-insert into person (subject, name, manager_id, functions) values ('user', 'Alice', 1, '{entry}');
-insert into person (subject, name, functions) values ('bob', 'Bob', '{entry}');
-insert into person (subject, name, kind, functions) values ('agent-user', 'Bot', 'agent', '{entry,validate}');
+insert into person (subject, name, permissions) values ('boss', 'Boss', '{entry,validate,admin}');
+insert into person (subject, name, manager_id, permissions) values ('user', 'Alice', 1, '{entry}');
+insert into person (subject, name, permissions) values ('bob', 'Bob', '{entry}');
+insert into person (subject, name, kind, permissions) values ('agent-user', 'Bot', 'agent', '{entry,validate}');
 insert into entry (person_id, day, worked_min, note) values
   (2, '2026-11-02', 60, 'a1'), (2, '2026-11-03', 120, 'a2'), (3, '2026-11-02', 30, 'b1'), (1, '2026-11-04', 90, 'boss');
 insert into entry_line (entry_id, label, line_min) values (1, 'x', 30), (1, 'y', 30);
@@ -192,8 +192,8 @@ func TestCommands(t *testing.T) {
 	alice, boss, bob := principal(t, k, "user"), principal(t, k, "boss"), principal(t, k, "bob")
 
 	pr := callErr(t, k, alice, "entry.validate", `{"ids":[1]}`, "forbidden")
-	if pr.Needs != "validate" {
-		t.Fatalf("needs: %v", pr.Needs)
+	if pr.Permission != "validate" {
+		t.Fatalf("permission: %v", pr.Permission)
 	}
 	callErr(t, k, bob, "entry.update", `{"ids":[1],"note":"x"}`, "not_found")
 	callErr(t, k, alice, "entry.update", `{"ids":[999],"note":"x"}`, "not_found")
@@ -486,18 +486,18 @@ where datname = current_database() and query = 'listen sor_live' and pid <> pg_b
 
 func TestCheckStatic(t *testing.T) {
 	m := `{"queries":[
- {"name":"Good","cmd":":many","text":"select 1","comments":[" @anchor none"," @needs any"]},
- {"name":"NoNeeds","cmd":":many","text":"select 1","comments":[" @anchor none"]},
- {"name":"NoReach","cmd":":many","text":"select 1","comments":[" @anchor person_id user"," @needs any"]},
+ {"name":"Good","cmd":":many","text":"select 1","comments":[" @anchor none"," @permission any"]},
+ {"name":"NoPermission","cmd":":many","text":"select 1","comments":[" @anchor none"]},
+ {"name":"NoReach","cmd":":many","text":"select 1","comments":[" @anchor person_id user"," @permission any"]},
  {"name":"Bare","cmd":":one","text":"select 1","comments":[" Something."]},
- {"name":"BadNeeds","cmd":":many","text":"select 1","comments":[" @anchor none"," @needs nope"]},
+ {"name":"BadPermission","cmd":":many","text":"select 1","comments":[" @anchor none"," @permission nope"]},
  {"name":"Orphan","cmd":":exec","text":"update org set name = 'x'","comments":[]}]}`
 	s, err := kernel.Load([]byte(m), testmod.Subject)
 	if err != nil {
 		t.Fatal(err)
 	}
 	got := strings.Join(s.CheckStatic(nil), "\n")
-	for _, want := range []string{"query NoReach: anchored", "query Bare: missing @anchor", `query BadNeeds: function "nope"`,
+	for _, want := range []string{"query NoReach: anchored", "query Bare: missing @anchor", `query BadPermission: permission "nope"`,
 		"query Orphan: :exec query referenced by no command", "effect query EntryValidate is not in the manifest"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing violation %q in:\n%s", want, got)

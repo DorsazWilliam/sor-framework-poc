@@ -54,12 +54,12 @@ type docsJob struct {
 	Unique bool   `json:"unique,omitempty"`
 }
 
-// docsRole is a group: the functions it grants and the extents of the team reach it grants (user_group_team).
+// docsRole is a group: the permissions it grants and the extents of the team reach it grants (user_group_team).
 type docsRole struct {
-	Name      string   `json:"name"`
-	Admin     bool     `json:"admin"`
-	Functions []string `json:"functions"`
-	Team      []string `json:"team"`
+	Name        string   `json:"name"`
+	Admin       bool     `json:"admin"`
+	Permissions []string `json:"permissions"`
+	Team        []string `json:"team"`
 }
 
 // docs writes the documentation site to path.
@@ -106,11 +106,11 @@ func docs(ctx context.Context, path string) error {
 	return os.WriteFile(path, page, 0o644)
 }
 
-// roles reads the groups, their functions and the team extents they grant.
+// roles reads the groups, their permissions and the team extents they grant.
 func roles(ctx context.Context, pool *pgxpool.Pool) ([]docsRole, error) {
 	rows, err := pool.Query(ctx, `
 select g.name, g.admin,
-       array(select f.fn::text from user_group_fn f where f.user_group_id = g.id order by f.fn),
+       array(select p.permission::text from user_group_permission p where p.user_group_id = g.id order by p.permission),
        array(select t.team::text from user_group_team t where t.user_group_id = g.id order by t.team)
 from user_group g order by g.admin desc, g.name`)
 	if err != nil {
@@ -119,7 +119,7 @@ from user_group g order by g.admin desc, g.name`)
 	out := []docsRole{}
 	for rows.Next() {
 		var r docsRole
-		if err := rows.Scan(&r.Name, &r.Admin, &r.Functions, &r.Team); err != nil {
+		if err := rows.Scan(&r.Name, &r.Admin, &r.Permissions, &r.Team); err != nil {
 			return nil, err
 		}
 		out = append(out, r)

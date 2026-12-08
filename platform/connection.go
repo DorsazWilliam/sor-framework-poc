@@ -1,5 +1,5 @@
 // Package platform declares what the application says on the kernel's aggregates (connection, delivery, file): their
-// capabilities, projections and views, and the generic pull of connections, a connector translating.
+// permissions, projections and views, and the generic pull of connections, a connector translating.
 package platform
 
 import (
@@ -23,10 +23,10 @@ var connectors = map[string]struct {
 
 var _ = kernel.Declare(func(r *kernel.Registry) {
 	r.Table("connection", kernel.Read("accounting_sync"), kernel.Write("master_data"))
-	r.Command("connection.pull", kernel.On("connection"), kernel.Needs("master_data"))
+	r.Command("connection.pull", kernel.On("connection"), kernel.Permission("master_data"))
 	r.Job("connection.pull", pull, kernel.As("svc-accounting"), kernel.Every(5*time.Minute), kernel.Unique())
 	r.Reaction("connection.pull", "connection.pull")
-	r.Command("connection.advance", kernel.On("connection"), kernel.Effect("ConnectionAdvance"), kernel.Needs("accounting_sync"))
+	r.Command("connection.advance", kernel.On("connection"), kernel.Effect("ConnectionAdvance"), kernel.Permission("accounting_sync"))
 	for kind, c := range connectors {
 		r.Out(kind, c.out)
 	}

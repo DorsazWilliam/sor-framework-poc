@@ -24,6 +24,6 @@ comment on column delivery_state.last_detail is 'Detail of the last attempt.';
 -- name: ConnectionDelivery :many
 -- Deliveries with their connection and state; a connection lists its own by a filter on connection_id.
 -- @anchor none
--- @needs master_data
+-- @permission master_data
 select s.delivery_id as id, s.connection_id, s.root_table, s.root_id, s.created_at, s.state, s.attempts, s.last_at, s.last_status, s.last_detail
 from delivery_state s;

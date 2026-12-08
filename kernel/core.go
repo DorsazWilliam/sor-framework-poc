@@ -9,7 +9,7 @@ import (
 //go:embed schema.sql
 var coreSchema string
 
-// Core is the kernel's own subject; it comes first. The rows of run and saved_view are their owner's; the capabilities
+// Core is the kernel's own subject; it comes first. The rows of run and saved_view are their owner's; the permissions
 // on file, connection, delivery and delivery_result are the application's (platform/), declaring the table again
 // (options add up), as it adds options to a command by declaring it again.
 var Core = Subject{Place: "kernel", Name: "kernel", SQL: coreSchema, Register: func(r *Registry) {

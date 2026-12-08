@@ -76,7 +76,7 @@ func (b *booter) bootJobs(ctx context.Context) {
 	workers := river.NewWorkers()
 	river.AddWorker(workers, &worker{k: b.Kernel})
 	driver := riverpgxv5.New(b.Pool)
-	// reads the server capabilities now rather than in the first command that inserts a job
+	// asks the Postgres server what it supports now rather than in the first command that inserts a job
 	if err := driver.GetExecutor().InitDriver(ctx); err != nil {
 		b.fail("jobs: %v", err)
 	}
