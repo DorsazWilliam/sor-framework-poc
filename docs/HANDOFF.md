@@ -1,18 +1,23 @@
 # Handoff
 
-State of the work on 2026-12-02, written so it can be resumed from a fresh clone on another machine. The method is in [APPROACH.md](APPROACH.md); the standing rules are in `CLAUDE.md` at the root.
+State of the work on 2026-12-08, written so it can be resumed from a fresh clone on another machine. The method is in [APPROACH.md](APPROACH.md); the standing rules are in `CLAUDE.md` at the root.
 
 ## Latest (2026-12-08)
 
-D60, step 1 done (`55154b7`): no modules; one file per subject (`domain/`, `views/`, `screens/`, `platform/`, `services/`, `connectors/fakeacct/`), the schema order computed, `sor check` checks the place of every file; behaviour unchanged (test suite, `/api/meta` but for the description of `invoice.export`, OpenAPI, screenshots in `graphite`). Departures and findings are in D60: the kernel keeps its aggregates' tables, the nav order is `screens/nav.go`, an existing database does not migrate in place (drop the view `invoice_csv` by hand, or start from a fresh one).
+The work after `8ef46f7` is seven commits on `main`; the history it replaced is on the tag `backup/pre-cleanup-2026-12-08`.
 
-D60, step 2 done (`6e025d7`, `2194ad6`): architecture tests in `sor check` (`kernel/arch.go`): root graph without cycle (the schema order, cycle named edge by edge), writes of effects and stamps, imports, and against the database the reads through projections (`CheckReads`, column by column). Declarations: `Stamps`/`Clears` on commands; derived and in `/api/meta`: effect writes, condition sources, view subject and owner, `upstream` per root; team reach per group as the view `user_group_team`, read by `Principal`. The domain had no violation. Three departures from D60 as written are journaled there (reads by passed-through column, register appends, `Clears`); MODEL §1 and §2 still say the stricter rule.
+- Principle (`0db841a`): the business roots form a graph, child, under and reference, without cycles (MODEL §2).
+- D60, step 1 (`dde03a2`): no modules; one file per subject (`domain/`, `views/`, `screens/`, `platform/`, `services/`, `connectors/fakeacct/`), the schema order computed, `sor check` checks the place of every file; behaviour unchanged. Departures and findings are in D60: the kernel keeps its aggregates' tables, the nav order is `screens/nav.go`, an existing database does not migrate in place (drop the view `invoice_csv` by hand, or start from a fresh one).
+- D60, step 2 (`f9d72ea`): architecture tests in `sor check` (`kernel/arch.go`): root graph without cycle (the schema order, cycle named edge by edge), writes of effects and stamps, imports, and against the database the reads through projections (`CheckReads`, column by column). Declarations: `Stamps`/`Clears` on commands; derived and in `/api/meta`: effect writes, condition sources, view subject and owner, `upstream` per root; team reach per group as the view `user_group_team`, read by `Principal`. Three departures from D60 as written are journaled there; MODEL §1 and §2 still say the stricter rule.
+- D60, step 3 (`687d2a5`): `sor docs [--out <file>]` writes the documentation site, one HTML file without network (`gen/docs.html`, committed like `gen/openapi.json`), from the booted registry, the declarations `/api/meta` does not carry and the groups of the database; its overview is a layered graph of the business roots, or cards (SPEC §14). It needs the database.
+- D61 (`a2a2e9b`): `fn`, function and capability are renamed permission everywhere. An existing database does not migrate in place: run the renames of D61 by hand before `sor migrate`, or start from a fresh one; else the groups lose their permissions.
+- `00d3125`: `sor migrate` is idempotent; `invoice_line` names its null columns, which pgschema re-planned on every run otherwise.
+- `ed8eb05`: `RunJob` (and `sor job`) waits for a run of a unique kind that began before the call, then inserts its own; the archive test once failed on the periodic run started with the workers.
+- The remodel kit is gone; `docs/converge-kit/` keeps `CLAUDE.md`, `KICKOFF.md` and `docs/APPROACH.md`.
 
-D60, step 3 done (`71e98a1`): `sor docs [--out <file>]` writes the documentation site, one HTML file without network (`gen/docs.html`, committed like `gen/openapi.json`): the page `cmd/sor/docs.html`, Geist fonts inlined, data from the booted registry, the declarations `/api/meta` does not carry and the groups of the database (SPEC §14 Documentation). It needs the database. What the mockup guessed and no declaration gives is dropped (D60): lifecycle state names and per-state applicability, coverage of the reach `user`, `personal` columns.
+Verified on 2026-12-08, in a fresh compose project beside the PM's stack: `go build`, `go vet`, the test suite, `sor check --static` and `sor check`, `docker compose up` (app serves), `sor migrate` twice (no change), `sor seed demo` on a fresh database, `sor openapi` and `sor docs` (no diff), `svelte-check` and `npm run build`.
 
-Next on D60: none planned; open findings are in D60.
-
-D61 done (`52989f2`): `fn`, function and capability are renamed permission everywhere (schema, kernel, meta, OpenAPI, labels, UI, `sor docs`, SPEC). An existing database does not migrate in place: run the renames of D61 by hand before `sor migrate`, or start from a fresh one; else the groups lose their permissions.
+Next: none planned on D60 and D61; their open findings are in DECISIONS; the list under 2026-12-07 still holds.
 
 ## 2026-12-07
 
