@@ -3,7 +3,7 @@ package test
 import (
 	"testing"
 
-	"github.com/DorsazWilliam/sor-framework-poc/modules/time/adapters"
+	"github.com/DorsazWilliam/sor-framework-poc/services/ocr"
 )
 
 func TestReceiptAmount(t *testing.T) {
@@ -65,7 +65,7 @@ Betrag CHF 61.25`, "61.25"},
 		{"nothing", `Merci
 A bientôt`, ""},
 	} {
-		got, ok := adapters.ReceiptAmount(tc.text)
+		got, ok := ocr.ReceiptAmount(tc.text)
 		if got != tc.want || ok != (tc.want != "") {
 			t.Errorf("%s: got %q (%v), want %q", tc.name, got, ok, tc.want)
 		}

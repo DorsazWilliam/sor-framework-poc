@@ -32,7 +32,7 @@ import (
 
 const acctSecret = "acct-dev-secret"
 
-// buildDB creates the database sor_<name> with the schema of the modules of the build, its partitions and the jobs schema.
+// buildDB creates the database sor_<name> with the schema of the build, its partitions and the jobs schema.
 func buildDB(t *testing.T, name string) (*pgxpool.Pool, *kernel.Static) {
 	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
@@ -60,7 +60,7 @@ func buildDB(t *testing.T, name string) (*pgxpool.Pool, *kernel.Static) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	s, err := kernel.Load(gen.SQLC, sor.Modules...)
+	s, err := kernel.Load(gen.SQLC, sor.Subjects...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func buildDB(t *testing.T, name string) (*pgxpool.Pool, *kernel.Static) {
 	return pool, s
 }
 
-// setupSlice creates a database seeded with the demo data and boots the kernel of all modules on it, with the
+// setupSlice creates a database seeded with the demo data and boots the kernel of the build on it, with the
 // object storage and the accounting connection of the test environment.
 func setupSlice(t *testing.T) *kernel.Kernel {
 	t.Helper()

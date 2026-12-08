@@ -59,7 +59,7 @@ func setup(t *testing.T) *kernel.Kernel {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	s, err := kernel.Load(testmod.Manifest, testmod.Module)
+	s, err := kernel.Load(testmod.Manifest, testmod.Subject)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -492,7 +492,7 @@ func TestCheckStatic(t *testing.T) {
  {"name":"Bare","cmd":":one","text":"select 1","comments":[" Something."]},
  {"name":"BadNeeds","cmd":":many","text":"select 1","comments":[" @anchor none"," @needs nope"]},
  {"name":"Orphan","cmd":":exec","text":"update org set name = 'x'","comments":[]}]}`
-	s, err := kernel.Load([]byte(m), testmod.Module)
+	s, err := kernel.Load([]byte(m), testmod.Subject)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -506,7 +506,7 @@ func TestCheckStatic(t *testing.T) {
 	if strings.Contains(got, "Good") {
 		t.Errorf("Good flagged:\n%s", got)
 	}
-	s, _ = kernel.Load(testmod.Manifest, testmod.Module)
+	s, _ = kernel.Load(testmod.Manifest, testmod.Subject)
 	if got := strings.Join(s.CheckStatic(map[string]string{}), "\n"); !strings.Contains(got, `labels/fr.json: missing "tile.weeks"`) {
 		t.Errorf("tile title without a label:\n%s", got)
 	}

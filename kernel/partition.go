@@ -7,16 +7,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Schema is the concatenated schema of all modules, kernel first.
-func (s *Static) Schema() string {
-	var b strings.Builder
-	for _, m := range s.Modules {
-		b.WriteString(m.Schema)
-		b.WriteString("\n")
-	}
-	return b.String()
-}
-
 // DomainEmpty reports whether every table declared outside the kernel is empty.
 func (s *Static) DomainEmpty(ctx context.Context, pool *pgxpool.Pool) (bool, error) {
 	core := newRegistry()

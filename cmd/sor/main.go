@@ -30,11 +30,12 @@ import (
 const usage = `usage: sor <command>
   up                 migrate, seed $SOR_SEED (default demo) if the domain is empty, serve
   serve              serve HTTP on $LISTEN_ADDR (default :8080)
-  migrate            set the database settings, migrate the river schema, apply the module schemas with pgschema,
+  migrate            set the database settings, migrate the river schema, apply the schema of the build with pgschema,
                      create event partitions
   seed demo|perf     load the synthetic dataset
-  check [--static]   check the layout of the repository (the working directory) and the registry (--static:
-                     manifest and declarations only, no database)
+  check [--static]   check the placement of the files of the repository (the working directory) and the registry
+                     (--static: manifest and declarations only, no database)
+  schema             write gen/schema.sql, the schema of the build in schema order (the input of sqlc)
   job <kind>         run a job now on the workers of the running server and wait for its end (archive, file.gc, …)
   openapi            write gen/openapi.json
   call <command> '<json>' | view <view> '<json>' | meta
@@ -65,6 +66,12 @@ func run(ctx context.Context, args []string) error {
 		return err
 	case "serve":
 		return serve(ctx)
+	case "schema":
+		s, err := load()
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(filepath.Join("gen", "schema.sql"), []byte(s.Schema()), 0o644)
 	case "migrate":
 		return migrate(ctx)
 	case "seed":
@@ -128,7 +135,7 @@ func run(ctx context.Context, args []string) error {
 	return errors.New(usage)
 }
 
-func load() (*kernel.Static, error) { return kernel.Load(gen.SQLC, sor.Modules...) }
+func load() (*kernel.Static, error) { return kernel.Load(gen.SQLC, sor.Subjects...) }
 
 func checkStatic() error {
 	s, err := load()
@@ -143,7 +150,7 @@ func checkStatic() error {
 	if err != nil {
 		return fmt.Errorf("labels/fr.json: %w", err)
 	}
-	if p := append(s.CheckStatic(labels), s.CheckLayout(os.DirFS("."))...); len(p) > 0 {
+	if p := append(s.CheckStatic(labels), s.CheckPlacement(os.DirFS("."))...); len(p) > 0 {
 		return errors.New(strings.Join(p, "\n"))
 	}
 	return nil

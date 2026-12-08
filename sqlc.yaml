@@ -1,18 +1,9 @@
 version: "2"
 sql:
   - engine: postgresql
-    schema:
-      - kernel/schema.sql
-      - modules/base/schema.sql
-      - modules/time/schema.sql
-      - modules/billing/schema.sql
-      - modules/accounting/schema.sql
-    queries:
-      - kernel/queries.sql
-      - modules/base/queries.sql
-      - modules/time/queries.sql
-      - modules/billing/queries.sql
-      - modules/accounting/queries.sql
+    # gen/schema.sql is the schema of the build in schema order, written by sor schema; the queries follow their schema
+    schema: [gen/schema.sql]
+    queries: [kernel/queries.sql, platform, domain, views]
     gen:
       json:
         out: gen
