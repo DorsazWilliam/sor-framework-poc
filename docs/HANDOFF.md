@@ -2,9 +2,17 @@
 
 State of the work on 2026-12-02, written so it can be resumed from a fresh clone on another machine. The method is in [APPROACH.md](APPROACH.md); the standing rules are in `CLAUDE.md` at the root.
 
-## Latest (2026-12-07)
+## Latest (2026-12-08)
 
-Done since the looks: looks renamed `graphite`, `aluminium`, `ceramic`, `linen` (D53); each look reproduces its mockups (D49–D52, D54); the calendar replaces the time entry screen (D55); live is a long-poll with a cursor (D56); one canonical module layout with `adapters/`, `assets/`, `cases.sql`, Go tests in `test/` (D57); archive of the event log by ISO week to Parquet (D58); observability first lot: traces, metrics, logs, Système screens, `grafana/otel-lgtm` (D59).
+D60, step 1 done (`55154b7`): no modules; one file per subject (`domain/`, `views/`, `screens/`, `platform/`, `services/`, `connectors/fakeacct/`), the schema order computed, `sor check` checks the place of every file; behaviour unchanged (test suite, `/api/meta` but for the description of `invoice.export`, OpenAPI, screenshots in `graphite`). Departures and findings are in D60: the kernel keeps its aggregates' tables, the nav order is `screens/nav.go`, an existing database does not migrate in place (drop the view `invoice_csv` by hand, or start from a fresh one).
+
+Next on D60:
+- Step 2: architecture tests in `sor check`, beside `CheckPlacement` (`kernel/place.go`): root graph without cycle, reads through projections, effects write only their aggregate but declared stamps, import rules; and the registry declarations they need (stamp columns and their command, condition sources, view grain and owner, tables written by each effect, team reach per role)
+- Step 3: `sor docs`, the generated documentation site
+
+## 2026-12-07
+
+Done since the looks: looks renamed `graphite`, `aluminium`, `ceramic`, `linen` (D53); each look reproduces its mockups (D49–D52, D54); the calendar replaces the time entry screen (D55); live is a long-poll with a cursor (D56); one canonical module layout with `adapters/`, `assets/`, `cases.sql`, Go tests in `test/` (D57, replaced by D60); archive of the event log by ISO week to Parquet (D58); observability first lot: traces, metrics, logs, Système screens, `grafana/otel-lgtm` (D59).
 
 Next, by the PM's last requests and the open findings:
 - Archive: an index root → periods so a 10-year history stays fast (D58, D59 findings)

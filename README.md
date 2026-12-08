@@ -11,7 +11,7 @@ The slice built on it: time entry, expenses, validation, hour and vacation balan
 - **Locks between roots are structural.** A table is a root or a child of a root; a root can live *under* another root. Writers of the lower root hold the upper one shared, so a period lock and a time entry cannot interleave.
 - **The effect writes its own event.** Each effect statement runs as `with eff as (… returning old, new) insert into event …`: one history row per changed row, impossible to forget.
 - **Access is data.** Capability = role → commands and views. Reach = rows related to the principal by data, resolved once per request. An anchored query without `@reach` fails the build. An agent acting for a human gets the intersection.
-- **The registry is data, not generated code.** Static SQL compiled by sqlc, types read from Postgres, a few Go declarations per module. HTTP + OpenAPI, MCP, CLI, live updates and the generic UI all derive from that one registry.
+- **The registry is data, not generated code.** Static SQL compiled by sqlc, types read from Postgres, a few Go declarations per aggregate. HTTP + OpenAPI, MCP, CLI, live updates and the generic UI all derive from that one registry.
 - **Live is invalidation.** A commit notifies (root table, ids); clients re-run the views that read those roots.
 
 The canonical description is [docs/MODEL.md](docs/MODEL.md); the build spec is [docs/SPEC.md](docs/SPEC.md); choices are in [docs/DECISIONS.md](docs/DECISIONS.md); measurements in [docs/PERF.md](docs/PERF.md).
@@ -56,17 +56,25 @@ Known limits:
 - The demo seed ends on the day it is loaded: screens that default to the current month are empty the month after, and two smoke steps fail for that reason.
 
 - Analytic screens over the whole history are slow (0.8 to 1.9 s on 600k activities): rows and totals are two full computations, and balances carry over from the first entry. See [docs/PERF.md](docs/PERF.md).
-- Declarative migration of stacked views failed in place a few times during development; a fresh database always applies.
+- Declarative migration of stacked views failed in place a few times during development; a fresh database always applies. Upgrading a database made before the file-per-subject layout fails the same way (pgschema drops `csv_field` before the view that uses it).
 - Not built: event archive, erasure of a person, extensions, webhooks, multi-tenancy.
 - No human has reviewed the code; no security review; no load test.
 
 ## Layout
 
+One file per subject, at the place its subject gives ([docs/SPEC.md](docs/SPEC.md) §3); no modules.
+
 ```
-kernel/     the framework: registry, command pipeline, views, access, events, live, jobs, files, connections
-modules/    the domain: schema.sql, queries.sql and a few declarations per module
-ui/         Svelte 5 SPA: design system, generic screens, the hand-made time entry screen
-cmd/        the `sor` binary and the fake accounting server
+kernel/       the framework: registry, command pipeline, views, access, events, live, jobs, files, connections
+platform/     what the application declares on the kernel's connection, delivery and file
+domain/       one x.sql + x.go per aggregate: tables, projection, views, effects; declarations, jobs, reactions
+views/        one x.sql per view whose row is no aggregate's (balances, profitability, ...)
+screens/      one x.go per screen, and nav.go
+services/     plain functions the domain calls: ocr/, render/ (with its Typst template)
+connectors/   translation for an external system: fakeacct/
+ui/           Svelte 5 SPA: design system, generic screens, the hand-made time entry screen
+cmd/          the `sor` binary and the fake accounting server
+test/         Go tests through the public API; cases/<subject>.sql
 ```
 
 ## License

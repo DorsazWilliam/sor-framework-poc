@@ -8,13 +8,13 @@ Règle du repo : public et générique. Aucun nom de produit, société, client 
 
 Le registry est une donnée, pas du code généré :
 
-- `schema.sql` (tables, projections) + `queries.sql` (views, effets) = tout le SQL, statique, compilé par sqlc
+- Les fichiers `x.sql` des sujets (§3 : tables, projections, puis queries des views et des effets) et ceux du kernel = tout le SQL, statique, compilé par sqlc
 - sqlc produit un manifest JSON (`gen/sqlc.json`) : texte des queries, params nommés, commentaires
 - Postgres est l'autorité des types : au démarrage le kernel prépare chaque query (types des params et des colonnes) et lit le catalog (tables, colonnes, FK, commentaires)
-- Les déclarations Go d'un module (`module.go`) ajoutent ce que le SQL ne dit pas : roots, anchors, capabilities, actions, commands, jobs, écrans
+- Les déclarations Go d'un sujet (`x.go`) ajoutent ce que le SQL ne dit pas : roots, anchors, capabilities, actions, commands, jobs, écrans
 - De ce registry sortent, sans code par opération : HTTP + OpenAPI (Huma), MCP, CLI, métadonnées de l'UI générique, client TypeScript
 
-Aucun Go généré. Un module = SQL + ~100 lignes de déclarations.
+Aucun Go généré. Un aggregate = un fichier SQL + quelques lignes de déclarations.
 
 ## 2. Stack
 
@@ -39,28 +39,35 @@ Aucun Go généré. Un module = SQL + ~100 lignes de déclarations.
 Pas de module (D60) : un fichier par sujet, à la place que son sujet donne.
 
 ```
-kernel/             package kernel + schema.sql + queries.sql : stores (Postgres, S3) et pipeline
-platform/           x.sql + x.go : connection, delivery, file, run, saved_view ; transports et sync génériques
+kernel/             package kernel + schema.sql + queries.sql : stores (Postgres, S3), pipeline et ses aggregates (file, run,
+                    saved_view, connection, delivery : tables et mécanique)
+platform/           x.sql + x.go (ou x.go seul) : ce que l'application déclare sur un aggregate du kernel : connection,
+                    delivery, file
 domain/             x.sql + x.go par aggregate, rien d'autre
 views/              x.sql : une view dont la row n'est la row d'aucun aggregate
-screens/            x.go : un écran par fichier, dashboard compris
-services/<s>/       fonctions simples : render/ (+ gabarits .typ), ocr/, mail/, notify/
-connectors/<sys>/   traduction d'un système externe et particularités de son API ; aucun job
-cmd/sor/            binaire : up, serve, migrate, seed, check, docs, openapi, call, view, meta
+screens/            x.go : un écran par fichier, dashboard compris ; nav.go : l'ordre de la navigation, les icônes des groupes
+services/<s>/       fonctions simples : render/ (+ gabarits .typ), ocr/ ; plus tard mail/, notify/
+connectors/<sys>/   traduction d'un système externe et particularités de son API ; aucun job (ici fakeacct/)
+cmd/sor/            binaire : up, serve, migrate, seed, check, schema, openapi, job, call, view, meta
 cmd/fakeacct/       faux système comptable (main.go lit l'env ; server/ testé depuis test/)
-test/               tests Go par l'API publique ; cases/<sujet>.sql ; testmod/ : sujets factices des tests du kernel
-seed/  labels/  gen/  ui/  deploy/  perf/
-compose.yaml, sqlc.yaml, .squawk.toml
+test/               tests Go par l'API publique ; cases/<sujet>.sql ; testmod/ : sujet factice des tests du kernel
+seed/  labels/  gen/  ui/  deploy/  perf/  docs/
+gen.go (package sor : le build, ses sujets), go.mod, go.sum, compose.yaml, sqlc.yaml, README.md, LICENSE, THIRD_PARTY.md,
+CLAUDE.md ; les entrées nommées par un point (.squawk.toml, .gitignore) ne sont pas le build
 ```
 
-- `x.sql` d'un aggregate : ses tables (root et children), sa projection `x_p`, ses views (une row = une row de l'aggregate) et les queries de ses effets ; `x.go` : déclarations (table, under, anchor, tampons, actions, commands, views), jobs et reactions du domaine ; un job du domaine appelle un service comme une fonction
-- Le nom du fichier est le sujet : le root pour `domain/` et `platform/`, la view pour `views/`, l'écran pour `screens/`
-- Ordre des schemas (sqlc et pgschema) : kernel, puis l'ordre topologique du graphe des roots, puis `views/`
+- `x.sql` d'un aggregate : ses tables (root et children), sa projection `x_p`, les views SQL qui servent sa projection ou ses effets (`folder_spent`, `invoice_item`, `invoice_line`), ses views (une row = une row de l'aggregate, lue dans l'aggregate et en amont) et les queries de ses effets ; le schema d'abord, les queries à partir du premier `-- name:` ; `x.go` : déclarations (table, under, anchor, tampons, actions, commands), jobs et reactions du domaine ; un job du domaine appelle un service comme une fonction
+- Une view va dans `views/` quand sa row n'est celle d'aucun aggregate ou qu'elle lit en aval de l'aggregate de sa row (`invoice_activity`, `folder_task_allowed`, `principal`)
+- Le nom du fichier est le sujet : le root pour `domain/`, l'aggregate du kernel pour `platform/`, la view pour `views/`, l'écran pour `screens/`
+- Un fichier Go déclare son sujet : `var _ = kernel.Declare(func(r *kernel.Registry) { … })` ; le kernel lit sa place et son nom dans le chemin du fichier ; `gen.go` embarque les `x.sql` de `platform/`, `domain/`, `views/` et les joint aux déclarations (`kernel.Subjects`)
+- Ordre des schemas (sqlc et pgschema), calculé : kernel, puis `platform/`, `domain/`, `views/` ; dans chaque place, l'ordre topologique des noms que le SQL d'un sujet utilise (tables, views, fonctions, types créés par un autre sujet) et des `Under`, à égalité par nom ; un sujet qui utilise un nom d'une place suivante, ou un cycle, échoue au chargement ; `sor schema` écrit `gen/schema.sql`, le schema de sqlc, qui lit les queries dans les dossiers
+- Un tampon posé par l'aval garde sa FK dans le fichier de l'aval (`alter table activity … references invoice` dans `invoice.sql`) : l'amont ne nomme pas l'aval
+- L'ordre de la navigation (écrans déclarés puis écrans génériques des tables) est une déclaration, `r.Nav(ids…)` dans `screens/nav.go` : un fichier par écran ne porte pas d'ordre
 - `services/` n'importe ni le kernel ni le domaine ; `connectors/` n'importe pas le kernel : le platform l'appelle avec des rows et reçoit des commands
-- Un connector expose : vers le système (rows d'une view → chemin, type, corps, ou appels de son API) et depuis le système (item → command et arguments) ; auth, pagination, appels en plusieurs étapes, signature des webhooks sont dans le connector ; l'état d'un appel en plusieurs étapes (id externe obtenu) est une donnée de la `delivery`
-- `cases/<sujet>.sql` : du SQL simple, sans commandes psql ; `test/` exécute chaque fichier dans une transaction annulée, sur une base au schema du build et au domaine vide, avec les queries du manifest préparées sous leur nom et deux aides : `pg_temp.eq(label, got, want)` lève une erreur si `got` ≠ `want`, `pg_temp.exec(statement)` exécute une instruction construite ; un cas échoue en levant une erreur
+- Un connector expose : vers le système (rows d'une view → chemin, type, corps, ou appels de son API) et depuis le système (item → command et arguments) ; auth, pagination, appels en plusieurs étapes, signature des webhooks sont dans le connector ; l'état d'un appel en plusieurs étapes (id externe obtenu) est une donnée de la `delivery`. `platform/connection.go` branche chaque kind de connection sur son connector : `r.Out(kind, Out)` (§12) et le pull générique
+- `cases/<sujet>.sql` : du SQL simple, sans commandes psql ; `test/` exécute chaque fichier dans une transaction annulée, sur une base au schema du build et au domaine vide, avec les queries du manifest préparées sous leur nom et deux aides : `pg_temp.eq(label, got, want)` lève une erreur si `got` ≠ `want`, `pg_temp.exec(statement)` exécute une instruction construite ; un cas échoue en levant une erreur ; les cas d'une view de `views/` sont dans le fichier de l'aggregate dont ils partagent les fixtures (`activity.sql`, `invoice.sql`)
 - Aucun `_test.go` hors de `test/`
-- `sor check` impose (architecture tests) : graphe des roots sans cycle (child, under, référence) ; une projection ou une view d'un aggregate ne lit un autre root que par sa projection `_p` ; un effet n'écrit que les tables de son aggregate, sauf les colonnes tampon déclarées sur l'aggregate tamponné et possédées par cette command ; une view de `views/` ne lit que des projections ; `services/` et `connectors/` sans import interdit ; chaque fichier à la place de son sujet ; aucun fichier hors de cette liste
+- `sor check` impose, construit : chaque fichier à la place de son sujet (`CheckPlacement` : racine dans la liste ci-dessus ; `platform/` et `domain/` : `x.sql` et `x.go`, un `x.sql` a son `x.go`, `domain/x.sql` crée la table `x` ; `views/x.sql` crée la view `x` ou déclare la query `X` ; `screens/x.go` déclare l'écran `x`, ou `nav.go` ; `services/` et `connectors/` : des dossiers ; `test/cases/x.sql` nomme un sujet ; un fichier Go qui ne déclare rien) ; à construire (architecture tests, à côté) : graphe des roots sans cycle (child, under, référence) ; une projection ou une view d'un aggregate ne lit un autre root que par sa projection `_p` ; un effet n'écrit que les tables de son aggregate, sauf les colonnes tampon déclarées sur l'aggregate tamponné et possédées par cette command ; une view de `views/` ne lit que des projections ; `services/` et `connectors/` sans import interdit
 - `sor docs` écrit le site de documentation (un fichier HTML autonome) depuis le registry
 
 ## 4. Conventions SQL
@@ -101,16 +108,16 @@ create function sor_append_only() returns trigger ...  -- raise, errcode 23514
 | `delivery` | connection_id, path, content_type, body, root_table, root_id, principal_id, created_at | root, append_only ; `body` envoyé à `endpoint` + `path` avec son `content_type` |
 | `delivery_result` | delivery_id, at, ok, status, detail | child de delivery, append_only |
 
-`principal_id`, `for_id` : tampons de log, ids de la table des principals du module base (`user`), sans FK. `owner_id` : l'identité effective (`@self`) à qui la row appartient. Une row qui désigne une identité sous laquelle agir porte son `subject`.
+`principal_id`, `for_id` : tampons de log, ids de la table des principals (`user`, `domain/user`), sans FK. `owner_id` : l'identité effective (`@self`) à qui la row appartient. Une row qui désigne une identité sous laquelle agir porte son `subject`.
 
 `event`, `run`, `file` et `archive` sont les registres du kernel : il les écrit lui-même (events par les effets, progress d'un run, enregistrement d'un blob). Toute autre row change par une command.
 
-Un module complète une table ou une command du kernel en la déclarant à nouveau : les options s'ajoutent (`r.Table("delivery", Write("accounting_sync"))`, `r.Command("delivery.retry", Needs("invoice"))`).
+L'application complète une table ou une command du kernel en la déclarant à nouveau, dans `platform/` : les options s'ajoutent (`r.Table("delivery", Write("accounting_sync"))`, `r.Command("delivery.retry", Needs("invoice"))`).
 
 ## 6. Kernel : déclarations
 
 ```go
-type Module struct { Name string; Register func(r *Registry) }
+type Subject struct { Place, Name, SQL string; Register func(r *Registry) }   // var _ = kernel.Declare(register)
 
 r.Table(name, opts...)
     ChildOf(root, fkColumn)      // ses commands lockent le root parent ; sans cette option la table est root
@@ -121,6 +128,7 @@ r.Table(name, opts...)
     Label(column)                // défaut "name"
     AppendOnly() / NoCRUD()
     Group(group) / Icon(name)    // écran générique de données de base dans ce groupe de navigation
+    SubjectColumn(column)        // la colonne qui dit de quoi parle une row ; défaut : le label
 
 r.Action(table, name, conditions...)          // action = AND de conditions de t_p
 r.Command(name, opts...)
@@ -136,6 +144,9 @@ r.Reaction(command, jobKind)     // au commit de la command, le job est inséré
 r.OnInsert(table, jobKind)       // idem, un job par row insérée dans la table (le kernel : delivery → delivery.send)
 r.Run(name, candidatesView, perRootCommand, Needs(fn))
 r.Screen(spec)
+r.Nav(screenIds...)              // ordre de la navigation (§19)
+r.GroupIcon(group, icon)
+r.Out(kind, fn)                  // traduction des deliveries vers les connections de ce kind (§12)
 ```
 
 Dérivé, jamais déclaré :
@@ -144,8 +155,8 @@ Dérivé, jamais déclaré :
 - L'input d'une view ou d'une command : les params de ses queries moins les params du kernel (`@reach`, `@self`, `@ids`), typés par Postgres
 - Les colonnes de sortie et leurs types : `PREPARE`
 - Les roots dont dépend une view (live) : `EXPLAIN (GENERIC_PLAN)` de la query complète → tables lues → roots
-- CRUD de toute table non `NoCRUD` : `t.create`, `t.update`, `t.delete` ; view liste `t` (sur `t_p` si elle existe) et `t.lookup` (id, label) ; un module remplace `t.lookup` en écrivant la query `TLookup`
-- Actions par défaut : `editable` et `deletable`, sans condition, si le module ne les déclare pas
+- CRUD de toute table non `NoCRUD` : `t.create`, `t.update`, `t.delete` ; view liste `t` (sur `t_p` si elle existe) et `t.lookup` (id, label) ; un sujet remplace `t.lookup` en écrivant la query `TLookup`
+- Actions par défaut : `editable` et `deletable`, sans condition, si rien ne les déclare
 
 Nom d'une view dans le registry = nom sqlc en snake_case (`ActivityGrid` → `activity_grid`). Command = `table.verbe`.
 
@@ -223,10 +234,10 @@ returning tbl, row_id, root_table, root_id
 
 - Authentification : JWT de l'IdP, vérifié par JWKS ; cookie de session HttpOnly SameSite=Strict pour le navigateur (flow authorization code + PKCE côté serveur : `/auth/login`, `/auth/callback`, `/auth/logout`), `Authorization: Bearer` pour agents, CLI et services (client credentials)
 - `sub` → `user.subject` ; sujet inconnu → 403 ; claim `act_for` = sujet de l'humain pour qui l'agent agit
-- Contrat du module base : la query `Principal(@subjects)` rend par sujet `subject, id, kind, name, lang, functions fn[], reach jsonb` (`{"team":[…],"user":[…]}`)
+- Contrat de l'application : la query `Principal(@subjects)` (`views/principal.sql`) rend par sujet `subject, id, kind, name, lang, functions fn[], reach jsonb` (`{"team":[…],"user":[…]}`)
 - Agent pour un humain : fonctions et reach = intersection des deux rows ; `@self` = l'humain ; l'event porte `principal_id` (agent) et `for_id` (humain)
-- `self` est le reach du kernel : l'identité effective (`@self`), l'humain quand un agent agit pour lui ; les autres reach viennent du module base
-- Reach, dans le module base : `team` = ses subordonnés directs (`scope_direct`), tout son arbre (`scope_tree`) ou tous les humains sauf lui (`scope_all`) ; `user` = `self` ∪ `team`
+- `self` est le reach du kernel : l'identité effective (`@self`), l'humain quand un agent agit pour lui ; les autres reach viennent de la query `Principal`
+- Reach, dans `Principal` : `team` = ses subordonnés directs (`scope_direct`), tout son arbre (`scope_tree`) ou tous les humains sauf lui (`scope_all`) ; `user` = `self` ∪ `team`
 - Fonctions (enum `fn`) : activity, expense, invoice, invoice_state, period_lock, validation, cost, master_data, scope_direct, scope_tree, scope_all, accounting_sync, ocr ; un groupe `admin` les a toutes ; un principal a l'union de ses groupes
 - Rien n'est ouvert par défaut : une table sans `Read` et `Write`, une view sans `@needs` échouent au build ; `any` se dit
 - Le registry servi à un principal (`/api/meta`, tools MCP) ne contient que ce que sa capability permet : une seule fonction le filtre
@@ -267,8 +278,8 @@ returning tbl, row_id, root_table, root_id
 ## 12. Systèmes externes
 
 - Secret d'une connection : variable d'environnement `SECRET_<secret_name>` (le vault du POC)
-- Sortant : un effet insère dans `delivery` ; au commit le kernel enfile `delivery.send` ; le job poste `payload` à `endpoint` avec `Idempotency-Key: <delivery id>`, écrit une `delivery_result` ; échec → retry River (5 tentatives, backoff) ; `delivery.retry` (command) renfile le job
-- Entrant pull : job périodique par connection ; chaque item → command d'upsert (dédup par `external_id` unique) ; puis `connection.advance` enregistre curseur et instant
+- Sortant : un effet insère dans `delivery` ce que le domaine livre : `path` = le nom d'une view, `body` = ses rows en JSON, `content_type` `application/json` ; au commit le kernel enfile `delivery.send` ; le job applique la traduction déclarée pour le kind de la connection (`r.Out(kind, fn)` : rows → chemin, type, corps du système ; un échec de traduction est une tentative échouée), poste le résultat à `endpoint` + chemin avec `Idempotency-Key: <delivery id>`, écrit une `delivery_result` ; échec → retry River (5 tentatives, backoff) ; `delivery.retry` (command) renfile le job
+- Entrant pull : job périodique `connection.pull` du platform, sur les connections dont le kind a un connector ; le connector lit les items changés depuis le curseur (auth, pages) et donne chacun avec sa command ; le job appelle la command avec les champs de l'item qui sont son input (dédup par `external_id` unique) ; puis `connection.advance` enregistre curseur et instant, ou l'erreur
 - Entrant push (webhook) : hors slice
 
 ## 13. Surfaces
@@ -350,7 +361,7 @@ Règles de lecture du contrat :
 
 - Une colonne de view qui porte le nom d'une condition d'une table root lue par la view, et `id`, ne s'affichent pas : elles servent aux boutons et à l'identité
 - Les actions d'une table child sont celles de son root ; le client lit leurs conditions sur la row parente (celle du drawer)
-- `ref` d'une colonne qui n'est pas une FK (tampons `principal_id`, `for_id`, `owner_id`) : déclaré par `r.Ref(colonne, table)` dans le module qui possède la table des principals
+- `ref` d'une colonne qui n'est pas une FK (tampons `principal_id`, `for_id`, `owner_id`) : déclaré par `r.Ref(colonne, table)` dans `domain/user.go`
 - Tri sur une colonne `ref` = tri sur le label de la table référencée (le wrap joint la table par son `Label`)
 
 ### MCP
@@ -369,16 +380,16 @@ Règles de lecture du contrat :
 
 ## 14. Build, migration, check
 
-- `go generate ./...` : sqlc (image Docker) → `gen/sqlc.json` ; puis `sor check --static`
-- `sor migrate` : crée l'extension `btree_gist`, le schema `river` (rivermigrate), puis `pgschema apply` du schema concaténé sur `public` (plan DB = database `sorplan` du même serveur) ; puis partitions d'events
+- `go generate ./...` : `sor schema` → `gen/schema.sql` ; sqlc (image Docker) → `gen/sqlc.json` ; puis `sor check --static`
+- `sor migrate` : crée l'extension `btree_gist`, le schema `river` (rivermigrate), puis `pgschema apply` du schema du build (§3, dans l'ordre des schemas) sur `public` (plan DB = database `sorplan` du même serveur) ; puis partitions d'events
 - `sor check` : démarre le registry contre la DB (prépare toutes les queries, vérifie déclarations ↔ catalog ↔ labels) et sort
 - `sor openapi` : écrit `gen/openapi.json`
-- Lint des migrations : `pgschema plan --output-sql stdout | squawk` (script `deploy/lint-migration`)
+- Lint des migrations : `pgschema plan` de `gen/schema.sql` `--output-sql stdout | squawk` (script `deploy/lint-migration`)
 - `sor up` (compose) : migrate, seed `demo` si la DB est vide, serve
 
 ## 15. Domaine : schema
 
-Module base :
+Données de base (`domain/` : user, user_group, company, account, project, folder, task, user_task_rate, work_period, cost_rate, public_holiday, hour_class) :
 
 | Table | Colonnes | Déclaration |
 |---|---|---|
@@ -399,7 +410,7 @@ Module base :
 | `hour_class` | label, hours_coef, rate_coef, requires_validation | root ; Write master_data |
 | `hour_class_slot` | hour_class_id, day_type 1..8, span_tod int4range ; exclusion (day_type =, span_tod &&) | child de hour_class |
 
-Module time :
+Temps (`domain/activity`, `domain/expense_type` ; `period_lock` dans `domain/company`) :
 
 | Table | Colonnes | Déclaration |
 |---|---|---|
@@ -408,7 +419,7 @@ Module time :
 | `expense` | activity_id, expense_type_id, quantity, amount, mode (null = celui du type), receipt_file_id, ocr_amount ; tampons : frozen_user_amount, frozen_billed_amount | child de activity ; Write expense ; Guarded receipt_file_id, ocr_amount, tampons |
 | `period_lock` | company_id (défaut 1), date_from, date_to, user_id (null = tous) | child de company ; Write period_lock |
 
-Module billing :
+Facturation (`domain/invoice`) :
 
 | Table | Colonnes | Déclaration |
 |---|---|---|
@@ -482,16 +493,16 @@ Actions :
 | `invoice.back_to_draft` | When revertible ; Needs invoice_state | efface les tampons des expenses et des activities, puis invoiced_at/by |
 | `invoice.print` | Needs invoice | aucun ; reaction → `invoice.render` |
 | `invoice.attach_pdf` | Needs invoice | pdf_file_id |
-| `invoice.export` | When exportable ; Needs invoice | insère la `delivery` : un fichier CSV construit en SQL depuis les lignes de l'invoice |
+| `invoice.export` | When exportable ; Needs invoice | insère la `delivery` : les rows de `invoice_line` (une par activity, puis une par frais) en JSON ; le connector de la connection en fait le CSV à l'envoi |
 | `invoice.run` | Run ; candidats `invoice_run_candidates(date_from, date_to)` ; par root `invoice.create` ; Needs invoice | |
 | `delivery.retry` | Needs invoice | aucun ; reaction → `delivery.send` |
 | `delivery.result` | interne (principal de la connection) | insère `delivery_result` |
-| `connection.pull` | Needs master_data | aucun ; reaction → `accounting.pull` |
+| `connection.pull` | Needs master_data | aucun ; reaction → job `connection.pull` |
 | `connection.advance` | Needs accounting_sync | cursor, pulled_at, pull_error |
 | `account.upsert_from_accounting`, `project.upsert_from_accounting` | Rootless ; Needs accounting_sync | `insert … on conflict (external_id) do update` |
 | `run.cancel` | On run | cancel_requested |
 
-Jobs : `ocr.read` (As svc-ocr : blob → tesseract → montant → `expense.apply_ocr`), `invoice.render` (principal de la command : `invoice_document` → Typst → file → `invoice.attach_pdf`), `accounting.pull` (As svc-accounting, Every 5 min et sur `connection.pull`).
+Jobs : `ocr.read` (`domain/activity.go`, As svc-ocr : blob → `ocr.Amount` (tesseract, montant) → `expense.apply_ocr`), `invoice.render` (`domain/invoice.go`, principal de la command : `invoice_document` → `render.PDF` (Typst) → file → `invoice.attach_pdf`), `connection.pull` (`platform/connection.go`, As svc-accounting, Every 5 min et sur la command `connection.pull`).
 
 Montant OCR : plus grand montant des lignes « total / montant / summe / betrag / à payer » hors sous-total et TVA ; à défaut le plus grand montant.
 
@@ -543,6 +554,7 @@ type Screen struct {
 - `Link` : une clé qui est un param de la view enfant le renseigne ; sinon c'est un filtre d'égalité sur cette colonne de la view
 - Une table déclarée avec `Group(g)` donne un écran généré : id = nom de la table, view liste, Table, et un enfant par table child (`Link {fk: "id"}`)
 - Label d'un écran : `s.<id>`, à défaut le label de sa table
+- Ordre de la navigation : les écrans déclarés dans l'ordre de `r.Nav`, ceux qu'il ne nomme pas ensuite dans leur ordre de déclaration (les écrans Système du kernel), puis les écrans génériques des tables, de même ; un groupe vient où vient son premier écran ; un id de `r.Nav` sans écran fait échouer le boot
 - Une view ne répète pas en texte ce qu'une colonne `ref` affiche déjà (pas de `user_name` à côté de `user_id`)
 - Un écran enfant n'affiche pas les colonnes de son `Link` ; le wrap par défaut d'un écran ne garde que les colonnes de la view retenue
 - `ref` d'une colonne : toute FK, simple ou composite, dont elle est la colonne qui cible l'`id` de la table référencée
@@ -856,7 +868,7 @@ CASES (le model doit y tenir, sans les construire) :
 Présents dans MODEL, non construits ici ; leur point d'ancrage :
 
 - Effacement d'une personne : command sur les colonnes `personal`
-- Extensions WASM : un module de plus dans le registry
+- Extensions WASM : un dossier `ext/<x>/` de même forme (domain, views, screens), installé et retiré d'un bloc (D60)
 - Webhooks entrants : route par connection → command
 - Multi-tenant : un pool par database
 
@@ -869,8 +881,8 @@ Rien n'est écrit par opération : le kernel s'observe à ses points d'entrée, 
 - Métriques (histogrammes et compteurs, attribut `sor.name` = clé du registry, cardinalité bornée par le registry) : `sor.command.duration`, `sor.view.duration`, `sor.job.duration`, `sor.refusal` (attributs `command`, `kind` : capability, not_found, rejection ; `condition` : chaque condition fausse), `sor.live.keys`, `sor.archive.rows`
 - Logs : `log/slog` reste l'API ; chaque ligne porte `trace_id` et `call` ; export OTLP par le pont `otelslog` (SDK logs de Go stable depuis v1.47)
 - Navigateur : le SPA pose `traceparent` sur ses requêtes (même origine) ; les repères `data-ready` et `data-saved` deviennent des mesures envoyées au serveur (`POST /api/telemetry`, OTLP relayé) : B1–B4, B9, B11 sont mesurés chez chaque utilisateur
-- Budgets : la table §23 est une donnée du registry, `r.Budget(id, ms, histogram, keys…)` déclaré par le module qui possède les clés, exportée en gauge `sor.budget` ; une mesure navigateur va du dernier geste au repère (`screen <id>` : l'écran devient `data-fresh` ; `saved <id>` : `data-saved` change ; `command <name>` : tous les écrans redeviennent frais) ; chaque budget devient un objectif (p95 sur 1 h) calculé depuis les histogrammes ; un dépassement s'affiche dans l'écran Système et dans le backend
-- Écrans Système (groupe Système, capability `system`) : appels lents, refus par condition, jobs en échec, budgets, et « trace d'un appel » (ses spans, ses events, ses lignes de log, ses conditions fausses). Ce sont des views du kernel déclarées après les modules : une annotation `@source <trace|traces|metrics|logs> <query>` dans `queries.sql` fait lire Tempo, Prometheus ou Loki par le proxy Grafana de `$OBS_URL`, rows typées en SQL, wrap comme toute view, aucun code par view ; une view sans roots n'est jamais fraîche dans le cache client ; elles passent donc par MCP : un agent lit la trace de ses propres appels
+- Budgets : la table §23 est une donnée du registry, `r.Budget(id, ms, histogram, keys…)` déclaré par le sujet qui possède les clés (l'aggregate pour ses commands et views, l'écran pour `screen` et `saved`), exportée en gauge `sor.budget` ; une mesure navigateur va du dernier geste au repère (`screen <id>` : l'écran devient `data-fresh` ; `saved <id>` : `data-saved` change ; `command <name>` : tous les écrans redeviennent frais) ; chaque budget devient un objectif (p95 sur 1 h) calculé depuis les histogrammes ; un dépassement s'affiche dans l'écran Système et dans le backend
+- Écrans Système (groupe Système, capability `system`) : appels lents, refus par condition, jobs en échec, budgets, et « trace d'un appel » (ses spans, ses events, ses lignes de log, ses conditions fausses). Ce sont des views du kernel déclarées après les sujets : une annotation `@source <trace|traces|metrics|logs> <query>` dans `queries.sql` fait lire Tempo, Prometheus ou Loki par le proxy Grafana de `$OBS_URL`, rows typées en SQL, wrap comme toute view, aucun code par view ; une view sans roots n'est jamais fraîche dans le cache client ; elles passent donc par MCP : un agent lit la trace de ses propres appels
 - L'historique d'une row ouvre la trace de l'appel qui l'a changée ; une trace montre les rows qu'elle a changées
 - Contrat : `Col.link` (une colonne qui ouvre un écran avec sa valeur), la colonne `call` dans `history`, `POST /api/telemetry`, `r.Link`, `r.Budget`
 - Backend local : un container `obs` (`grafana/otel-lgtm` : collector OTLP, Tempo, Prometheus, Loki, Grafana) dans `compose.yaml`, port 3000 ; le kernel exporte en OTLP vers lui ; sans `OTEL_EXPORTER_OTLP_ENDPOINT`, rien n'est exporté et l'app tourne pareil

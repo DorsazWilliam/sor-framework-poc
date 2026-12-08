@@ -394,6 +394,7 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Écarté : `code.go`, `jobs.go`, `effects/` (noms trop vagues ou mal ressentis par le PM) ; garder les tests en boîte blanche à côté du code
 - Construit : `f0e566c` ; `sor check` refuse un fichier hors liste, un adapter sans job, un job sans adapter, un `_test.go` hors de `test/`. Le serveur de `fakeacct` est devenu un package (`cmd/fakeacct/server`) pour être testé de l'extérieur ; `assets/` est embarqué par `module.go` et passé à l'adapter
 - Trouvé : rien n'exécutait les cas (`test.sql` se lançait à la main) ; ils passent dans `test/`
+- Remplacé par D60 : plus de modules ; `sor check` vérifie la place de chaque fichier
 
 ### D58. Archive : une partition devient un fichier
 
@@ -434,6 +435,11 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - 1er ordre : `modules/`, les `module.go`, `modules.go` disparaissent ; `adapters/` et `assets/` (D57) deviennent `services/` et `connectors/` ; le format CSV du fournisseur comptable sort du SQL ; le domaine déclare « attacher un reçu lit son montant » et « facturer rend le PDF »
 - 2e ordre : une extension n'est plus « un module » : c'est un dossier `ext/<x>/` de même forme (domain, views, screens), installé et retiré d'un bloc ; `cases.sql` part dans `test/cases/<sujet>.sql` ; labels par sujet dans les mêmes fichiers de langue
 - Écarté : modules calculés (le calcul échoue là où le graphe ne montre pas de frontière ; un nom de module est une décision humaine) ; un dossier par aggregate ; des interfaces pour le stockage ou les services ; un adapter par catégorie (« accounting ») au lieu d'un par système
+- Construit (1re étape : le layout, comportement inchangé) : `55154b7`. `domain/` 15 aggregates, `views/` 14 views, `screens/` 9 écrans + `nav.go`, `platform/` connection, delivery, file, `services/` ocr et render, `connectors/fakeacct/` (le nom du serveur de `cmd/fakeacct`). Un fichier Go déclare son sujet par `kernel.Declare` (place et nom lus dans le chemin du fichier) ; l'ordre des schemas est calculé depuis les noms que le SQL utilise et les `Under` ; `sor schema` écrit `gen/schema.sql` pour sqlc. L'export livre les rows de `invoice_line` en JSON ; le transport du kernel applique la traduction déclarée par kind (`r.Out`) à l'envoi. Le pull est le job générique `connection.pull` du platform (il remplace `accounting.pull`). `sor check` vérifie la place de chaque fichier (`CheckPlacement`, remplace la vérification de D57) ; les architecture tests sont l'étape suivante
+- Écart, trouvé en construisant : les tables `file`, `run`, `saved_view`, `connection`, `delivery`, `delivery_result` et leur mécanique restent dans le kernel. Le pipeline écrit `run`, le stockage écrit `file` et la table `archive` la référence, le transport des deliveries et les tests du kernel (`testmod`) utilisent connection et delivery : les sortir ferait dépendre le kernel du platform, à l'inverse de `kernel ← platform`. `platform/` porte ce que l'application déclare sur eux (capabilities, `delivery_state`, `connection_delivery`, pull générique, branchement des connectors) ; `run` et `saved_view` n'ont rien d'applicatif et n'y ont pas de fichier
+- Écart : l'ordre de la navigation, qui sortait de l'ordre des modules, est une déclaration (`r.Nav` dans `screens/nav.go`) : un fichier par écran ne porte pas d'ordre
+- Écart : les cas des views de `views/` restent dans le fichier de cas de l'aggregate dont ils partagent les fixtures (`test/cases/activity.sql`, `invoice.sql`) ; les découper copierait les fixtures
+- Trouvé, non corrigé : `pgschema apply` sur une base existante échoue (il supprime `csv_field` avant la view `invoice_csv` qui en dépend) ; une base neuve s'applique (même défaut que D41) ; pgschema n'applique pas les commentaires des colonnes de views : une base faite par `sor migrate` sert une OpenAPI sans ces descriptions
 
 ### D39. Registres du kernel
 
