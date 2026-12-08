@@ -8,8 +8,9 @@ D60, step 1 done (`55154b7`): no modules; one file per subject (`domain/`, `view
 
 D60, step 2 done (`6e025d7`, `2194ad6`): architecture tests in `sor check` (`kernel/arch.go`): root graph without cycle (the schema order, cycle named edge by edge), writes of effects and stamps, imports, and against the database the reads through projections (`CheckReads`, column by column). Declarations: `Stamps`/`Clears` on commands; derived and in `/api/meta`: effect writes, condition sources, view subject and owner, `upstream` per root; team reach per group as the view `user_group_team`, read by `Principal`. The domain had no violation. Three departures from D60 as written are journaled there (reads by passed-through column, register appends, `Clears`); MODEL §1 and §2 still say the stricter rule.
 
-Next on D60:
-- Step 3: `sor docs`, the generated documentation site, from `/api/meta` (the declarations above are what the mockup had to guess)
+D60, step 3 done (`71e98a1`): `sor docs [--out <file>]` writes the documentation site, one HTML file without network (`gen/docs.html`, committed like `gen/openapi.json`): the page `cmd/sor/docs.html`, Geist fonts inlined, data from the booted registry, the declarations `/api/meta` does not carry and the groups of the database (SPEC §14 Documentation). It needs the database. What the mockup guessed and no declaration gives is dropped (D60): lifecycle state names and per-state applicability, coverage of the reach `user`, `personal` columns.
+
+Next on D60: none planned; open findings are in D60.
 
 ## 2026-12-07
 

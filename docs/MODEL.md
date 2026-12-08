@@ -20,7 +20,7 @@ Cible : n'importe quelle web app ; optimisé pour les systems of record : donné
 - `schema.sql` par module = source of truth de la structure ; migrations par diff déclaratif (pgschema), vérifiées par squawk
 - Les tables sont la vérité ; une row change par une command
 - Stocké : les inputs, ce qu'un humain, un système ou le temps a décidé ou observé. Calculé : tout le reste, dans la projection
-- Tampon : ce qu'une décision pose sur une row (qui, quand, les valeurs observées à cet instant), en colonnes écrites par sa seule command ; valider et facturer en posent un. Une valeur que la projection d'un root lit pour décider vit sur la row de ce root
+- Tampon : ce qu'une décision pose sur une row (qui, quand, les valeurs observées à cet instant), en colonnes posées par sa seule command et remises à vide par la seule command déclarée qui l'annule ; valider et facturer en posent un. Une valeur que la projection d'un root lit pour décider vit sur la row de ce root
 - Table `append_only` : update et delete refusés par la DB ; pour les registres (paiements, mouvements de stock, deliveries)
 - La DB porte les invariants structurels : FK, unique, CHECK sur une row, NOT NULL, exclusion
 - Custom field : colonne typée dans la table `<table>_x`, en 1:1 avec sa table
@@ -34,7 +34,8 @@ Cible : n'importe quelle web app ; optimisé pour les systems of record : donné
 - Graphe des roots : trois sortes d'arêtes, chacune sans cycle ; un cycle = une frontière fausse
   - Child → root : un arbre ; les invariants d'un root se vérifient dans sa transaction, sous son lock
   - `under` : seule cohérence atomique entre roots ; une règle sur un ensemble de roots (verrou, clôture, budget) vit sur le root supérieur
-  - Référence : la projection d'un root lit les faits d'un root en amont, jamais en aval ; une décision en aval qui contraint l'amont pose un tampon sur la row amont (« facturée » sur l'activité, écrit par la facturation)
+  - Référence : la projection d'un root lit les faits d'un root en amont, jamais en aval ; une décision en aval qui contraint l'amont pose un tampon sur la row amont (« facturée » sur l'activité, écrit par la facturation) ; une lecture d'un autre root passe par ce qu'il publie : sa projection, les colonnes qu'elle reprend telles quelles, ses views et fonctions, ou sa table quand il n'a pas de projection écrite
+  - Écriture croisée : un tampon déclaré, ou une row ajoutée à un registre `append_only` d'un autre root (outbox `delivery`)
   - Une règle qui demande deux roots indépendants cohérents au même instant : ils sont un seul root, ou la règle vit sur un root supérieur commun ; sinon la cohérence est différée, par une reaction
 - Projection : une SQL view par table root, une row par root ; colonnes de la table + valeurs calculées (montants, quantités restantes, retard)
 - Condition : colonne booléenne nommée de la projection (`not_shipped`, `under_limit`)
@@ -213,3 +214,4 @@ cmd/sor/      binaire : serve, migrate, check, docs, call, view, meta
 - 2026-12-08 : plus de modules ([DECISIONS.md](./DECISIONS.md) D60) : un fichier par sujet (`domain/`, `views/`, `screens/`, `platform/`), `services/` en fonctions simples, `connectors/` en traduction sans job ; frontières vérifiées par aggregate ; `sor docs`
   - 1er ordre : les flux métier (OCR, rendu, export) se déclarent dans le domaine ; transports et sync génériques dans le platform
   - 2e ordre : une extension a la forme de l'application ; l'ordre des schemas vient du graphe
+  - Construit (D60) : lecture croisée précisée par colonne publiée ; tampon remis à vide par une command déclarée ; ajout à un registre d'un autre root permis

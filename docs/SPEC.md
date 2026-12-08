@@ -48,7 +48,8 @@ views/              x.sql : une view dont la row n'est la row d'aucun aggregate
 screens/            x.go : un écran par fichier, dashboard compris ; nav.go : l'ordre de la navigation, les icônes des groupes
 services/<s>/       fonctions simples : render/ (+ gabarits .typ), ocr/ ; plus tard mail/, notify/
 connectors/<sys>/   traduction d'un système externe et particularités de son API ; aucun job (ici fakeacct/)
-cmd/sor/            binaire : up, serve, migrate, seed, check, schema, openapi, job, call, view, meta
+cmd/sor/            binaire : up, serve, migrate, seed, check, schema, openapi, docs, job, call, view, meta ;
+                    docs.html : la page du site de documentation, fonts/ : Geist et Geist Mono
 cmd/fakeacct/       faux système comptable (main.go lit l'env ; server/ testé depuis test/)
 test/               tests Go par l'API publique ; cases/<sujet>.sql ; testmod/ : sujet factice des tests du kernel
 seed/  labels/  gen/  ui/  deploy/  perf/  docs/
@@ -73,7 +74,7 @@ CLAUDE.md ; les entrées nommées par un point (.squawk.toml, .gitignore) ne son
   - les écritures (`CheckArchitecture`) : un effet écrit les tables de l'aggregate de sa command, les tampons que sa command pose ou efface, ou ajoute une row à un registre (table `append_only`) d'un autre aggregate (une `delivery`, MODEL §14) ; aucune autre command n'écrit une colonne tampon ; un tampon est posé par une seule command, par un de ses effets
   - les imports (`CheckArchitecture`) : `platform/` importe le kernel et `connectors/` ; `domain/` le kernel, `platform/` et `services/` ; `screens/` le kernel, `platform/` et `domain/` ; le kernel, `services/` et `connectors/` rien du dépôt
   - les lectures, contre la database (`CheckReads`, `sor check` sans `--static`) : une view SQL ou une view du registry d'un aggregate, ou de `views/`, lit une table d'un autre aggregate qui a une projection seulement dans les colonnes que sa projection passe telles quelles, ou dans les tampons que les commands de l'aggregate lecteur posent ; une table sans projection est sa projection (MODEL §2) ; une view ou une fonction créée par le fichier d'un aggregate est publiée par lui. Postgres dit ce que chaque view lit, colonne par colonne (`pg_depend` ; une view du registry au travers d'une view temporaire, params nuls), et d'où vient chaque colonne d'une projection (l'origine des colonnes de sa définition). Le corps d'une fonction n'est pas lu : Postgres n'en garde pas les dépendances
-- `sor docs` écrit le site de documentation (un fichier HTML autonome) depuis le registry
+- `sor docs` écrit le site de documentation (§14 Documentation)
 
 ## 4. Conventions SQL
 
@@ -399,8 +400,21 @@ Règles de lecture du contrat :
 - `sor migrate` : crée l'extension `btree_gist`, le schema `river` (rivermigrate), puis `pgschema apply` du schema du build (§3, dans l'ordre des schemas) sur `public` (plan DB = database `sorplan` du même serveur) ; puis partitions d'events
 - `sor check` : `--static`, puis démarre le registry contre la DB (prépare toutes les queries, vérifie déclarations ↔ catalog ↔ labels), puis les lectures (§3) et sort ; `sor check --static` : manifest, déclarations, labels, place des fichiers, graphe des roots, écritures, imports
 - `sor openapi` : écrit `gen/openapi.json`
+- `sor docs [--out <fichier>]` : écrit `gen/docs.html` (§14 Documentation) ; hors de `go generate` : il démarre le registry contre la DB, comme `sor openapi`
 - Lint des migrations : `pgschema plan` de `gen/schema.sql` `--output-sql stdout | squawk` (script `deploy/lint-migration`)
 - `sor up` (compose) : migrate, seed `demo` si la DB est vide, serve
+
+### Documentation
+
+`sor docs` écrit un seul fichier HTML, sans réseau : la page `cmd/sor/docs.html` (embarquée), ses fonts Geist et Geist Mono en data URI, et un objet JSON que son script lit pour construire chaque page (routes `#/…`, barre latérale, palette Ctrl+K, clair et sombre).
+
+- Données : le registry tel que `/api/meta` le sert à un admin (tables et colonnes, tampons, conditions et leurs sources, actions, commands et ce qu'écrit chaque statement, views avec sujet et owner, `upstream` de chaque root, écrans, enums, functions) ; les déclarations que `/api/meta` ne porte pas : le sujet qui déclare chaque table, les jobs (`As`, `Every`, `Unique`), les reactions, les `OnInsert`, la description de chaque statement d'effet et de la query `Principal` ; les groupes de la database (`user_group`, leurs functions, `user_group_team`)
+- La database est nécessaire : les colonnes, les conditions, leurs sources (`EXPLAIN`), les colonnes des views viennent du catalog au démarrage du registry, et les rôles sont des rows
+- Pages : Overview (aggregates métier par profondeur dans le graphe des roots ; platform à part = tables déclarées hors de `domain/`), aggregate (composition, voisins à un saut, lifecycle, commands, accès, views, jobs), command (le pipeline), Access (vérificateur sur un arbre d'exemple, chaîne d'attribution, reach), Views et view (lignée : roots lus → view → écrans), rôle, condition, Declared, How it works
+- Voisins : les arêtes `upstream` ; le lien est une colonne FK (hors tampon), un tampon (`Stamps` d'une command de l'aval), sinon un nom que le SQL de l'aggregate utilise
+- Lifecycle : une dimension par command qui pose un tampon sur une table de l'aggregate ; elle est remise à vide par les commands qui la `Clears` ; les états sont toutes les combinaisons des dimensions, chaque arête porte sa command et son When ; aucun état n'est nommé autrement que par les commands dont les tampons sont posés
+- Reach : `self` (kernel) ; `team` = les étendues que les groupes donnent (`team_scope` : direct, tree, all) ; une autre reach (`user`) n'est définie que dans la query `Principal` : le site la nomme sans la dessiner
+- `gen/docs.html` est commité, comme `gen/openapi.json`, généré contre la base `demo`
 
 ## 15. Domaine : schema
 
