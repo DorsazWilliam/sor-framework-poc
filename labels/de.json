@@ -368,6 +368,9 @@
  "e.task_kind.absence": "Abwesenheit",
  "e.task_kind.service": "Leistung",
  "e.task_kind.vacation": "Ferien",
+ "e.team_scope.all": "Alle",
+ "e.team_scope.direct": "Direkt Unterstellte",
+ "e.team_scope.tree": "Alle Unterstellten",
  "fn.accounting_sync": "Buchhaltungsabgleich",
  "fn.activity": "Aktivitäten",
  "fn.cost": "Selbstkosten",
@@ -503,6 +506,7 @@
  "v.user_group": "Gruppe",
  "v.user_group_fn": "Gruppenfunktion",
  "v.user_group_member": "Mitglied",
+ "v.user_group_team": "Team der Gruppe",
  "v.user_task_rate": "Ansatz pro Benutzer",
  "v.work_period": "Arbeitsperiode"
 }

@@ -61,13 +61,18 @@ CLAUDE.md ; les entrées nommées par un point (.squawk.toml, .gitignore) ne son
 - Le nom du fichier est le sujet : le root pour `domain/`, l'aggregate du kernel pour `platform/`, la view pour `views/`, l'écran pour `screens/`
 - Un fichier Go déclare son sujet : `var _ = kernel.Declare(func(r *kernel.Registry) { … })` ; le kernel lit sa place et son nom dans le chemin du fichier ; `gen.go` embarque les `x.sql` de `platform/`, `domain/`, `views/` et les joint aux déclarations (`kernel.Subjects`)
 - Ordre des schemas (sqlc et pgschema), calculé : kernel, puis `platform/`, `domain/`, `views/` ; dans chaque place, l'ordre topologique des noms que le SQL d'un sujet utilise (tables, views, fonctions, types créés par un autre sujet) et des `Under`, à égalité par nom ; un sujet qui utilise un nom d'une place suivante, ou un cycle, échoue au chargement ; `sor schema` écrit `gen/schema.sql`, le schema de sqlc, qui lit les queries dans les dossiers
-- Un tampon posé par l'aval garde sa FK dans le fichier de l'aval (`alter table activity … references invoice` dans `invoice.sql`) : l'amont ne nomme pas l'aval
+- Un tampon posé par l'aval garde sa FK dans le fichier de l'aval (`alter table activity … references invoice` dans `invoice.sql`) et s'y déclare (`Stamps` sur la command qui le pose) : l'amont ne nomme pas l'aval
 - L'ordre de la navigation (écrans déclarés puis écrans génériques des tables) est une déclaration, `r.Nav(ids…)` dans `screens/nav.go` : un fichier par écran ne porte pas d'ordre
 - `services/` n'importe ni le kernel ni le domaine ; `connectors/` n'importe pas le kernel : le platform l'appelle avec des rows et reçoit des commands
 - Un connector expose : vers le système (rows d'une view → chemin, type, corps, ou appels de son API) et depuis le système (item → command et arguments) ; auth, pagination, appels en plusieurs étapes, signature des webhooks sont dans le connector ; l'état d'un appel en plusieurs étapes (id externe obtenu) est une donnée de la `delivery`. `platform/connection.go` branche chaque kind de connection sur son connector : `r.Out(kind, Out)` (§12) et le pull générique
 - `cases/<sujet>.sql` : du SQL simple, sans commandes psql ; `test/` exécute chaque fichier dans une transaction annulée, sur une base au schema du build et au domaine vide, avec les queries du manifest préparées sous leur nom et deux aides : `pg_temp.eq(label, got, want)` lève une erreur si `got` ≠ `want`, `pg_temp.exec(statement)` exécute une instruction construite ; un cas échoue en levant une erreur ; les cas d'une view de `views/` sont dans le fichier de l'aggregate dont ils partagent les fixtures (`activity.sql`, `invoice.sql`)
 - Aucun `_test.go` hors de `test/`
-- `sor check` impose, construit : chaque fichier à la place de son sujet (`CheckPlacement` : racine dans la liste ci-dessus ; `platform/` et `domain/` : `x.sql` et `x.go`, un `x.sql` a son `x.go`, `domain/x.sql` crée la table `x` ; `views/x.sql` crée la view `x` ou déclare la query `X` ; `screens/x.go` déclare l'écran `x`, ou `nav.go` ; `services/` et `connectors/` : des dossiers ; `test/cases/x.sql` nomme un sujet ; un fichier Go qui ne déclare rien) ; à construire (architecture tests, à côté) : graphe des roots sans cycle (child, under, référence) ; une projection ou une view d'un aggregate ne lit un autre root que par sa projection `_p` ; un effet n'écrit que les tables de son aggregate, sauf les colonnes tampon déclarées sur l'aggregate tamponné et possédées par cette command ; une view de `views/` ne lit que des projections ; `services/` et `connectors/` sans import interdit
+- `sor check` impose (`kernel/place.go`, `kernel/arch.go`) :
+  - chaque fichier à la place de son sujet (`CheckPlacement`) : racine dans la liste ci-dessus ; `platform/` et `domain/` : `x.sql` et `x.go`, un `x.sql` a son `x.go`, `domain/x.sql` crée la table `x` ; `views/x.sql` crée la view `x` ou déclare la query `X` ; `screens/x.go` déclare l'écran `x`, ou `nav.go` ; `services/` et `connectors/` : des dossiers ; `test/cases/x.sql` nomme un sujet ; un fichier Go qui ne déclare rien
+  - le graphe des roots sans cycle (`Load`, avec l'ordre des schemas) : un sujet vient après ceux dont son SQL utilise un nom (table, view, fonction, type) et après le root qu'il a en `Under` ; un cycle est nommé arête par arête (« domain/a uses x of domain/b, … ») ; une table child est déclarée par le sujet de son root
+  - les écritures (`CheckArchitecture`) : un effet écrit les tables de l'aggregate de sa command, les tampons que sa command pose ou efface, ou ajoute une row à un registre (table `append_only`) d'un autre aggregate (une `delivery`, MODEL §14) ; aucune autre command n'écrit une colonne tampon ; un tampon est posé par une seule command, par un de ses effets
+  - les imports (`CheckArchitecture`) : `platform/` importe le kernel et `connectors/` ; `domain/` le kernel, `platform/` et `services/` ; `screens/` le kernel, `platform/` et `domain/` ; le kernel, `services/` et `connectors/` rien du dépôt
+  - les lectures, contre la database (`CheckReads`, `sor check` sans `--static`) : une view SQL ou une view du registry d'un aggregate, ou de `views/`, lit une table d'un autre aggregate qui a une projection seulement dans les colonnes que sa projection passe telles quelles, ou dans les tampons que les commands de l'aggregate lecteur posent ; une table sans projection est sa projection (MODEL §2) ; une view ou une fonction créée par le fichier d'un aggregate est publiée par lui. Postgres dit ce que chaque view lit, colonne par colonne (`pg_depend` ; une view du registry au travers d'une view temporaire, params nuls), et d'où vient chaque colonne d'une projection (l'origine des colonnes de sa définition). Le corps d'une fonction n'est pas lu : Postgres n'en garde pas les dépendances
 - `sor docs` écrit le site de documentation (un fichier HTML autonome) depuis le registry
 
 ## 4. Conventions SQL
@@ -124,7 +129,7 @@ r.Table(name, opts...)
     Under(root)                  // ses commands tiennent ce root en for share (toutes ses rows : une seule pour un singleton)
     Anchor(column, reach)        // rows visibles et modifiables si column ∈ reach du principal
     Read(fn) / Write(fn)         // capability, obligatoires ; kernel.Any = tout principal authentifié, dit explicitement
-    Guarded(columns...)          // colonnes hors CRUD générique (posées par des commands dédiées)
+    Guarded(columns...)          // colonnes hors CRUD générique (posées par des commands dédiées) ; les tampons le sont d'office
     Label(column)                // défaut "name"
     AppendOnly() / NoCRUD()
     Group(group) / Icon(name)    // écran générique de données de base dans ce groupe de navigation
@@ -139,6 +144,8 @@ r.Command(name, opts...)
     Effect(queries...)           // statements :exec du manifest, dans l'ordre
     Needs(fn)                    // capability
     Reach(name)                  // reach autre que celui de la table (ex. "team")
+    Stamps(table, columns...)    // tampon (MODEL §1) qu'elle pose : elle seule le pose, une command Clears l'efface, aucune autre ne l'écrit
+    Clears(command)              // efface les tampons de command
 r.Job(kind, fn, opts...)         // As(subject), Every(d), Unique()
 r.Reaction(command, jobKind)     // au commit de la command, le job est inséré dans la transaction
 r.OnInsert(table, jobKind)       // idem, un job par row insérée dans la table (le kernel : delivery → delivery.send)
@@ -157,6 +164,10 @@ Dérivé, jamais déclaré :
 - Les roots dont dépend une view (live) : `EXPLAIN (GENERIC_PLAN)` de la query complète → tables lues → roots
 - CRUD de toute table non `NoCRUD` : `t.create`, `t.update`, `t.delete` ; view liste `t` (sur `t_p` si elle existe) et `t.lookup` (id, label) ; un sujet remplace `t.lookup` en écrivant la query `TLookup`
 - Actions par défaut : `editable` et `deletable`, sans condition, si rien ne les déclare
+- Ce qu'écrit chaque statement d'un effet : insert, update ou delete d'une table, avec les colonnes posées (liste `set`, liste d'insert), ou lock (`select … for update`) ; lu dans son texte
+- Les sources d'une condition : les roots que Postgres lit pour elle seule sur la projection (`EXPLAIN (GENERIC_PLAN) select <condition> from t_p`, le planner retirant les joins inutiles, §4)
+- Le graphe des roots : les roots en amont d'un root, dont le SQL de son aggregate utilise un nom (FK, projection, view, fonction), et son `Under`
+- Le sujet d'une view (le fichier qui l'écrit ; pour une view générique, le sujet qui déclare sa table) et son owner : le root dont l'aggregate a une row par row de la view, celui d'un sujet de `domain/` ou de `platform/` ; aucun pour `views/` et le kernel
 
 Nom d'une view dans le registry = nom sqlc en snake_case (`ActivityGrid` → `activity_grid`). Command = `table.verbe`.
 
@@ -237,7 +248,7 @@ returning tbl, row_id, root_table, root_id
 - Contrat de l'application : la query `Principal(@subjects)` (`views/principal.sql`) rend par sujet `subject, id, kind, name, lang, functions fn[], reach jsonb` (`{"team":[…],"user":[…]}`)
 - Agent pour un humain : fonctions et reach = intersection des deux rows ; `@self` = l'humain ; l'event porte `principal_id` (agent) et `for_id` (humain)
 - `self` est le reach du kernel : l'identité effective (`@self`), l'humain quand un agent agit pour lui ; les autres reach viennent de la query `Principal`
-- Reach, dans `Principal` : `team` = ses subordonnés directs (`scope_direct`), tout son arbre (`scope_tree`) ou tous les humains sauf lui (`scope_all`) ; `user` = `self` ∪ `team`
+- Reach, dans `Principal` : `team` = l'union des étendues que ses groupes donnent ; `user` = `self` ∪ `team`. L'étendue d'un groupe est une donnée, la view `user_group_team` (`domain/user_group.sql`, view du registry du même nom) : `direct` = ses subordonnés directs (`scope_direct`), `tree` = tout son arbre (`scope_tree`), `all` = tous les humains sauf lui (`scope_all`) ; un groupe `admin` donne les trois
 - Fonctions (enum `fn`) : activity, expense, invoice, invoice_state, period_lock, validation, cost, master_data, scope_direct, scope_tree, scope_all, accounting_sync, ocr ; un groupe `admin` les a toutes ; un principal a l'union de ses groupes
 - Rien n'est ouvert par défaut : une table sans `Read` et `Write`, une view sans `@needs` échouent au build ; `any` se dit
 - Le registry servi à un principal (`/api/meta`, tools MCP) ne contient que ce que sa capability permet : une seule fonction le filtre
@@ -321,13 +332,17 @@ type Col = { name: string;
              description?: string }
 type Table = { name: string; root: string /* elle-même si root */; child_fk?: string; under?: string;
                anchor?: { column: string; reach: string }; read: string; write: string; label: string; crud: boolean;
-               columns: (Col & { guarded: boolean; has_default: boolean })[];
-               conditions: string[]; actions: Record<string, string[]>; description?: string }
+               columns: (Col & { guarded: boolean; stamp?: string /* command qui pose le tampon */; has_default: boolean })[];
+               conditions: string[]; condition_sources: Record<string, string[]> /* roots lus par condition */;
+               actions: Record<string, string[]>; upstream: string[] /* roots en amont, d'un root */; description?: string }
 type View = { name: string; params: Col[]; columns: Col[]; roots: string[]; needs: string;
-              anchor?: { column: string; reach: string }; description?: string }
+              anchor?: { column: string; reach: string }; subject: string /* <place>/<name> */; owner?: string /* root du grain */;
+              description?: string }
 type Command = { name: string; table: string; kind: "create" | "update" | "delete" | "custom" | "run";
                  ids: boolean /* prend des ids de rows */; rootless: boolean; input: Col[] /* hors ids */; when?: string; ensure?: string;
-                 reach?: string; needs: string; description?: string }
+                 reach?: string; needs: string;
+                 effects: { query: string; op: "insert" | "update" | "delete" | "lock"; table: string; columns: string[] }[];
+                 stamps: { table: string; columns: string[] }[]; clears?: string; description?: string }
 type Wrap = { filter?: ({ col: string; op: string; value?: unknown } | { action: string })[]; sort?: { col: string; dir: "asc" | "desc" }[];
               group?: (string | { col: string; by: "day" | "week" | "month" | "year" })[];   // { col, by } : colonne date groupée par période, rendue sous le nom "<col>_<by>"
               agg?: { col: string; fn: string }[]; limit?: number; offset?: number }
@@ -382,7 +397,7 @@ Règles de lecture du contrat :
 
 - `go generate ./...` : `sor schema` → `gen/schema.sql` ; sqlc (image Docker) → `gen/sqlc.json` ; puis `sor check --static`
 - `sor migrate` : crée l'extension `btree_gist`, le schema `river` (rivermigrate), puis `pgschema apply` du schema du build (§3, dans l'ordre des schemas) sur `public` (plan DB = database `sorplan` du même serveur) ; puis partitions d'events
-- `sor check` : démarre le registry contre la DB (prépare toutes les queries, vérifie déclarations ↔ catalog ↔ labels) et sort
+- `sor check` : `--static`, puis démarre le registry contre la DB (prépare toutes les queries, vérifie déclarations ↔ catalog ↔ labels), puis les lectures (§3) et sort ; `sor check --static` : manifest, déclarations, labels, place des fichiers, graphe des roots, écritures, imports
 - `sor openapi` : écrit `gen/openapi.json`
 - Lint des migrations : `pgschema plan` de `gen/schema.sql` `--output-sql stdout | squawk` (script `deploy/lint-migration`)
 - `sor up` (compose) : migrate, seed `demo` si la DB est vide, serve
@@ -414,16 +429,16 @@ Temps (`domain/activity`, `domain/expense_type` ; `period_lock` dans `domain/com
 
 | Table | Colonnes | Déclaration |
 |---|---|---|
-| `activity` | user_id, date, start_tod, duration_min (> 0, start + durée ≤ 1440), billed_min, folder_id, task_id, description ; tampons : validated_by, validated_at ; invoice_id, frozen_rate, frozen_billed_min, frozen_amount | root ; Under company ; anchor user_id/user ; Write activity ; Guarded : les tampons |
+| `activity` | user_id, date, start_tod, duration_min (> 0, start + durée ≤ 1440), billed_min, folder_id, task_id, description ; tampons : validated_by, validated_at (`activity.validate`) ; invoice_id, frozen_rate, frozen_billed_min, frozen_amount (`invoice.mark_invoiced`) | root ; Under company ; anchor user_id/user ; Write activity |
 | `expense_type` | name, by_quantity, unit_price, billing_unit_price, mode (both, user_only, billing_only), archived | root ; Write master_data |
-| `expense` | activity_id, expense_type_id, quantity, amount, mode (null = celui du type), receipt_file_id, ocr_amount ; tampons : frozen_user_amount, frozen_billed_amount | child de activity ; Write expense ; Guarded receipt_file_id, ocr_amount, tampons |
+| `expense` | activity_id, expense_type_id, quantity, amount, mode (null = celui du type), receipt_file_id, ocr_amount ; tampons : frozen_user_amount, frozen_billed_amount (`invoice.mark_invoiced`) | child de activity ; Write expense ; Guarded receipt_file_id, ocr_amount |
 | `period_lock` | company_id (défaut 1), date_from, date_to, user_id (null = tous) | child de company ; Write period_lock |
 
 Facturation (`domain/invoice`) :
 
 | Table | Colonnes | Déclaration |
 |---|---|---|
-| `invoice` | project_id, date_from, date_to, invoiced_at, invoiced_by, pdf_file_id | root ; Write invoice ; Guarded invoiced_*, pdf_file_id |
+| `invoice` | project_id, date_from, date_to, pdf_file_id ; tampons : invoiced_at, invoiced_by (`invoice.mark_invoiced`) | root ; Write invoice ; Guarded pdf_file_id |
 
 Sémantique :
 
@@ -485,12 +500,12 @@ Actions :
 | Command | Déclaration | Effet |
 |---|---|---|
 | CRUD de chaque table | générique | |
-| `activity.validate` | When validatable ; Needs validation ; Reach team | validated_by = @self, validated_at = sor_now() |
-| `activity.unvalidate` | When unvalidatable ; Needs validation ; Reach team | remet à null |
+| `activity.validate` | When validatable ; Needs validation ; Reach team ; Stamps activity | validated_by = @self, validated_at = sor_now() |
+| `activity.unvalidate` | When unvalidatable ; Needs validation ; Reach team ; Clears activity.validate | remet à null |
 | `expense.attach_receipt` | On expense ; When + Ensure editable ; Needs expense | receipt_file_id ; reaction → `ocr.read` |
 | `expense.apply_ocr` | On expense ; When editable ; Needs ocr | ocr_amount ; amount s'il est vide |
-| `invoice.mark_invoiced` | When invoiceable ; Ensure billed ; Needs invoice_state | 1. lock des activities candidates par id ; 2. tampon des activities lockées (`@locked`) : `invoice_id` et `frozen_*` lus dans `activity_p`, en un statement ; 3. tampon de leurs expenses ; 4. invoiced_at/by |
-| `invoice.back_to_draft` | When revertible ; Needs invoice_state | efface les tampons des expenses et des activities, puis invoiced_at/by |
+| `invoice.mark_invoiced` | When invoiceable ; Ensure billed ; Needs invoice_state ; Stamps invoice, activity, expense | 1. lock des activities candidates par id ; 2. tampon des activities lockées (`@locked`) : `invoice_id` et `frozen_*` lus dans `activity_p`, en un statement ; 3. tampon de leurs expenses ; 4. invoiced_at/by |
+| `invoice.back_to_draft` | When revertible ; Needs invoice_state ; Clears invoice.mark_invoiced | efface les tampons des expenses et des activities, puis invoiced_at/by |
 | `invoice.print` | Needs invoice | aucun ; reaction → `invoice.render` |
 | `invoice.attach_pdf` | Needs invoice | pdf_file_id |
 | `invoice.export` | When exportable ; Needs invoice | insère la `delivery` : les rows de `invoice_line` (une par activity, puis une par frais) en JSON ; le connector de la connection en fait le CSV à l'envoi |
@@ -524,6 +539,7 @@ Montant OCR : plus grand montant des lignes « total / montant / summe / betrag 
 | `invoice_document` | invoice_id | none | invoice | un JSON : company, account, project, lignes, frais, totaux |
 | `invoice_run_candidates` | date_from, date_to | none | invoice | project_id, date_from, date_to des projects avec activities non facturées |
 | `accounting_export` | invoice_id | none | invoice | deliveries de l'invoice : state, tentatives, dernier détail |
+| `user_group_team` | | none | master_data | par groupe : les étendues du reach `team` qu'il donne (§8) |
 | `history` | root_table, root_id | — | celle du root | events |
 | listes et lookups génériques | | celui de la table | Read | |
 

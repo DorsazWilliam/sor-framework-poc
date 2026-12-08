@@ -108,8 +108,19 @@
       "Command": {
         "additionalProperties": false,
         "properties": {
+          "clears": {
+            "description": "The command whose stamps it clears",
+            "type": "string"
+          },
           "description": {
             "type": "string"
+          },
+          "effects": {
+            "description": "What each statement of its effect writes, in order",
+            "items": {
+              "$ref": "#/components/schemas/EffectWrite"
+            },
+            "type": "array"
           },
           "ensure": {
             "type": "string"
@@ -146,6 +157,13 @@
           "rootless": {
             "type": "boolean"
           },
+          "stamps": {
+            "description": "The stamps it sets",
+            "items": {
+              "$ref": "#/components/schemas/StampDecl"
+            },
+            "type": "array"
+          },
           "table": {
             "type": "string"
           },
@@ -160,7 +178,43 @@
           "ids",
           "rootless",
           "input",
-          "needs"
+          "needs",
+          "effects",
+          "stamps"
+        ],
+        "type": "object"
+      },
+      "EffectWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "description": "Columns it sets; empty for a delete, a lock, or an insert of every column",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "op": {
+            "enum": [
+              "insert",
+              "update",
+              "delete",
+              "lock"
+            ],
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          },
+          "table": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query",
+          "op",
+          "table",
+          "columns"
         ],
         "type": "object"
       },
@@ -526,6 +580,25 @@
         ],
         "type": "object"
       },
+      "StampDecl": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "table": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "table",
+          "columns"
+        ],
+        "type": "object"
+      },
       "Table": {
         "additionalProperties": false,
         "properties": {
@@ -549,6 +622,16 @@
               "$ref": "#/components/schemas/TableCol"
             },
             "type": "array"
+          },
+          "condition_sources": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "description": "Roots each condition reads, by condition: the relations Postgres reads for it in the projection",
+            "type": "object"
           },
           "conditions": {
             "items": {
@@ -581,6 +664,13 @@
           "under": {
             "type": "string"
           },
+          "upstream": {
+            "description": "Of a root: the roots upstream of it in the root graph, which its aggregate's SQL references or reads, and the root it is under",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "write": {
             "type": "string"
           }
@@ -595,7 +685,9 @@
           "crud",
           "columns",
           "conditions",
-          "actions"
+          "condition_sources",
+          "actions",
+          "upstream"
         ],
         "type": "object"
       },
@@ -636,6 +728,10 @@
             "type": "boolean"
           },
           "ref": {
+            "type": "string"
+          },
+          "stamp": {
+            "description": "Command whose stamp the column is: it sets it, the commands that clear its stamps reset it, no other command writes it",
             "type": "string"
           },
           "type": {
@@ -737,6 +833,10 @@
           "needs": {
             "type": "string"
           },
+          "owner": {
+            "description": "Root whose aggregate's rows the view lists, one row per row; empty when its row is no aggregate's",
+            "type": "string"
+          },
           "params": {
             "items": {
               "$ref": "#/components/schemas/Col"
@@ -748,6 +848,10 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "subject": {
+            "description": "Subject whose file writes the view, \u003cplace\u003e/\u003cname\u003e; a generic view, the subject declaring its table",
+            "type": "string"
           }
         },
         "required": [
@@ -755,7 +859,8 @@
           "params",
           "columns",
           "roots",
-          "needs"
+          "needs",
+          "subject"
         ],
         "type": "object"
       },
@@ -25461,6 +25566,200 @@
           }
         },
         "summary": "user_group_member.lookup",
+        "tags": [
+          "views"
+        ]
+      }
+    },
+    "/api/v/user_group_team": {
+      "post": {
+        "description": "Team reach each group grants to its members, one row per extent.",
+        "operationId": "view_user_group_team",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "agg": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "col": {
+                          "enum": [
+                            "user_group_id",
+                            "team"
+                          ],
+                          "type": "string"
+                        },
+                        "fn": {
+                          "enum": [
+                            "sum",
+                            "count",
+                            "min",
+                            "max",
+                            "avg"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "fn"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "filter": {
+                    "items": {
+                      "oneOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "col": {
+                              "enum": [
+                                "user_group_id",
+                                "team"
+                              ],
+                              "type": "string"
+                            },
+                            "op": {
+                              "enum": [
+                                "eq",
+                                "ne",
+                                "lt",
+                                "le",
+                                "gt",
+                                "ge",
+                                "in",
+                                "contains",
+                                "null",
+                                "notnull"
+                              ],
+                              "type": "string"
+                            },
+                            "value": {}
+                          },
+                          "required": [
+                            "col",
+                            "op"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "action": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "action"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "type": "array"
+                  },
+                  "group": {
+                    "items": {
+                      "enum": [
+                        "user_group_id",
+                        "team"
+                      ],
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "limit": {
+                    "maximum": 5000,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "offset": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "params": {
+                    "additionalProperties": false,
+                    "type": "object"
+                  },
+                  "sort": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "col": {
+                          "type": "string"
+                        },
+                        "dir": {
+                          "enum": [
+                            "asc",
+                            "desc"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "col"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "team": {
+                        "description": "Extent of the team reach it grants.",
+                        "enum": [
+                          "direct",
+                          "tree",
+                          "all"
+                        ],
+                        "type": "string"
+                      },
+                      "user_group_id": {
+                        "description": "Group.",
+                        "format": "int64",
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "user_group_id",
+                      "team"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Rows"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "user_group_team",
         "tags": [
           "views"
         ]

@@ -14,6 +14,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -33,8 +34,8 @@ const usage = `usage: sor <command>
   migrate            set the database settings, migrate the river schema, apply the schema of the build with pgschema,
                      create event partitions
   seed demo|perf     load the synthetic dataset
-  check [--static]   check the placement of the files of the repository (the working directory) and the registry
-                     (--static: manifest and declarations only, no database)
+  check [--static]   check the registry, the placement of the files of the repository (the working directory) and its
+                     architecture (--static: manifest, declarations and Go imports only, no database)
   schema             write gen/schema.sql, the schema of the build in schema order (the input of sqlc)
   job <kind>         run a job now on the workers of the running server and wait for its end (archive, file.gc, …)
   openapi            write gen/openapi.json
@@ -62,7 +63,15 @@ func run(ctx context.Context, args []string) error {
 		if err := checkStatic(); err != nil {
 			return err
 		}
-		_, _, err := boot(ctx)
+		k, pool, err := boot(ctx)
+		if err != nil {
+			return err
+		}
+		defer pool.Close()
+		p, err := k.CheckReads(ctx)
+		if err == nil && len(p) > 0 {
+			err = errors.New(strings.Join(p, "\n"))
+		}
 		return err
 	case "serve":
 		return serve(ctx)
@@ -150,7 +159,8 @@ func checkStatic() error {
 	if err != nil {
 		return fmt.Errorf("labels/fr.json: %w", err)
 	}
-	if p := append(s.CheckStatic(labels), s.CheckPlacement(os.DirFS("."))...); len(p) > 0 {
+	repo := os.DirFS(".")
+	if p := slices.Concat(s.CheckStatic(labels), s.CheckPlacement(repo), s.CheckArchitecture(repo)); len(p) > 0 {
 		return errors.New(strings.Join(p, "\n"))
 	}
 	return nil

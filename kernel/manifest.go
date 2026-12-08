@@ -135,6 +135,8 @@ type Static struct {
 	Queries   map[string]*Query
 	Functions []string
 	problems  []string
+	stmts     map[string][]statement // by subject key
+	creator   map[string]string      // name created → subject key
 }
 
 // Load registers Core then the subjects, by place then by name, then the kernel's screens; it orders the subjects in
@@ -156,7 +158,8 @@ func Load(manifestJSON []byte, subjects ...Subject) (*Static, error) {
 	}
 	r.subject = Core.key()
 	system(r)
-	subjects, problems := order(subjects, r.Tables)
+	stmts, creator := sqlOf(subjects)
+	subjects, problems := order(subjects, r.Tables, stmts, creator)
 	if len(problems) > 0 {
 		return nil, fmt.Errorf("schema order: %s", strings.Join(problems, "; "))
 	}
@@ -164,7 +167,8 @@ func Load(manifestJSON []byte, subjects ...Subject) (*Static, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Static{Registry: r, Subjects: subjects, Queries: qs, Functions: schemaFunctions(subjects), problems: problems}, nil
+	return &Static{Registry: r, Subjects: subjects, Queries: qs, Functions: schemaFunctions(subjects), problems: problems, stmts: stmts,
+		creator: creator}, nil
 }
 
 // CheckStatic lists the violations visible without a database. labels is labels/fr.json, or nil.

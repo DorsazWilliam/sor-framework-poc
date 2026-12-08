@@ -12,7 +12,7 @@ import (
 )
 
 var _ = kernel.Declare(func(r *kernel.Registry) {
-	r.Table("invoice", kernel.Read("invoice"), kernel.Write("invoice"), kernel.Guarded("invoiced_at", "invoiced_by", "pdf_file_id"))
+	r.Table("invoice", kernel.Read("invoice"), kernel.Write("invoice"), kernel.Guarded("pdf_file_id"))
 
 	r.Action("invoice", "editable", "is_draft")
 	r.Action("invoice", "deletable", "is_draft")
@@ -21,10 +21,14 @@ var _ = kernel.Declare(func(r *kernel.Registry) {
 	r.Action("invoice", "revertible", "is_invoiced", "not_exported")
 	r.Action("invoice", "exportable", "is_invoiced", "not_exported")
 
+	// Invoicing stamps the invoice, its activities and their expenses (MODEL §1): who and when, the values observed.
 	r.Command("invoice.mark_invoiced", kernel.On("invoice"), kernel.When("invoiceable"), kernel.Ensure("billed"), kernel.Needs("invoice_state"),
-		kernel.Effect("InvoiceLockActivities", "InvoiceStampActivities", "InvoiceStampExpenses", "InvoiceMarkInvoiced"))
+		kernel.Effect("InvoiceLockActivities", "InvoiceStampActivities", "InvoiceStampExpenses", "InvoiceMarkInvoiced"),
+		kernel.Stamps("invoice", "invoiced_at", "invoiced_by"),
+		kernel.Stamps("activity", "invoice_id", "frozen_rate", "frozen_billed_min", "frozen_amount"),
+		kernel.Stamps("expense", "frozen_user_amount", "frozen_billed_amount"))
 	r.Command("invoice.back_to_draft", kernel.On("invoice"), kernel.When("revertible"), kernel.Needs("invoice_state"),
-		kernel.Effect("InvoiceClearExpenses", "InvoiceClearActivities", "InvoiceBackToDraft"))
+		kernel.Effect("InvoiceClearExpenses", "InvoiceClearActivities", "InvoiceBackToDraft"), kernel.Clears("invoice.mark_invoiced"))
 	// Printing an invoice renders its PDF.
 	r.Command("invoice.print", kernel.On("invoice"), kernel.Needs("invoice"))
 	r.Job("invoice.render", renderInvoices)

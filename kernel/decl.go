@@ -45,6 +45,15 @@ type CommandDecl struct {
 	Needs    *string // nil = the Write capability of its table
 	Reach    string
 	Run      *RunDecl
+	Stamps   []StampDecl // the stamps it sets
+	Clears   string      // the command whose stamps it clears
+}
+
+// StampDecl is a stamp (MODEL §1): columns of a table that a decision sets, written by its command alone and by the
+// commands that clear it (SPEC §6). A stamp is the only write of an aggregate on another one.
+type StampDecl struct {
+	Table   string   `json:"table"`
+	Columns []string `json:"columns"`
 }
 
 // RunDecl makes a command a run: perRoot executed for every row of candidates.
@@ -333,6 +342,15 @@ func Effect(queries ...string) CommandOpt {
 }
 func Needs(fn string) CommandOpt   { return func(c *CommandDecl) { c.Needs = &fn } }
 func Reach(name string) CommandOpt { return func(c *CommandDecl) { c.Reach = name } }
+
+// Stamps declares that the command sets the stamp columns of table: it alone sets them, the commands that Clears it
+// reset them. The columns leave the generic CRUD, as Guarded.
+func Stamps(table string, columns ...string) CommandOpt {
+	return func(c *CommandDecl) { c.Stamps = append(c.Stamps, StampDecl{table, columns}) }
+}
+
+// Clears declares that the command resets the stamps of command.
+func Clears(command string) CommandOpt { return func(c *CommandDecl) { c.Clears = command } }
 
 // Run declares a run: perRootCommand executed for each row of candidatesView.
 func (r *Registry) Run(name, candidatesView, perRootCommand string, opts ...CommandOpt) {

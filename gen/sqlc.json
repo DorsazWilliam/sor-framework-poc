@@ -5273,6 +5273,68 @@
             "rel": {
               "catalog": "",
               "schema": "",
+              "name": "user_group_team"
+            },
+            "columns": [
+              {
+                "name": "user_group_id",
+                "not_null": true,
+                "is_array": false,
+                "comment": "Group.",
+                "length": -1,
+                "is_named_param": false,
+                "is_func_call": false,
+                "scope": "",
+                "table": {
+                  "catalog": "",
+                  "schema": "",
+                  "name": "user_group_team"
+                },
+                "table_alias": "",
+                "type": {
+                  "catalog": "",
+                  "schema": "",
+                  "name": "pg_catalog.int8"
+                },
+                "is_sqlc_slice": false,
+                "embed_table": null,
+                "original_name": "",
+                "unsigned": false,
+                "array_dims": 0
+              },
+              {
+                "name": "team",
+                "not_null": true,
+                "is_array": false,
+                "comment": "Extent of the team reach it grants.",
+                "length": -1,
+                "is_named_param": false,
+                "is_func_call": false,
+                "scope": "",
+                "table": {
+                  "catalog": "",
+                  "schema": "",
+                  "name": "user_group_team"
+                },
+                "table_alias": "",
+                "type": {
+                  "catalog": "",
+                  "schema": "",
+                  "name": "team_scope"
+                },
+                "is_sqlc_slice": false,
+                "embed_table": null,
+                "original_name": "",
+                "unsigned": false,
+                "array_dims": 0
+              }
+            ],
+            "comment": "Team reach each group grants, one row per extent: scope_direct grants the direct reports, scope_tree the whole subtree, scope_all every other human; an admin group grants all three."
+          },
+          {
+            "rel": {
+              "catalog": "",
+              "schema": "",
               "name": "user_task_rate"
             },
             "columns": [
@@ -9956,6 +10018,15 @@
               "system"
             ],
             "comment": "A function (right) granted by a group."
+          },
+          {
+            "name": "team_scope",
+            "vals": [
+              "direct",
+              "tree",
+              "all"
+            ],
+            "comment": "Extent of a team reach: the direct reports, the whole subtree of reports, every other human."
           },
           {
             "name": "invoice_state",
@@ -81561,6 +81632,73 @@
       "insert_into_table": null
     },
     {
+      "text": "select t.user_group_id, t.team\nfrom user_group_team t\norder by t.user_group_id, t.team",
+      "name": "UserGroupTeam",
+      "cmd": ":many",
+      "columns": [
+        {
+          "name": "user_group_id",
+          "not_null": true,
+          "is_array": false,
+          "comment": "",
+          "length": -1,
+          "is_named_param": false,
+          "is_func_call": false,
+          "scope": "",
+          "table": {
+            "catalog": "",
+            "schema": "",
+            "name": "user_group_team"
+          },
+          "table_alias": "",
+          "type": {
+            "catalog": "",
+            "schema": "",
+            "name": "pg_catalog.int8"
+          },
+          "is_sqlc_slice": false,
+          "embed_table": null,
+          "original_name": "user_group_id",
+          "unsigned": false,
+          "array_dims": 0
+        },
+        {
+          "name": "team",
+          "not_null": true,
+          "is_array": false,
+          "comment": "",
+          "length": -1,
+          "is_named_param": false,
+          "is_func_call": false,
+          "scope": "",
+          "table": {
+            "catalog": "",
+            "schema": "",
+            "name": "user_group_team"
+          },
+          "table_alias": "",
+          "type": {
+            "catalog": "",
+            "schema": "",
+            "name": "team_scope"
+          },
+          "is_sqlc_slice": false,
+          "embed_table": null,
+          "original_name": "team",
+          "unsigned": false,
+          "array_dims": 0
+        }
+      ],
+      "params": [],
+      "comments": [
+        " Team reach each group grants to its members, one row per extent.",
+        " @anchor none",
+        " @needs master_data"
+      ],
+      "filename": "user_group.sql",
+      "insert_into_table": null
+    },
+    {
       "text": "select s.delivery_id as id, s.connection_id, s.created_at, s.state, s.attempts, s.last_at, s.last_status, s.last_detail\nfrom delivery_state s\nwhere s.root_table = 'invoice' and s.root_id = $1\norder by s.delivery_id desc",
       "name": "AccountingExport",
       "cmd": ":many",
@@ -83511,7 +83649,7 @@
       "insert_into_table": null
     },
     {
-      "text": "with recursive p as (\n    select u.id, u.subject, u.kind, u.name, u.lang,\n           case when bool_or(g.admin) then enum_range(null::fn)\n                else coalesce(array_agg(distinct gf.fn) filter (where gf.fn is not null), '{}') end as functions\n    from \"user\" u\n    left join user_group_member m on m.user_id = u.id\n    left join user_group g on g.id = m.user_group_id\n    left join user_group_fn gf on gf.user_group_id = g.id\n    where u.subject = any($1::text[]) and not u.archived\n    group by u.id\n), tree as (\n    select p.id as root_id, u.id from p join \"user\" u on u.manager_id = p.id\n    where 'scope_tree' = any(p.functions)\n    union\n    select t.root_id, u.id from tree t join \"user\" u on u.manager_id = t.id\n)\nselect p.subject, p.id, p.kind, p.name, p.lang, p.functions,\n       jsonb_build_object('team', to_jsonb(t.ids), 'user', to_jsonb(p.id || t.ids)) as reach\nfrom p\ncross join lateral (\n    select coalesce(array_agg(u.id order by u.id), '{}') as ids\n    from \"user\" u\n    where u.id \u003c\u003e p.id\n      and ('scope_all' = any(p.functions) and u.kind = 'human'\n           or 'scope_direct' = any(p.functions) and u.manager_id = p.id\n           or u.id in (select tree.id from tree where tree.root_id = p.id))\n) t",
+      "text": "with recursive p as (\n    select u.id, u.subject, u.kind, u.name, u.lang,\n           case when bool_or(g.admin) then enum_range(null::fn)\n                else coalesce(array_agg(distinct gf.fn) filter (where gf.fn is not null), '{}') end as functions,\n           coalesce(array_agg(distinct gt.team) filter (where gt.team is not null), '{}') as team\n    from \"user\" u\n    left join user_group_member m on m.user_id = u.id\n    left join user_group g on g.id = m.user_group_id\n    left join user_group_fn gf on gf.user_group_id = g.id\n    left join user_group_team gt on gt.user_group_id = g.id\n    where u.subject = any($1::text[]) and not u.archived\n    group by u.id\n), tree as (\n    select p.id as root_id, u.id from p join \"user\" u on u.manager_id = p.id\n    where 'tree' = any(p.team)\n    union\n    select t.root_id, u.id from tree t join \"user\" u on u.manager_id = t.id\n)\nselect p.subject, p.id, p.kind, p.name, p.lang, p.functions,\n       jsonb_build_object('team', to_jsonb(t.ids), 'user', to_jsonb(p.id || t.ids)) as reach\nfrom p\ncross join lateral (\n    select coalesce(array_agg(u.id order by u.id), '{}') as ids\n    from \"user\" u\n    where u.id \u003c\u003e p.id\n      and ('all' = any(p.team) and u.kind = 'human'\n           or 'direct' = any(p.team) and u.manager_id = p.id\n           or u.id in (select tree.id from tree where tree.root_id = p.id))\n) t",
       "name": "Principal",
       "cmd": ":many",
       "columns": [
@@ -83724,8 +83862,7 @@
       "comments": [
         " Principals of the given identity-provider subjects: subject, id, kind, name, language, functions",
         " (union of their groups; an admin group grants all) and named reaches (self is the kernel's):",
-        " team = direct reports (scope_direct), the whole subtree (scope_tree) or every other human (scope_all),",
-        " user = self and team. Archived principals are absent.",
+        " team = the union of the extents their groups grant (user_group_team), user = self and team. Archived principals are absent.",
         " @anchor none"
       ],
       "filename": "principal.sql",
