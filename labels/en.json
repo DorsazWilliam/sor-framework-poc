@@ -368,6 +368,9 @@
  "e.task_kind.absence": "Absence",
  "e.task_kind.service": "Service",
  "e.task_kind.vacation": "Vacation",
+ "e.team_scope.all": "Everyone",
+ "e.team_scope.direct": "Direct reports",
+ "e.team_scope.tree": "All reports",
  "fn.accounting_sync": "Accounting sync",
  "fn.activity": "Activities",
  "fn.cost": "Cost",
@@ -503,6 +506,7 @@
  "v.user_group": "Group",
  "v.user_group_fn": "Group function",
  "v.user_group_member": "Member",
+ "v.user_group_team": "Team of the group",
  "v.user_task_rate": "User rate",
  "v.work_period": "Work period"
 }

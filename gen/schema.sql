@@ -534,6 +534,22 @@ comment on table user_group_fn is 'A function granted to the members of a group.
 comment on column user_group_fn.user_group_id is 'Group.';
 comment on column user_group_fn.fn is 'Function granted.';
 
+create type team_scope as enum ('direct', 'tree', 'all');
+comment on type team_scope is 'Extent of a team reach: the direct reports, the whole subtree of reports, every other human.';
+
+create view user_group_team as
+select f.user_group_id, (case f.fn when 'scope_direct' then 'direct' when 'scope_tree' then 'tree' else 'all' end)::team_scope as team
+from user_group_fn f
+where f.fn in ('scope_direct', 'scope_tree', 'scope_all')
+union
+select g.id, unnest(enum_range(null::team_scope))
+from user_group g
+where g.admin;
+comment on view user_group_team is 'Team reach each group grants, one row per extent: scope_direct grants the direct reports, scope_tree the whole subtree, scope_all every other human; an admin group grants all three.';
+comment on column user_group_team.user_group_id is 'Group.';
+comment on column user_group_team.team is 'Extent of the team reach it grants.';
+
+
 create table user_task_rate (
     id bigint generated always as identity primary key,
     user_id bigint not null references "user",

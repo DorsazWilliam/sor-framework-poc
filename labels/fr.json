@@ -368,6 +368,9 @@
  "e.task_kind.absence": "Absence",
  "e.task_kind.service": "Prestation",
  "e.task_kind.vacation": "Vacances",
+ "e.team_scope.all": "Tout le monde",
+ "e.team_scope.direct": "Subordonnés directs",
+ "e.team_scope.tree": "Tous les subordonnés",
  "fn.accounting_sync": "Synchronisation comptable",
  "fn.activity": "Activités",
  "fn.cost": "Prix de revient",
@@ -503,6 +506,7 @@
  "v.user_group": "Groupe",
  "v.user_group_fn": "Fonction du groupe",
  "v.user_group_member": "Membre",
+ "v.user_group_team": "Équipe du groupe",
  "v.user_task_rate": "Tarif par utilisateur",
  "v.work_period": "Période de travail"
 }
