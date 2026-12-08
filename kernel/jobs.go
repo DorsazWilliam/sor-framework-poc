@@ -192,29 +192,40 @@ func (t batchTx) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row 
 
 func (t batchTx) Conn() *pgx.Conn { return t.conn }
 
-// RunJob runs a job of kind now and waits for its end: it is inserted for the workers of a running kernel (one already
-// waiting stands for it when the kind is unique). It returns the error of the attempt that ends the wait.
+// RunJob runs a job of kind now and waits for its end: it is inserted for the workers of a running kernel. When the kind
+// is unique, one already waiting stands for it; one already running began before the call, so RunJob waits for its end
+// and inserts again. It returns the error of the attempt that ends the wait.
 func (k *Kernel) RunJob(ctx context.Context, kind string) error {
 	d := k.jobs[kind]
 	if d == nil {
 		return fmt.Errorf("no job %s", kind)
 	}
 	p := k.jobParams(ctx, kind, nil, nil, d.Unique)
-	res, err := k.river.Insert(ctx, p.Args, p.InsertOpts)
-	if err != nil {
-		return err
+	for {
+		res, err := k.river.Insert(ctx, p.Args, p.InsertOpts)
+		if err != nil {
+			return err
+		}
+		err = k.waitJob(ctx, kind, res.Job)
+		if res.Job.State != rivertype.JobStateRunning || ctx.Err() != nil {
+			return err
+		}
 	}
+}
+
+// waitJob polls job j until it completes or ends in failure.
+func (k *Kernel) waitJob(ctx context.Context, kind string, j *rivertype.JobRow) error {
 	for {
 		var state, last string
 		var attempt int
 		if err := k.Pool.QueryRow(ctx, `select state::text, attempt, coalesce(errors[array_length(errors, 1)]->>'error', '')
-from river.river_job where id = $1`, res.Job.ID).Scan(&state, &attempt, &last); err != nil {
+from river.river_job where id = $1`, j.ID).Scan(&state, &attempt, &last); err != nil {
 			return err
 		}
 		switch {
 		case state == "completed":
 			return nil
-		case state == "cancelled" || state == "discarded" || state == "retryable" && attempt > res.Job.Attempt:
+		case state == "cancelled" || state == "discarded" || state == "retryable" && attempt > j.Attempt:
 			return fmt.Errorf("job %s %s: %s", kind, state, last)
 		}
 		select {
