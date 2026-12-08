@@ -34,6 +34,12 @@ The first run builds the images (about a minute). Then open http://localhost:808
 | Object storage (S3) | http://localhost:8333 |
 | Fake accounting server | http://localhost:8070 |
 
+The documentation site, one HTML file built from the registry and the groups of the database: [gen/docs.html](gen/docs.html) (open it in a browser; no network). Rebuild it against a running database:
+
+```sh
+docker compose exec app sor docs --out /tmp/docs.html && docker compose cp app:/tmp/docs.html gen/docs.html
+```
+
 Load the performance dataset (200 users, 600k activities):
 
 ```sh

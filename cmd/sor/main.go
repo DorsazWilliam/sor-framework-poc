@@ -39,6 +39,9 @@ const usage = `usage: sor <command>
   schema             write gen/schema.sql, the schema of the build in schema order (the input of sqlc)
   job <kind>         run a job now on the workers of the running server and wait for its end (archive, file.gc, …)
   openapi            write gen/openapi.json
+  docs [--out <file>]
+                     write the documentation site, one HTML file (default gen/docs.html), from the registry and the groups
+                     of the database
   call <command> '<json>' | view <view> '<json>' | meta
                      HTTP client ($SOR_URL, $SOR_TOKEN_URL, $SOR_CLIENT_ID)`
 
@@ -128,6 +131,14 @@ func run(ctx context.Context, args []string) error {
 			return err
 		}
 		return os.WriteFile(filepath.Join("gen", "openapi.json"), append(b, '\n'), 0o644)
+	case "docs":
+		out := filepath.Join("gen", "docs.html")
+		if len(args) == 3 && args[1] == "--out" {
+			out = args[2]
+		} else if len(args) != 1 {
+			return errors.New(usage)
+		}
+		return docs(ctx, out)
 	case "call", "view":
 		if len(args) < 2 {
 			return errors.New(usage)

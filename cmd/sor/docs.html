@@ -1,0 +1,1244 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Registry Atlas</title>
+<style>
+/*FONTS*/
+
+/* Layout: docs shell. Fixed left index (sidebar) + one subject per page in a 1000px column; text tables are the primary surface, each diagram is local to its subject. */
+:root{
+  --bg:#FFFFFF; --side:#F8F8F9; --fg:#18191D; --fg2:#5D606A; --fg3:#8E919B; --line:#ECEDF0; --line2:#DCDEE3;
+  --accent:#3554D1; --accent-weak:#EEF1FC; --hover:#F3F4F6; --ok:#1D7F4E; --bad:#C0392F; --code:#F6F6F8;
+  --sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#101114; --side:#141519; --fg:#E7E8EC; --fg2:#A2A5AE; --fg3:#6F727C; --line:#22242A; --line2:#2F3239;
+  --accent:#8EA2FF; --accent-weak:#1B2035; --hover:#1A1B20; --ok:#4FC48B; --bad:#F07C72; --code:#17181C; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101114; --side:#141519; --fg:#E7E8EC; --fg2:#A2A5AE; --fg3:#6F727C; --line:#22242A; --line2:#2F3239;
+  --accent:#8EA2FF; --accent-weak:#1B2035; --hover:#1A1B20; --ok:#4FC48B; --bad:#F07C72; --code:#17181C; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 14px/1.5 var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:inherit;text-decoration:none}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+code,.m{font-family:var(--mono);font-size:12px;letter-spacing:-.01em}
+.l{color:var(--accent)} .l:hover{text-decoration:underline;text-underline-offset:2px}
+a.m:hover,a.id:hover{color:var(--accent)}
+.id{font-family:var(--mono);font-size:12px;color:var(--fg)}
+.f2{color:var(--fg2)} .f3{color:var(--fg3)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* shell */
+.shell{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100vh;background:linear-gradient(to right,var(--side) 251px,var(--line) 251px,var(--line) 252px,var(--bg) 252px)}
+.side{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--side);border-right:1px solid var(--line);padding:18px 12px 40px;font-size:13px}
+.brand{display:flex;align-items:baseline;gap:8px;padding:2px 8px 14px}
+.brand b{font-weight:600;font-size:14px;letter-spacing:-.01em}
+.brand span{font:400 11px var(--mono);color:var(--fg3)}
+.search{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px 0 10px;margin-bottom:14px;border:1px solid var(--line2);border-radius:6px;background:var(--bg);color:var(--fg3);font:400 13px var(--sans);cursor:pointer;text-align:left}
+.search:hover{border-color:var(--fg3)}
+.search kbd{margin-left:auto}
+kbd{font:500 10.5px var(--mono);color:var(--fg3);border:1px solid var(--line2);border-radius:4px;padding:1px 5px;background:var(--bg)}
+.nav a{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:5px;color:var(--fg2)}
+.nav a:hover{background:var(--hover);color:var(--fg)}
+.nav a.on{color:var(--fg);background:var(--hover);font-weight:500}
+.nav a.on.agg{box-shadow:inset 2px 0 0 var(--accent)}
+.nav .m{font-size:12px}
+.nav .n{margin-left:auto;font:400 11px var(--mono);color:var(--fg3)}
+.nav h4{margin:18px 8px 4px;font:500 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--fg3)}
+.nav h5{margin:10px 8px 2px;font:400 11px var(--mono);color:var(--fg3)}
+.nav .sub a{height:24px;padding-left:24px;font-size:12.5px;color:var(--fg3)}
+.nav .sub a.on{color:var(--accent);background:none;font-weight:400}
+.top{display:none}
+.main{min-width:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.page{max-width:1040px;margin:0 auto;padding-block:44px 120px}
+@media (min-width:1100px){.main{padding-left:56px;padding-right:56px}}
+
+/* page head */
+.eyebrow{font:500 11.5px var(--sans);letter-spacing:.05em;text-transform:uppercase;color:var(--fg3);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.eyebrow a:hover{color:var(--fg)}
+h1{margin:6px 0 6px;font:600 26px/1.2 var(--sans);letter-spacing:-.02em;text-wrap:balance}
+h1.mono{font:500 24px/1.25 var(--mono);letter-spacing:-.03em}
+.lede{margin:0;color:var(--fg2);font-size:14.5px;max-width:68ch}
+.facts{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 22px;margin-top:16px;font-size:13px;color:var(--fg2)}
+.facts b{font-weight:500;color:var(--fg3);margin-right:6px;font-size:12px}
+section{margin-top:48px;scroll-margin-top:24px}
+.sh{display:flex;align-items:baseline;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.sh h2{margin:0;font:600 15px var(--sans);letter-spacing:-.01em}
+.sh .q{color:var(--fg3);font-size:13px}
+.sh .r{margin-left:auto;font:400 12px var(--mono);color:var(--fg3)}
+h3{margin:24px 0 8px;font:600 13px var(--sans)}
+
+/* tables */
+.tw{overflow-x:auto;margin:0 -2px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font:500 11.5px var(--sans);color:var(--fg3);text-align:left;padding:6px 12px 6px 0;border-bottom:1px solid var(--line);white-space:nowrap;letter-spacing:.01em}
+td{padding:7px 12px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:linear-gradient(var(--hover),var(--hover))}
+td .m,td code{font-size:12px}
+.sep{color:var(--fg3);padding:0 4px}
+.and{color:var(--fg3);font:400 12px ui-sans-serif,system-ui,'DejaVu Sans',sans-serif;padding:0 4px}
+.nowrap{white-space:nowrap}
+.gd{display:grid;grid-template-columns:52px minmax(0,1fr);gap:3px 10px;font-size:12.5px}
+.gd .gk{color:var(--fg3);font-size:11.5px;padding-top:1px}
+table.cmds{table-layout:fixed;min-width:820px}
+table.cmds td{padding-top:9px;padding-bottom:9px;overflow-wrap:anywhere}
+.ctr{text-align:center}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* overview */
+.layers{display:grid;gap:28px}
+.layer{display:grid;grid-template-columns:120px minmax(0,1fr);gap:20px}
+.layer>.k{padding-top:10px;border-top:1px solid var(--line);font:500 11.5px var(--sans);color:var(--fg3)}
+.layer>.k b{display:block;font:500 20px var(--mono);color:var(--fg);letter-spacing:-.03em}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:10px}
+.card{display:flex;flex-direction:column;gap:6px;padding:12px 14px 12px;border:1px solid var(--line);border-radius:7px;background:var(--bg);transition:border-color .12s}
+.card:hover{border-color:var(--fg3)}
+.card .t{display:flex;align-items:baseline;gap:8px}
+.card .t .id{font-weight:500;font-size:13px}
+.card .t .mod{margin-left:auto;font:400 11px var(--mono);color:var(--fg3)}
+.card p{margin:0;font-size:12.5px;line-height:1.45;color:var(--fg2)}
+.card .kids{font:400 11.5px var(--mono);color:var(--fg2);display:grid;gap:1px}
+.card .kids span::before{content:"└ ";color:var(--fg3)}
+.card .cnt{display:flex;gap:12px;font:400 11px var(--mono);color:var(--fg3);margin-top:auto;padding-top:6px;border-top:1px solid var(--line)}
+.card .cnt i{font-style:normal;color:var(--fg2)}
+.card .rd{font:400 11px var(--mono);color:var(--fg3);margin-top:auto}
+.card .rd+.cnt{margin-top:0}
+.ovbar{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;margin-bottom:14px}
+.seg{display:inline-flex;padding:2px;border:1px solid var(--line2);border-radius:6px;background:var(--bg)}
+.seg a{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:4px;font-size:12.5px;color:var(--fg2)}
+.seg a:hover{color:var(--fg)}
+.seg a.on{background:var(--hover);color:var(--fg);font-weight:500}
+.ovbar .legend{margin:0}
+.og{padding:12px 0}
+.og svg{width:100%;height:auto;min-width:620px}
+.og .gn rect{fill:var(--bg);stroke:var(--line2);transition:stroke .12s,fill .12s}
+.og .gn:hover rect,.og .gn:focus-visible rect,.og .gn.cur rect{stroke:var(--accent);fill:var(--accent-weak)}
+.og .gn:focus-visible{outline:none}
+.og .ge{fill:none;stroke:var(--fg3);stroke-width:1;marker-end:url(#oga);transition:opacity .12s}
+.og .ge.under{stroke:var(--fg2);stroke-width:1.4;stroke-dasharray:4 3}
+.og .gn,.og .gl{transition:opacity .12s}
+.og svg.hl .gn:not(.on),.og svg.hl .gl:not(.on){opacity:.3}
+.og svg.hl .ge:not(.on){opacity:.12}
+.og svg.hl .ge.on{stroke:var(--accent);marker-end:url(#ogb)}
+
+/* composition */
+.blk{border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.blk+.blk{margin-top:10px}
+.blk.child{margin-left:28px;position:relative}
+.blk.child::before{content:"";position:absolute;left:-18px;top:-11px;width:12px;height:30px;border-left:1px solid var(--line2);border-bottom:1px solid var(--line2);border-bottom-left-radius:4px}
+.blk summary{list-style:none;display:flex;align-items:baseline;gap:10px;padding:10px 14px;cursor:pointer;background:var(--side)}
+.blk summary::-webkit-details-marker{display:none}
+.blk summary .chev{width:10px;color:var(--fg3);transition:transform .12s;display:inline-block;font-size:10px}
+.blk[open] summary .chev{transform:rotate(90deg)}
+.blk summary .id{font-weight:500}
+.blk summary .k{font:400 11px var(--mono);color:var(--fg3)}
+.blk summary .d{color:var(--fg2);font-size:12.5px;min-width:0}
+.blk summary .r{margin-left:auto;font:400 11px var(--mono);color:var(--fg3);white-space:nowrap}
+.cols{width:100%}
+.cols td{padding:5px 12px;border-bottom:1px solid var(--line);font-size:12.5px}
+.cols td:first-child{padding-left:34px;width:200px}
+.cols td.ty{width:110px;color:var(--fg3);font:400 11.5px var(--mono)}
+.cols td.fl{width:200px;font:400 11.5px var(--mono);color:var(--fg2);white-space:nowrap}
+.cols td.ds{color:var(--fg2)}
+.stamp{color:var(--accent)}
+.stampd{display:inline-block;width:6px;height:6px;transform:rotate(45deg);background:var(--accent);margin-right:7px;vertical-align:1px}
+.nostamp{display:inline-block;width:6px;margin-right:7px}
+
+/* diagrams */
+.dg{overflow-x:auto;border:1px solid var(--line);border-radius:7px;background:var(--bg);padding:8px 0}
+.dg svg{display:block;margin:0 auto}
+svg text{font-family:var(--sans)}
+svg .mt{font-family:var(--mono)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:12px;color:var(--fg3);align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.cap{margin-top:10px;font-size:12.5px;color:var(--fg2)}
+.cap b{font-weight:500;color:var(--fg3);font-size:12px;margin-right:6px}
+
+/* glyphs */
+.gl{display:inline-block;vertical-align:-2px}
+.grid-acc td,.grid-acc th{text-align:center;padding-right:0}
+.grid-acc td:first-child,.grid-acc th:first-child{text-align:left;padding-right:12px}
+.grid-acc th.rl{white-space:normal;width:78px;line-height:1.25;vertical-align:bottom}
+
+/* timeline */
+.tl{list-style:none;margin:0;padding:0;position:relative}
+.tl>li{display:grid;grid-template-columns:28px 168px minmax(0,1fr);gap:0 16px;position:relative;padding-bottom:18px}
+.tl>li::before{content:"";position:absolute;left:13px;top:18px;bottom:-2px;width:1px;background:var(--line2)}
+.tl>li:last-child::before{display:none}
+.tl .dot{width:11px;height:11px;border-radius:50%;margin:5px 0 0 8px;border:1.5px solid var(--fg3);background:var(--bg);position:relative;z-index:1}
+.tl .sp .dot{background:var(--accent);border-color:var(--accent)}
+.tl .st{font:500 13px var(--sans);padding-top:1px}
+.tl .st small{display:block;font:400 11px var(--mono);color:var(--fg3);margin-top:1px}
+.tl li.fx .st{color:var(--fg2);font-weight:400}
+.tl .bd{min-width:0;font-size:13px;padding-top:1px}
+.tl li.fx .bd{color:var(--fg3)}
+.tl .bd .row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.tl .bd ul{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.tl .bd li{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px}
+.tl .bd li .f2{font-size:12.5px}
+.tl .tag{font:400 10.5px var(--mono);color:var(--fg3);letter-spacing:.02em}
+.tl li.sp .tag{color:var(--accent)}
+
+/* access */
+.ck{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:start}
+.fld{display:grid;gap:6px;margin-bottom:16px}
+.fld label{font:500 11.5px var(--sans);color:var(--fg3);letter-spacing:.02em}
+select,input[type=search],input[type=text]{font:400 13px var(--sans);color:var(--fg);background:var(--bg);border:1px solid var(--line2);border-radius:6px;height:32px;padding:0 10px;width:100%}
+select{font-family:var(--mono);font-size:12.5px}
+.outline{border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.outline button{display:flex;align-items:center;gap:8px;width:100%;height:30px;border:0;border-bottom:1px solid var(--line);background:var(--bg);color:var(--fg2);font:400 12.5px var(--sans);text-align:left;cursor:pointer;padding:0 12px}
+.outline button:last-child{border-bottom:0}
+.outline button.in{background:var(--accent-weak);color:var(--fg)}
+.outline button.pick{box-shadow:inset 2px 0 0 var(--fg)}
+.outline button .tw2{color:var(--fg3);font:400 11px var(--mono);margin-left:auto}
+.outline button .ok{width:12px;display:inline-flex}
+.verdict{padding:18px 20px;border:1px solid var(--line);border-radius:7px}
+.verdict .v{display:flex;align-items:center;gap:10px;font:600 18px var(--sans);letter-spacing:-.01em}
+.verdict .v i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.verdict.yes .v i{background:var(--ok)} .verdict.no .v i{background:var(--bad)} .verdict.if .v i{background:var(--ok);box-shadow:0 0 0 3px var(--bg),0 0 0 4px var(--ok)}
+.verdict .why{margin-top:4px;color:var(--fg2);font-size:13px}
+.trace{list-style:none;margin:16px 0 0;padding:0;display:grid}
+.trace li{display:grid;grid-template-columns:22px 120px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px;align-items:baseline}
+.trace .s{display:inline-flex;padding-top:2px}
+.trace .s.y{color:var(--ok)} .trace .s.n{color:var(--bad)} .trace .s.u{color:var(--fg3)}
+.trace .k{color:var(--fg3);font-size:12px}
+.trace li>span:last-child{min-width:0;overflow-wrap:anywhere}
+.trace li.skip{opacity:.45}
+.mx td.c{text-align:center;color:var(--accent);font-size:14px;line-height:1}
+.mx th.rl{text-align:center;white-space:normal;line-height:1.25;vertical-align:bottom;width:74px}
+
+/* filter */
+.bar{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.bar input{max-width:320px}
+
+/* palette */
+.pal{position:fixed;inset:0;z-index:50;display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 16px;background:rgba(10,12,18,.32)}
+.pal[hidden]{display:none!important}
+.box{width:min(640px,100%);background:var(--bg);border:1px solid var(--line2);border-radius:10px;overflow:hidden;box-shadow:0 24px 60px -20px rgba(0,0,0,.35)}
+.box input{border:0;border-bottom:1px solid var(--line);border-radius:0;height:50px;padding:0 18px;font-size:15px;outline:none}
+.box input:focus-visible{outline:none}
+.res{max-height:min(420px,60vh);overflow-y:auto;padding:6px}
+.res h6{margin:8px 10px 4px;font:500 11px var(--sans);color:var(--fg3);letter-spacing:.04em;text-transform:uppercase}
+.res a{display:flex;align-items:baseline;gap:12px;padding:7px 10px;border-radius:6px;font-size:13px}
+.res a .id{flex:none}
+.res a .d{color:var(--fg3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.res a .k{margin-left:auto;flex:none;font:400 11px var(--mono);color:var(--fg3)}
+.res a.on{background:var(--hover)}
+.res a.on .id{color:var(--accent)}
+.res .empty{padding:20px 12px;color:var(--fg3);font-size:13px}
+.pfoot{display:flex;gap:16px;padding:8px 14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--fg3)}
+
+/* phone */
+@media (max-width:860px){
+  .shell{grid-template-columns:minmax(0,1fr);background:var(--bg)}
+  .side{position:fixed;z-index:40;left:0;top:0;bottom:0;width:min(300px,86vw);transform:translateX(-102%);transition:transform .18s;padding-top:calc(18px + env(safe-area-inset-top,0px))}
+  .side.open{transform:none}
+  .top{display:flex;position:sticky;top:env(safe-area-inset-top,0px);z-index:30;align-items:center;gap:10px;height:48px;background:var(--bg);border-bottom:1px solid var(--line);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:31;background:var(--bg)}
+  .top button{display:grid;place-items:center;height:32px;min-width:32px;border:1px solid var(--line2);border-radius:6px;background:var(--bg);color:var(--fg)}
+  .top b{font-weight:600;font-size:14px}
+  .top .search{margin:0 0 0 auto;width:auto;height:32px;white-space:nowrap;padding:0 12px}
+  .top .search kbd{display:none}
+  .page{padding-block:24px 80px}
+  .layer{grid-template-columns:minmax(0,1fr);gap:8px}
+  .layer>.k{display:flex;gap:10px;align-items:baseline}
+  .layer>.k b{display:inline;font-size:15px}
+  .ck{grid-template-columns:minmax(0,1fr)}
+  .tl>li{grid-template-columns:22px minmax(0,1fr)}
+  .tl>li .bd{grid-column:2}
+  .tl .dot{margin-left:5px} .tl>li::before{left:10px}
+  .tl .bd li{grid-template-columns:minmax(0,1fr)}
+  .blk.child{margin-left:12px}
+  .cols td.ds,.blk summary .d{display:none}
+  .cols td:first-child{padding-left:12px;width:auto;white-space:nowrap}
+  .cols td.ty{width:auto}
+  h1{font-size:22px}
+}
+.scrim{position:fixed;inset:0;z-index:35;background:rgba(10,12,18,.25)}
+</style>
+
+<div class="top"><button id="menu" aria-label="Open navigation"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M1 3.5h12M1 7h12M1 10.5h12" stroke="currentColor" stroke-width="1.4" fill="none"/></svg></button><b>Registry Atlas</b><button class="search" id="search2" aria-label="Search">Search <kbd>⌘K</kbd></button></div>
+<div class="shell">
+  <aside class="side" id="side"></aside>
+  <main class="main"><div class="page" id="page"></div></main>
+</div>
+<div class="scrim" id="scrim" hidden></div>
+<div class="pal" id="pal" hidden><div class="box" role="dialog" aria-label="Search the registry">
+  <input id="q" type="text" placeholder="Search aggregates, commands, conditions, views, roles" autocomplete="off" spellcheck="false">
+  <div class="res" id="res"></div>
+  <div class="pfoot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span></div>
+</div></div>
+
+<script>
+/* Every page is derived here from the data `sor docs` injects: the registry as /api/meta serves it to an admin, the
+   declarations it does not carry (places, jobs, reactions, effect statements) and the groups of the database. */
+const D = /*DATA*/null;
+const M = D.meta;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const byName = xs => Object.fromEntries(xs.map(x => [x.name, x]));
+
+/* ---------- the registry, by name ---------- */
+const T = byName(M.tables);
+const TROOT = Object.fromEntries(M.tables.map(t => [t.name, t.root]));
+const MV = byName(M.views);
+const ROOTS = M.tables.filter(t => t.root === t.name).map(t => t.name);
+const plat = r => !(D.places[r] || '').startsWith('domain/');
+const BUSINESS0 = ROOTS.filter(r => !plat(r));
+
+// depth: the longest path upstream in the root graph, among business roots
+const depth = {};
+const depthOf = r => depth[r] ??= Math.max(-1, ...T[r].upstream.filter(u => BUSINESS0.includes(u)).map(depthOf)) + 1;
+BUSINESS0.forEach(depthOf);
+const ORDER = [...BUSINESS0.sort((a, b) => depth[a] - depth[b] || ROOTS.indexOf(a) - ROOTS.indexOf(b)), ...ROOTS.filter(plat)];
+
+/* ---------- roles: groups of the database ---------- */
+D.roles.forEach(x => { x.n = x.name; x.fns = x.functions; });
+const ROLE = Object.fromEntries(D.roles.map(r => [r.n, r]));
+const grants = (role, fn) => role.admin || fn === 'any' || role.fns.includes(fn);
+
+/* ---------- commands ---------- */
+const C = {};
+for (const c of M.commands) {
+  const root = TROOT[c.table] || c.table, rt = T[root];
+  const inserts = c.effects.filter(e => e.op === 'insert').map(e => e.table);
+  const jobs = [...(D.reactions[c.name] || []), ...[...inserts, ...(c.kind === 'create' ? [c.table] : [])].flatMap(t => D.on_insert[t] || []),
+    ...(c.kind === 'run' ? ['run.execute'] : [])];
+  const touched = [...new Set([root, ...c.effects.map(e => TROOT[e.table]), ...c.stamps.map(s => TROOT[s.table])].filter(Boolean))];
+  C[c.name] = {n: c.name, kind: c.kind, root, table: c.table, when: c.when || '', ensure: c.ensure || '', needs: c.needs,
+    anchor: rt?.anchor ? (c.reach ? {column: rt.anchor.column, reach: c.reach} : rt.anchor) : null,
+    ids: c.ids, rootless: c.rootless, input: c.input.map(i => i.name), desc: c.description,
+    eff: c.effects.map(e => ({n: e.query, d: D.effects[e.query] || '', t: e.table, op: e.op, cols: e.columns})),
+    locks: c.effects.filter(e => e.op === 'lock').map(e => e.table), stamps: c.stamps, clears: c.clears || '',
+    jobs: [...new Set(jobs)], inserts, touched,
+    views: M.views.filter(v => v.roots.some(r => touched.includes(r))).map(v => v.name)};
+}
+
+/* ---------- views ---------- */
+const screensOf = n => {
+  const out = [];
+  const walk = (ss, parent) => ss.forEach(s => {
+    if (s.views.includes(n) || s.tiles.some(t => t.view === n)) out.push(s.id + (parent ? ' / ' + parent : ''));
+    walk(s.children, s.id);
+  });
+  walk(M.screens, '');
+  return out;
+};
+const VIEWS = M.views.map(v => ({n: v.name, roots: v.roots, anchor: v.anchor || null, needs: v.needs, params: v.params.map(p => p.name),
+  cols: v.columns.map(c => c.name), desc: v.description || '', own: v.owner || '', subject: v.subject,
+  roles: D.roles.filter(x => grants(x, v.needs)).map(x => x.n), screens: screensOf(v.name)}));
+const V = Object.fromEntries(VIEWS.map(v => [v.n, v]));
+
+/* ---------- conditions and actions ---------- */
+const CONDS = M.tables.flatMap(t => t.conditions.map(n => ({t: t.name, n, src: t.condition_sources[n] || [],
+  m: (MV[t.name]?.columns.find(c => c.name === n) || {}).description || ''})));
+const COND = Object.fromEntries(CONDS.map(c => [c.t + '.' + c.n, c]));
+const ACTS = M.tables.flatMap(t => Object.entries(t.actions).map(([n, c]) => ({t: t.name, n, c})));
+const ACT = Object.fromEntries(ACTS.map(a => [a.t + '.' + a.n, a]));
+
+/* ---------- jobs: what starts each kind ---------- */
+const JOBS = D.jobs.map(j => {
+  const by = Object.entries(D.reactions).filter(([, ks]) => ks.includes(j.kind)).map(([c]) => c);
+  const ins = Object.entries(D.on_insert).filter(([, ks]) => ks.includes(j.kind)).map(([t]) => t);
+  const trig = [...by.map(c => 'reaction to ' + c), ...ins.map(t => 'insert on ' + t), ...(j.every ? ['every ' + j.every.replace(/0m0s$|0s$/, '') + (j.unique ? ', unique' : '')] : []),
+    ...(j.kind === 'run.execute' ? ['a run command'] : [])];
+  return {name: j.kind, as: j.as || '', trigger: trig.join('; ') || '—', commands: by};
+});
+const JOB = Object.fromEntries(JOBS.map(j => [j.name, j]));
+
+/* ---------- lifecycle: one dimension per command that stamps the aggregate ---------- */
+function lifecycle(r) {
+  const own = M.tables.filter(t => t.root === r).map(t => t.name);
+  const dims = Object.values(C).filter(c => c.stamps.some(s => own.includes(s.table))).map(c => {
+    const st = c.stamps.filter(s => own.includes(s.table));
+    const cols = st.flatMap(s => s.columns.map(col => (s.table === r ? '' : s.table + '.') + col));
+    return {cmd: c.n, from: c.root !== r ? c.root : null, cols, col: cols[0], name: c.root === r ? c.n.split('.')[1] : c.n};
+  });
+  const trans = dims.flatMap((d, i) => [{cmd: d.cmd, dim: i, to: 1},
+    ...Object.values(C).filter(c => c.clears === d.cmd).map(c => ({cmd: c.n, dim: i, to: 0}))]).map(t => ({...t, from: C[t.cmd].root !== r ? C[t.cmd].root : null, gates: C[t.cmd].when ? [C[t.cmd].when] : []}));
+  const n = dims.length, states = [], arcs = [];
+  for (let k = 0; k < (n ? 1 << n : 0); k++) {
+    const v = dims.map((_, i) => (k >> i) & 1);
+    states.push({v, rank: v.reduce((s, x) => s + x, 0), name: v.some(Boolean) ? dims.filter((_, i) => v[i]).map(d => d.name) : ['no stamp']});
+  }
+  states.sort((a, b) => a.rank - b.rank);
+  const idx = v => states.findIndex(s => s.v.join() === v.join());
+  states.forEach((s, a) => trans.forEach((t, ti) => { if (s.v[t.dim] !== t.to) { const v2 = [...s.v]; v2[t.dim] = t.to; arcs.push({a, b: idx(v2), t: ti}); } }));
+  const moving = new Set(trans.map(t => t.cmd));
+  const still = Object.values(C).filter(c => c.root === r && !moving.has(c.n)).map(c => c.n);
+  return {dims, states, arcs, trans, still};
+}
+
+/* ---------- neighbours: one hop in the root graph, with what links them ---------- */
+const tablesOf = r => M.tables.filter(t => t.root === r);
+function why(d, u) {               // why u is upstream of d: d's columns referencing u, d's stamps on u, else d's SQL names u
+  const out = [];
+  for (const t of tablesOf(d)) for (const c of t.columns) if (c.ref && !c.stamp && TROOT[c.ref] === u) out.push({k: 'col', s: (t.name === d ? '' : t.name + '.') + c.name});
+  for (const c of Object.values(C)) if (c.root === d) if (c.stamps.some(s => TROOT[s.table] === u)) out.push({k: 'stamp', s: c.n});
+  return out.length ? out : [{k: 'sql'}];
+}
+function links(r) {
+  const under = T[r].under || '';
+  const up = T[r].upstream.filter(u => u !== under).map(u => ({n: u, why: why(r, u), dir: 'up'}));
+  const down = ROOTS.filter(d => T[d].upstream.includes(r) && T[d].under !== r).map(d => ({n: d, why: why(d, r), dir: 'down'}));
+  return {up, down, under, governs: ROOTS.filter(x => T[x].under === r)};
+}
+
+/* ---------- aggregates ---------- */
+const R = {};
+for (const r of ROOTS) {
+  const t = T[r];
+  R[r] = {n: r, plat: plat(r), place: D.places[r] || '', desc: t.description || '', under: t.under || '', anchor: t.anchor || null,
+    read: t.read, write: t.write, depth: depth[r],
+    tables: tablesOf(r).map(x => ({n: x.name, kind: x.name === r ? 'root' : 'child', desc: x.description || '', fk: x.child_fk || '',
+      cols: x.columns.map(c => ({n: c.name, t: c.type, ref: c.ref || '', s: c.stamp || '', g: c.guarded, nul: c.nullable, d: c.description || '', e: c.enum || '', f: c.format || ''}))})),
+    nb: links(r), lc: lifecycle(r),
+    own: VIEWS.filter(v => v.own === r).map(v => v.n),
+    readby: VIEWS.filter(v => v.own !== r && v.roots.includes(r)).map(v => v.n)};
+}
+const BUSINESS = ORDER.filter(r => !R[r].plat), PLATFORM = ORDER.filter(r => R[r].plat);
+
+/* ---------- reaches ---------- */
+// self is the kernel's; team covers the extents a group grants (user_group_team); any other named reach is defined by the
+// Principal query alone, which no declaration describes: it is named, not drawn.
+const REACHES = [...new Set(['self', ...M.tables.map(t => t.anchor?.reach), ...M.views.map(v => v.anchor?.reach), ...M.commands.map(c => c.reach)].filter(Boolean))];
+const EXTENT = {direct: ['direct'], tree: ['direct', 'indirect'], all: ['direct', 'indirect', 'other']};
+const teamSet = role => [...new Set(role.team.flatMap(x => EXTENT[x] || []))];
+
+/* ---------- links ---------- */
+const A = n => n && R[n] ? `<a class="id l0" href="#/aggregate/${n}">${esc(n)}</a>` : `<span class="id">${esc(n)}</span>`;
+const Al = n => `<a class="id l" href="#/aggregate/${n}">${esc(n)}</a>`;
+const Tl = t => TROOT[t] ? `<a class="id" href="#/aggregate/${TROOT[t]}/composition">${esc(t)}</a>` : `<span class="id">${esc(t)}</span>`;
+const Cl = n => C[n] ? `<a class="id" href="#/command/${n}">${esc(n)}</a>` : `<span class="id">${esc(n)}</span>`;
+const Vl = n => V[n] ? `<a class="id" href="#/view/${n}">${esc(n)}</a>` : `<span class="id">${esc(n)}</span>`;
+const Rl = n => ROLE[n] ? `<a class="id" href="#/role/${encodeURIComponent(n)}">${esc(n)}</a>` : esc(n);
+const Kl = (t, n) => COND[t + '.' + n] ? `<a class="id" href="#/condition/${t}.${n}">${esc(n)}</a>` : `<span class="id f2">${esc(n)}</span>`;
+const list = (xs, f, sep = '<span class="sep">·</span>') => xs.length ? '<span>' + xs.map(f).join(sep) + '</span>' : '<span class="f3">—</span>';
+const actTable = (t, a) => ACT[t + '.' + a] ? t : TROOT[t];         // a child table reads the actions of its root
+const actOf = (t, a) => ACT[actTable(t, a) + '.' + a]?.c || [];
+const actName = (t, a) => a ? `<span class="id">${esc(a)}</span>` + (actTable(t, a) === t ? '' : ` <span class="f3 m">of ${esc(TROOT[t])}</span>`) : '<span class="f3">—</span>';
+function actionsTable(cmds) {               // every action the commands use, once, with its conditions
+  const seen = new Map();
+  for (const c of cmds) for (const a of [c.when, c.ensure]) if (a) { const ct = actTable(c.table, a); seen.set(ct + '.' + a, {t: ct, a}); }
+  const rows = [...seen.values()].sort((x, y) => (x.t + x.a).localeCompare(y.t + y.a));
+  return `<div class="tw"><table><thead><tr><th>Action</th><th>Table</th><th>= all of</th></tr></thead><tbody>${rows.map(({t, a}) => `<tr><td class="m nowrap">${esc(a)}</td><td class="m f3">${esc(t)}</td><td>${actOf(t, a).length ? actOf(t, a).map(c => Kl(t, c)).join('<span class="and">&amp;</span>') : '<span class="f3 m">true · no condition</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+const actExpr = (t, a) => {
+  if (!a) return '<span class="f3">—</span>';
+  const cs = actOf(t, a), ct = actTable(t, a);
+  return `<span class="id">${esc(a)}</span>` + (ct !== t ? ` <span class="f3 m">of ${esc(ct)}</span>` : '') + (cs.length ? ` <span class="f3">=</span> ` + cs.map(c => Kl(ct, c)).join('<span class="and">&amp;</span>') : ' <span class="f3 m">= true</span>');
+};
+
+/* ---------- reach ---------- */
+const OWNERS = [
+  {k: 'self', n: 'you', d: 0, rel: 'self'},
+  {k: 'direct', n: 'report A', d: 1, rel: 'direct report'},
+  {k: 'indirect', n: 'report A.1', d: 2, rel: 'report of a report'},
+  {k: 'indirect', n: 'report A.2', d: 2, rel: 'report of a report'},
+  {k: 'direct', n: 'report B', d: 1, rel: 'direct report'},
+  {k: 'other', n: 'peer C', d: 0, rel: 'outside your tree'},
+  {k: 'other', n: 'report C.1', d: 1, rel: 'outside your tree'},
+];
+// the rows a role reaches through an anchor: null = no anchor (every row); a string = a reach the registry names only
+function reachSet(role, anchor) {
+  if (!anchor) return null;
+  if (anchor.reach === 'self') return ['self'];
+  if (anchor.reach === 'team') return teamSet(role);
+  return anchor.reach;
+}
+function reachName(set) {
+  if (set === null) return 'every row';
+  if (typeof set === 'string') return 'reach ' + set;
+  if (!set.length) return 'no row';
+  const s = set.includes('self'), o = set.includes('other'), i = set.includes('indirect'), d = set.includes('direct');
+  const team = o ? 'all' : i ? 'tree' : d ? 'direct reports' : '';
+  if (o && s) return 'all'; if (o) return 'all but self';
+  return [s && 'self', team].filter(Boolean).join(' + ');
+}
+function glyph(set, size = 14) {           // centre dot = own rows; ring = direct reports; outer ring = their reports; filled = everyone
+  if (set === null) return `<svg class="gl" width="${size}" height="${size}" viewBox="0 0 14 14" aria-label="every row"><rect x="3" y="3" width="8" height="8" rx="1" fill="var(--fg2)"/></svg>`;
+  if (typeof set === 'string') return `<svg class="gl" width="${size}" height="${size}" viewBox="0 0 14 14" aria-label="reach ${esc(set)}"><rect x="2.5" y="2.5" width="9" height="9" rx="4.5" fill="none" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="2 1.6"/></svg>`;
+  if (!set.length) return `<svg class="gl" width="${size}" height="${size}" viewBox="0 0 14 14" aria-label="no row"><circle cx="7" cy="7" r="5.5" fill="none" stroke="var(--fg3)" stroke-width="1" stroke-dasharray="1.5 2"/></svg>`;
+  const s = set.includes('self'), d = set.includes('direct'), i = set.includes('indirect'), o = set.includes('other');
+  let g = '';
+  if (o) g += `<circle cx="7" cy="7" r="6" fill="var(--accent)"/>`;
+  else {
+    if (i) g += `<circle cx="7" cy="7" r="6" fill="none" stroke="var(--accent)" stroke-width="1.2"/>`;
+    if (d) g += `<circle cx="7" cy="7" r="${i ? 3.8 : 5}" fill="none" stroke="var(--accent)" stroke-width="1.2"/>`;
+  }
+  if (o && !s) g += `<circle cx="7" cy="7" r="2.2" fill="var(--bg)"/>`;
+  else if (s && !o) g += `<circle cx="7" cy="7" r="${d || i ? 2 : 2.8}" fill="var(--accent)"/>`;
+  return `<svg class="gl" width="${size}" height="${size}" viewBox="0 0 14 14" aria-label="${reachName(set)}">${g}</svg>`;
+}
+const named = REACHES.filter(x => x !== 'self' && x !== 'team');
+const GLEG = `<div class="legend"><span>${glyph(['self'])} self</span><span>${glyph(['direct'])} direct reports</span><span>${glyph(['direct','indirect'])} tree</span><span>${glyph(['direct','indirect','other'])} all</span>${named.length ? `<span>${glyph('x')} ${named.map(esc).join(', ')}: a reach defined by the Principal query</span>` : ''}<span>${glyph(null)} every row (no anchor)</span></div>`;
+
+/* ---------- lifecycle helpers ---------- */
+const sname = st => st.name.join(' · ');
+function moves(cmdName) {                   // every lifecycle edge this command draws, on any root
+  const out = [];
+  for (const r of Object.values(R)) r.lc.arcs.forEach(a => { if (r.lc.trans[a.t].cmd === cmdName) out.push({root: r.n, a: sname(r.lc.states[a.a]), b: sname(r.lc.states[a.b])}); });
+  return out;
+}
+function movesCell(n) {
+  const mv = moves(n), c = C[n];
+  if (!mv.length) return c.kind === 'create' ? '<span class="f3">∅ → row</span>' : '<span class="f3">—</span>';
+  const roots = [...new Set(mv.map(m => m.root))].sort((a, b) => (b === c.root) - (a === c.root));
+  return roots.map(rt => (roots.length > 1 || rt !== c.root ? `<div class="f3" style="font-size:11px">${esc(rt)}</div>` : '') + mv.filter(m => m.root === rt).map(m => `${esc(m.a)} <span class="f3">→</span> ${esc(m.b)}`).join('<br>')).join('<div style="height:4px"></div>');
+}
+
+/* ---------- text measure ---------- */
+const cv = document.createElement('canvas').getContext('2d');
+function tw(t, font) { cv.font = font; return cv.measureText(t).width; }
+const F_SANS = (w, s) => `${w} ${s}px Geist, ui-sans-serif, system-ui, sans-serif`;
+const F_MONO = (w, s) => `${w} ${s}px "Geist Mono", ui-monospace, Menlo, monospace`;
+const X = s => esc(s);
+
+/* ---------- statechart ---------- */
+function statechart(r) {
+  const lc = r.lc;
+  if (!lc.states.length) {
+    const cr = cmdsOfRoot(r).filter(c => c.table === r.n && ['create', 'update', 'delete'].includes(c.kind)).map(c => c.n.split('.')[1]);
+    return `<div class="dg" style="padding:22px">${crudBox(r, cr)}</div><div class="cap"><b>No stamp</b>no command stamps ${esc(r.n)}: it has no lifecycle; each command's When decides the rows it applies to.</div>`;
+  }
+  const S = lc.states;
+  const ownDim = lc.dims.findIndex(d => !d.from);
+  let pos;
+  if (lc.dims.length === 1) pos = S.map(s => [s.rank, 0]);
+  else if (lc.dims.length === 2) { const xd = ownDim < 0 ? 0 : ownDim, yd = 1 - xd; pos = S.map(s => [s.v[xd], s.v[yd]]); }
+  else { const seen = {}; pos = S.map(s => { seen[s.rank] = (seen[s.rank] || 0); return [s.rank, seen[s.rank]++]; }); }
+  const lines = S.map(s => ({name: sname(s), dim: lc.dims.map((d, j) => `${d.col} ${s.v[j] ? '✓' : '∅'}`).join('  ')}));
+  const NW = Math.max(170, ...lines.map(l => Math.max(tw(l.name, F_SANS(600, 13)), tw(l.dim, F_MONO(400, 10.5))) + 28));
+  const NH = 50;
+  const lab = t => t.from ? t.cmd : t.cmd.split('.')[1];
+  const labW = Math.max(...lc.trans.map(t => Math.max(tw(lab(t), F_MONO(500, 11.5)), tw(t.gates.length ? `[${t.gates.join(', ')}]` : '', F_MONO(400, 10.5)))));
+  const GX = Math.max(150, labW + 40), GY = 120;
+  const mx = Math.max(...pos.map(p => p[0])), my = Math.max(...pos.map(p => p[1]));
+  const vertical = lc.arcs.some(a => pos[a.a][0] === pos[a.b][0]);
+  const PADL = vertical ? Math.max(150, labW + 30) : 110, PADR = vertical ? labW + 40 : 40, PADT = 46, PADB = 40;
+  const W = PADL + mx * (NW + GX) + NW + PADR, H = PADT + my * (NH + GY) + NH + PADB;
+  const P = i => ({x: PADL + pos[i][0] * (NW + GX), y: PADT + pos[i][1] * (NH + GY)});
+  let g = '';
+  const s0 = P(0), cre = cmdsOfRoot(r).find(c => c.kind === 'create' && c.table === r.n);
+  const ix = s0.x - (vertical ? 70 : 82), iy = s0.y + NH / 2;
+  g += `<circle cx="${ix}" cy="${iy}" r="4.5" fill="var(--fg)"/><path d="M${ix + 6} ${iy}H${s0.x - 3}" stroke="var(--fg)" stroke-width="1.2" marker-end="url(#ar)"/>`;
+  if (cre) g += `<a href="#/command/${cre.n}"><text x="${ix + 8}" y="${iy - 8}" class="mt" font-size="11" fill="var(--accent)">${X(cre.n.split('.')[1])}</text></a>`;
+  const pairs = {};
+  lc.arcs.forEach(a => { const k = [Math.min(a.a, a.b), Math.max(a.a, a.b)].join('-'); (pairs[k] = pairs[k] || []).push(a); });
+  for (const arcs of Object.values(pairs)) {
+    const both = arcs.length > 1;
+    for (const a of arcs) {
+      const t = lc.trans[a.t], A0 = P(a.a), B0 = P(a.b);
+      const lbl = lab(t), gate = t.gates.length ? `[${t.gates.join(', ')}]` : '';
+      const dash = t.from ? ' stroke-dasharray="4 3"' : '';
+      let path, lx, ly, anchor;
+      if (pos[a.a][1] === pos[a.b][1]) {
+        const fwd = B0.x > A0.x, off = both ? (fwd ? -10 : 10) : 0, y = A0.y + NH / 2 + off;
+        const x1 = fwd ? A0.x + NW : A0.x, x2 = fwd ? B0.x : B0.x + NW;
+        path = `M${x1 + (fwd ? 2 : -2)} ${y}H${x2 + (fwd ? -4 : 4)}`;
+        lx = (x1 + x2) / 2; anchor = 'middle';
+        ly = (both && !fwd) ? y + 17 : y - (gate ? 22 : 8);
+      } else if (pos[a.a][0] === pos[a.b][0]) {
+        const dn = B0.y > A0.y, off = both ? (dn ? -12 : 12) : 0, x = A0.x + NW / 2 + off;
+        const y1 = dn ? A0.y + NH : A0.y, y2 = dn ? B0.y : B0.y + NH;
+        path = `M${x} ${y1 + (dn ? 2 : -2)}V${y2 + (dn ? -4 : 4)}`;
+        ly = (y1 + y2) / 2 - (gate ? 6 : 0); lx = (both && dn) || (!both && pos[a.a][0] === 0) ? x - 10 : x + 10; anchor = lx < x ? 'end' : 'start';
+      } else {
+        const x1 = A0.x + NW / 2, y1 = A0.y + NH / 2, x2 = B0.x + NW / 2, y2 = B0.y + NH / 2;
+        path = `M${x1} ${y1}L${x2} ${y2}`; lx = (x1 + x2) / 2; ly = (y1 + y2) / 2 - 10; anchor = 'middle';
+      }
+      g += `<path d="${path}" fill="none" stroke="${t.from ? 'var(--fg3)' : 'var(--fg)'}" stroke-width="1.2"${dash} marker-end="url(#${t.from ? 'ar3' : 'ar'})"/>`;
+      g += `<a href="#/command/${t.cmd}"><text x="${lx}" y="${ly + 4}" text-anchor="${anchor}" class="mt" font-size="11.5" font-weight="500" fill="${t.from ? 'var(--fg2)' : 'var(--accent)'}">${X(lbl)}</text></a>`;
+      if (gate) g += `<text x="${lx}" y="${ly + 18}" text-anchor="${anchor}" class="mt" font-size="10.5" fill="var(--fg3)">${X(gate)}</text>`;
+    }
+  }
+  S.forEach((s, i) => {
+    const p = P(i), L = lines[i];
+    g += `<rect x="${p.x}" y="${p.y}" width="${NW}" height="${NH}" rx="6" fill="var(--bg)" stroke="var(--fg)" stroke-width="1.2"/>`;
+    g += `<text x="${p.x + 14}" y="${p.y + 21}" font-size="13" font-weight="600" fill="var(--fg)">${X(L.name)}</text>`;
+    g += `<text x="${p.x + 14}" y="${p.y + 38}" class="mt" font-size="10.5" fill="var(--fg3)">${X(L.dim)}</text>`;
+  });
+  const defs = `<defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0.5L7.5 4L0 7.5z" fill="var(--fg)"/></marker><marker id="ar3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0.5L7.5 4L0 7.5z" fill="var(--fg3)"/></marker></defs>`;
+  const foreign = [...new Set(lc.trans.filter(t => t.from).map(t => t.from))];
+  return `<div class="dg"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Lifecycle of ${r.n}">${defs}${g}</svg></div>
+  <div class="legend"><span><svg width="26" height="8"><path d="M0 4H24" stroke="var(--fg)" stroke-width="1.2"/></svg> own command</span>${foreign.length ? `<span><svg width="26" height="8"><path d="M0 4H24" stroke="var(--fg3)" stroke-width="1.2" stroke-dasharray="4 3"/></svg> command of ${foreign.map(Al).join(', ')} that stamps this aggregate</span>` : ''}<span><span class="m f3">[action]</span> its When</span><span><span class="m f3">col ✓ / ∅</span> stamp set / empty</span></div>
+  <div class="cap"><b>Stamps</b>${lc.dims.map(d => `${Cl(d.cmd)} <span class="m f2">${d.cols.map(esc).join(', ')}</span>`).join(' <span class="sep">·</span> ')}</div>
+  ${lc.still.length ? `<div class="cap"><b>No stamp</b>${list(lc.still, Cl, ' <span class="sep">·</span> ')}</div>` : ''}`;
+}
+function crudBox(r, cr) {
+  return `<div style="display:inline-flex;flex-direction:column;gap:4px;border:1.2px solid var(--fg);border-radius:6px;padding:10px 14px;min-width:180px"><b style="font-weight:600;font-size:13px">row</b><span class="m f2" style="font-size:11px">${cr.map(c => `<a href="#/command/${r.n}.${c}">${esc(c)}</a>`).join(' · ') || '<span class="f3">no command</span>'}</span></div>`;
+}
+
+/* ---------- neighbours (one hop) ---------- */
+const WHY = {up: {col: 'by column', stamp: 'stamps it', sql: 'in its SQL'}, down: {col: 'by column', stamp: 'stamped by it', sql: 'in its SQL'}};
+function nbGroups(items) {                 // one group per kind of link: by column, a stamp, a name in the aggregate's SQL
+  const G = new Map();
+  for (const it of items) {
+    const ws = it.why;
+    const key = [...new Set(ws.map(w => WHY[it.dir][w.k]))].join(' · ');
+    if (!G.has(key)) G.set(key, []);
+    G.get(key).push({n: it.n, sub: [...new Set(ws.filter(w => w.s).map(w => w.s))].join(', ')});
+  }
+  return [...G.entries()].map(([k, items]) => ({k, items}));
+}
+function neighbours(r) {
+  const nb = r.nb, BH = 40, GAP = 8, GGAP = 34, MAXW = 960;
+  const nodeW = it => Math.max(tw(it.n, F_MONO(500, 12)), tw(it.sub, F_MONO(400, 10.5))) + 24;
+  function gW(g) { return g.comp ? g.comp.w : g.nodes.reduce((s, b) => s + b.w, 0) + GAP * (g.nodes.length - 1); }
+  function rowW(gs) { return gs.reduce((s, g) => s + gW(g), 0) + GGAP * Math.max(0, gs.length - 1); }
+  function layoutGroups(groups) {          // while the row is too wide, the largest group becomes one box listing its roots
+    const gs = groups.map(g => ({...g, nodes: g.items.map(it => ({...it, w: nodeW(it), h: BH}))}));
+    while (rowW(gs) > MAXW) {
+      const big = gs.filter(g => !g.comp && g.items.length > 1).sort((a, b) => gW(b) - gW(a))[0];
+      if (!big) break;
+      big.comp = compBox(big);
+    }
+    return gs;
+  }
+  function compBox(g) {
+    const names = g.items.map(it => it.n), maxW = 420; const lines = [[]]; let w = 0;
+    for (const n of names) { const nw = tw(n, F_MONO(500, 12)) + 16; if (w + nw > maxW && lines.at(-1).length) { lines.push([]); w = 0; } lines.at(-1).push(n); w += nw; }
+    const bw = Math.max(...lines.map(l => l.reduce((s, n) => s + tw(n, F_MONO(500, 12)) + 16, 0))) + 8;
+    return {lines, w: bw, h: 24 + lines.length * 17};
+  }
+  const UP = layoutGroups(nbGroups(nb.up)), DN = layoutGroups(nbGroups(nb.down).concat(nb.governs.length ? [{k: 'under ' + r.n, items: nb.governs.map(n => ({n, sub: ''}))}] : []));
+  const rowH = gs => Math.max(BH, ...gs.map(g => g.comp ? g.comp.h : BH));
+  const center = {n: r.n, sub: r.place + (r.tables.length > 1 ? ' · ' + (r.tables.length - 1) + ' child' : '')}; center.w = nodeW(center) + 30;
+  const rail = r.under ? {n: r.under, sub: 'for share'} : null; if (rail) rail.w = nodeW(rail);
+  const W = Math.max(640, rowW(UP), rowW(DN), center.w + (rail ? 2 * (rail.w + 150) : 0)) + 40;
+  let g = '';
+  const node = (b, x, y, accent) => `<a href="#/aggregate/${b.n}"><rect x="${x}" y="${y}" width="${b.w}" height="${BH}" rx="5" fill="${accent ? 'var(--accent-weak)' : 'var(--bg)'}" stroke="${accent ? 'var(--accent)' : 'var(--line2)'}" stroke-width="${accent ? 1.4 : 1}"/>
+    <text x="${x + 12}" y="${y + (b.sub ? 17 : 24)}" class="mt" font-size="12" font-weight="500" fill="var(--fg)">${X(b.n)}</text>${b.sub ? `<text x="${x + 12}" y="${y + 31}" class="mt" font-size="10.5" fill="var(--fg3)">${X(b.sub)}</text>` : ''}</a>`;
+  const comp = (c, x, y) => {
+    let s = `<rect x="${x}" y="${y}" width="${c.w}" height="${c.h}" rx="5" fill="var(--bg)" stroke="var(--line2)"/>`;
+    c.lines.forEach((l, i) => { let xx = x + 12; l.forEach(n => { s += `<a href="#/aggregate/${n}"><text x="${xx}" y="${y + 21 + i * 17}" class="mt" font-size="12" font-weight="500" fill="var(--fg)">${X(n)}</text></a>`; xx += tw(n, F_MONO(500, 12)) + 16; }); });
+    return s;
+  };
+  function drawRow(gs, y, labelAbove) {
+    let x = (W - rowW(gs)) / 2; const pts = [];
+    for (const gr of gs) {
+      const gw = gW(gr);
+      g += `<text x="${x}" y="${labelAbove ? y - 8 : y + rowH(gs) + 16}" font-size="10.5" fill="var(--fg3)">${X(gr.k)}</text>`;
+      if (gr.comp) { g += comp(gr.comp, x, y); pts.push([x + gw / 2, gr.comp.h]); }
+      else { let xx = x; for (const b of gr.nodes) { g += node(b, xx, y); pts.push([xx + b.w / 2, BH]); xx += b.w + GAP; } }
+      x += gw + GGAP;
+    }
+    return pts;
+  }
+  let y = 30, cy;
+  if (UP.length) {
+    g += `<text x="20" y="16" font-size="10.5" font-weight="600" fill="var(--fg3)" letter-spacing=".06em">UPSTREAM · IT READS OR STAMPS THEM</text>`;
+    y = 46; const pts = drawRow(UP, y, true); const busY = y + rowH(UP) + 18;
+    pts.forEach(([px, h]) => g += `<path d="M${px} ${y + h}V${busY}" stroke="var(--line2)" fill="none"/>`);
+    g += `<path d="M${Math.min(W / 2, ...pts.map(p => p[0]))} ${busY}H${Math.max(W / 2, ...pts.map(p => p[0]))}" stroke="var(--line2)" fill="none"/>`;
+    cy = busY + 30; g += `<path d="M${W / 2} ${busY}V${cy - 3}" stroke="var(--fg3)" fill="none" marker-end="url(#ar3)"/>`;
+  } else cy = 30;
+  const cx = (W - center.w) / 2;
+  g += node(center, cx, cy, true);
+  if (rail) {
+    const rx = cx - 150 - rail.w;
+    g += node(rail, rx, cy);
+    g += `<path d="M${rx + rail.w + 3} ${cy + BH / 2}H${cx - 3}" stroke="var(--fg3)" stroke-dasharray="3 3" fill="none" marker-end="url(#ar3)"/><text x="${(rx + rail.w + cx) / 2}" y="${cy + BH / 2 - 7}" text-anchor="middle" font-size="10.5" fill="var(--fg3)">under</text>`;
+  }
+  y = cy + BH;
+  if (DN.length) {
+    const busD = y + 22, top = busD + 22;
+    g += `<path d="M${W / 2} ${y}V${busD}" stroke="var(--fg3)" fill="none"/>`;
+    const pts = drawRow(DN, top, false);
+    g += `<path d="M${Math.min(W / 2, ...pts.map(p => p[0]))} ${busD}H${Math.max(W / 2, ...pts.map(p => p[0]))}" stroke="var(--line2)" fill="none"/>`;
+    pts.forEach(([px]) => g += `<path d="M${px} ${busD}V${top - 3}" stroke="var(--fg3)" fill="none" marker-end="url(#ar3)"/>`);
+    y = top + rowH(DN) + 26;
+    g += `<text x="20" y="${y + 8}" font-size="10.5" font-weight="600" fill="var(--fg3)" letter-spacing=".06em">DOWNSTREAM · READS OR STAMPS IT</text>`; y += 14;
+  }
+  const H = y + 14;
+  return `<div class="dg"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Neighbours of ${r.n}"><defs><marker id="ar3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0.5L7.5 4L0 7.5z" fill="var(--fg3)"/></marker></defs>${g}</svg></div>
+  <div class="legend"><span>the root graph, grouped by link: a column, a stamp, or a name the aggregate's SQL uses (a projection, a view, a function)</span>${r.under ? `<span>dashed: every command of ${esc(r.n)} holds ${A(r.under)} for share</span>` : ''}</div>`;
+}
+
+/* ---------- pages ---------- */
+const sec = (id, title, q, body, right = '') => `<section id="s-${id}" data-sec="${id}"><div class="sh"><h2>${title}</h2><span class="q">${q}</span>${right ? `<span class="r">${right}</span>` : ''}</div>${body}</section>`;
+const cmdsOfRoot = r => Object.values(C).filter(c => c.root === r.n);
+const viewsOfRoot = r => [...r.own, ...r.readby];
+const stateCount = r => r.lc.states.length;
+
+/* ---------- overview: the business roots as a graph, or as cards by depth ---------- */
+const OV_KEY = 'atlas.overview';
+const ovMode = kind => kind === 'graph' || kind === 'cards' ? kind : (() => { try { return localStorage.getItem(OV_KEY) === 'cards' ? 'cards' : 'graph'; } catch { return 'graph'; } })();
+
+// the upstream relation among business roots, transitively reduced: u → d is left out when d reaches u through another root;
+// under is kept, drawn as a rail
+const ANC = {};
+const anc = r => ANC[r] ??= new Set(T[r].upstream.filter(u => BUSINESS0.includes(u)).flatMap(u => [u, ...anc(u)]));
+const EDGES = BUSINESS0.flatMap(d => T[d].upstream.filter(u => BUSINESS0.includes(u)
+  && (u === T[d].under || !T[d].upstream.some(w => w !== u && BUSINESS0.includes(w) && anc(w).has(u)))).map(u => ({u, d, under: u === T[d].under})));
+
+function rootGraph() {                     // layered top-down: rows are depths, order by barycentre sweeps, smooth edges
+  const GAP = 30, DGAP = 14, BAND = 66, PAD = 20, LAB = 64, NAME = F_MONO(500, 12.5), KID = F_MONO(400, 11);
+  const L = [], put = it => (L[it.layer] ||= []).push(it), node = {};
+  for (const n of BUSINESS) { const kids = R[n].tables.slice(1).map(t => t.n);
+    put(node[n] = {n, kids, layer: R[n].depth, w: Math.max(tw(n, NAME), ...kids.map(k => tw('└ ' + k, KID))) + 28, h: 34 + kids.length * 16}); }
+  const up = new Map(), dn = new Map(), adj = (m, a, b) => (m.get(a) || m.set(a, []).get(a)).push(b);
+  const edges = EDGES.map(e => {
+    const chain = [node[e.u]];
+    for (let l = node[e.u].layer + 1; l < node[e.d].layer; l++) { const d = {layer: l, w: 0, h: 0, dummy: true}; put(d); chain.push(d); }
+    chain.push(node[e.d]);
+    chain.slice(1).forEach((b, i) => { adj(dn, chain[i], b); adj(up, b, chain[i]); });
+    return {...e, chain};
+  });
+  // order within rows: barycentre sweeps down and up, the order with the fewest crossings kept
+  const index = () => L.forEach(row => row.forEach((it, i) => it.i = i));
+  const crossings = () => { let c = 0, len = 0;                     // crossings first, then how far edges lean
+    for (const row of L) { const es = row.flatMap(a => (dn.get(a) || []).map(b => [a.i, b.i, a.i / row.length - b.i / L[b.layer].length]));
+      es.forEach((p, i) => es.slice(i + 1).forEach(q => c += (p[0] - q[0]) * (p[1] - q[1]) < 0)); len += es.reduce((s, e) => s + Math.abs(e[2]), 0); }
+    return c + len / 100; };
+  // from the registry order, then from shuffled orders (a fixed seed, the same drawing every time), the best kept
+  index(); let best = L.map(r => [...r]), bc = crossings(), seed = 7;
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let run = 0; run < 16; run++) {
+    if (run) L.forEach(row => row.sort(() => rnd() - .5)), index();
+    for (let k = 0; k < 6; k++) {
+      const down = k % 2 === 0, ls = down ? [...L.keys()].slice(1) : [...L.keys()].reverse().slice(1);
+      for (const l of ls) {
+        L[l].forEach(it => { const ns = (down ? up : dn).get(it) || []; it.b = ns.length ? ns.reduce((s, x) => s + x.i, 0) / ns.length : it.i; });
+        L[l].sort((a, b) => a.b - b.b).forEach((it, i) => it.i = i);
+      }
+      for (const row of L) for (const it of [...row]) {                // sifting: each item moved to its best place in its row
+        row.splice(row.indexOf(it), 1); let bi = 0, bs = Infinity;
+        for (let i = 0; i <= row.length; i++) { row.splice(i, 0, it); index(); const c = crossings(); if (c < bs) { bs = c; bi = i; } row.splice(i, 1); }
+        row.splice(bi, 0, it); index();
+      }
+      const c = crossings(); if (c < bc) { bc = c; best = L.map(r => [...r]); }
+    }
+  }
+  best.forEach((r, l) => L[l] = r); index();
+  // x: each item pulled to the mean of its neighbours, in order, kept apart (least squares, pool adjacent violators)
+  const sep = (a, b) => (a.dummy || b.dummy ? DGAP : GAP) + (a.w + b.w) / 2;
+  const packed = row => row.reduce((s, it, i) => s + (i ? sep(row[i - 1], it) : 0), 0) + (row[0].w + row.at(-1).w) / 2;
+  const W = Math.max(940, ...L.map(packed).map(w => w + LAB + 2 * PAD));
+  function place(row, want) {
+    const off = row.map(() => 0); for (let i = 1; i < row.length; i++) off[i] = off[i - 1] + sep(row[i - 1], row[i]);
+    const bl = [], wt = it => it.dummy ? 3 : 1;                         // dummies weigh more: long edges stay straight
+    row.forEach((it, i) => { bl.push({s: wt(it) * (want[i] - off[i]), m: wt(it), n: 1});
+      while (bl.length > 1 && bl.at(-2).s / bl.at(-2).m >= bl.at(-1).s / bl.at(-1).m) { const b = bl.pop(); bl.at(-1).s += b.s; bl.at(-1).m += b.m; bl.at(-1).n += b.n; } });
+    const x = bl.flatMap(b => Array(b.n).fill(b.s / b.m)).map((z, i) => z + off[i]);
+    for (let i = 0; i < row.length; i++) x[i] = Math.max(x[i], i ? x[i - 1] + sep(row[i - 1], row[i]) : LAB + PAD + row[0].w / 2);
+    for (let i = row.length - 1; i >= 0; i--) x[i] = Math.min(x[i], i < row.length - 1 ? x[i + 1] - sep(row[i], row[i + 1]) : W - PAD - row[i].w / 2);
+    row.forEach((it, i) => it.x = x[i]);
+  }
+  const mean = (it, ns) => ns.length ? ns.reduce((s, x) => s + x.x, 0) / ns.length : it.x;
+  L.forEach(row => place(row, row.map(() => (LAB + W) / 2)));
+  for (let k = 0; k < 10; k++) {                                        // down sweeps follow the row above, up sweeps the row below
+    const down = k % 2 === 0;
+    for (const l of down ? [...L.keys()].slice(1) : [...L.keys()].reverse().slice(1)) place(L[l], L[l].map(it => mean(it, (down ? up : dn).get(it) || [])));
+  }
+  for (const l of L.keys()) place(L[l], L[l].map(it => mean(it, [...(up.get(it) || []), ...(dn.get(it) || [])])));
+  const xs = L.flat().filter(it => !it.dummy), sh = (LAB + W) / 2 - (Math.min(...xs.map(it => it.x - it.w / 2)) + Math.max(...xs.map(it => it.x + it.w / 2))) / 2;
+  L.flat().forEach(it => it.x += sh);                                   // the drawing centred in its frame
+  // y: rows top-aligned, a band between rows for the edges
+  const top = [PAD + 6], rh = L.map(row => Math.max(...row.map(it => it.h)));
+  L.forEach((_, l) => top[l + 1] = top[l] + rh[l] + BAND);
+  const H = top[L.length - 1] + rh.at(-1) + PAD;
+  // ports: a node's edges leave and arrive spread along its side, in the order of where they go
+  const ports = (it, list, key) => { const s = Math.min(12, (it.w - 28) / Math.max(1, list.length - 1));
+    list.sort((a, b) => key(a) - key(b)).forEach((e, j) => e[it === e.chain[0] ? 'x0' : 'x1'] = it.x + (j - (list.length - 1) / 2) * s); };
+  for (const n of BUSINESS) { const it = node[n];
+    ports(it, edges.filter(e => e.chain[0] === it), e => e.chain[1].x);
+    ports(it, edges.filter(e => e.chain.at(-1) === it), e => e.chain.at(-2).x); }
+  const seg = (x1, y1, x2, y2) => { const m = (y2 - y1) / 2; return `C${x1} ${y1 + m} ${x2} ${y2 - m} ${x2} ${y2}`; };
+  let g = '', lbl = '';
+  L.forEach((_, l) => g += `<text x="${PAD}" y="${top[l] + 20}" class="mt" font-size="11" fill="var(--fg3)">depth ${l}</text>`);
+  for (const e of edges) {
+    const a = e.chain[0], b = e.chain.at(-1), pts = e.chain.slice(1, -1);
+    let x = e.x0, y = top[a.layer] + a.h, d = `M${x} ${y}`;
+    for (const p of pts) { d += seg(x, y, p.x, top[p.layer]) + `V${top[p.layer] + rh[p.layer]}`; x = p.x; y = top[p.layer] + rh[p.layer]; }
+    d += seg(x, y, e.x1, top[b.layer] - 2);
+    g += `<path class="ge${e.under ? ' under' : ''}" data-u="${e.u}" data-d="${e.d}" d="${d}"/>`;
+    if (e.under) { const p = pts[0] || {x: e.x1, layer: b.layer}, yy = pts[0] ? top[p.layer] + rh[p.layer] / 2 : top[b.layer] - BAND / 2;
+      lbl += `<text class="gl" data-u="${e.u}" data-d="${e.d}" x="${p.x + 8}" y="${yy + 4}" font-size="11" fill="var(--fg2)">under</text>`; }
+  }
+  for (const n of BUSINESS) { const it = node[n], x = it.x - it.w / 2, y = top[it.layer];
+    g += `<a class="gn" data-n="${n}" href="#/aggregate/${n}"><rect x="${x}" y="${y}" width="${it.w}" height="${it.h}" rx="6"/>
+      <text x="${x + 14}" y="${y + 21}" class="mt" font-size="12.5" font-weight="500" fill="var(--fg)">${X(n)}</text>${it.kids.map((k, i) =>
+      `<text x="${x + 14}" y="${y + 39 + i * 16}" class="mt" font-size="11" fill="var(--fg3)">└ <tspan fill="var(--fg2)">${X(k)}</tspan></text>`).join('')}</a>`; }
+  const mk = (id, c) => `<marker id="${id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0.5L7.5 4L0 7.5z" fill="${c}"/></marker>`;
+  return `<div class="dg og"><svg id="og" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="max-width:${W}px" role="img" aria-label="Business aggregates by depth">
+    <defs>${mk('oga', 'var(--fg3)')}${mk('ogb', 'var(--accent)')}</defs>${g}${lbl}</svg></div>`;
+}
+function bindGraph() {                     // hover or focus: what the aggregate reads and what reads it, through the reduced edges
+  const svg = $('#og'); if (!svg) return;
+  const show = n => {
+    const A = new Set([n, ...anc(n)]), Dn = new Set([n, ...BUSINESS0.filter(x => anc(x).has(n))]);
+    svg.classList.toggle('hl', !!n);
+    svg.querySelectorAll('.gn').forEach(el => { el.classList.toggle('on', A.has(el.dataset.n) || Dn.has(el.dataset.n)); el.classList.toggle('cur', el.dataset.n === n); });
+    svg.querySelectorAll('.ge,.gl').forEach(el => { const {u, d} = el.dataset; el.classList.toggle('on', A.has(u) && A.has(d) || Dn.has(u) && Dn.has(d)); });
+  };
+  const clear = () => { svg.classList.remove('hl'); svg.querySelectorAll('.cur').forEach(el => el.classList.remove('cur')); };
+  for (const ev of ['mouseover', 'focusin']) svg.addEventListener(ev, e => { const a = e.target.closest('.gn'); a ? show(a.dataset.n) : clear(); });
+  svg.addEventListener('mouseleave', clear); svg.addEventListener('focusout', clear);
+}
+
+function overview(mode) {
+  try { localStorage.setItem(OV_KEY, mode); } catch {}
+  const byDepth = {};
+  for (const r of BUSINESS) (byDepth[R[r].depth] = byDepth[R[r].depth] || []).push(r);
+  const card = n => {
+    const r = R[n], cmds = cmdsOfRoot(r).length, views = viewsOfRoot(r).length, st = stateCount(r);
+    const up = r.nb.up.filter(u => !R[u.n].plat).map(u => u.n);
+    return `<a class="card" href="#/aggregate/${n}">
+      <div class="t"><span class="id">${esc(n)}</span></div>
+      <p>${esc(r.desc)}</p>
+      ${r.tables.length > 1 ? `<div class="kids">${r.tables.slice(1).map(t => `<span>${esc(t.n)}</span>`).join('')}</div>` : ''}
+      ${up.length || r.under ? `<div class="rd">${up.length ? 'reads ' + up.map(esc).join(', ') : ''}${r.under ? `${up.length ? '<br>' : ''}under ${esc(r.under)}` : ''}</div>` : ''}
+      <div class="cnt"><span><i>${r.tables.reduce((s, t) => s + t.cols.length, 0)}</i> cols</span><span><i>${cmds}</i> cmds</span><span><i>${views}</i> views</span>${st ? `<span><i>${st}</i> states</span>` : ''}</div>
+    </a>`;
+  };
+  const lab = d => d == 0 ? 'reads no other aggregate' : 'reads depth ' + (d == 1 ? '0' : '0–' + (d - 1));
+  const bar = `<div class="ovbar"><nav class="seg" aria-label="Overview as">${[['graph', 'Graph'], ['cards', 'Cards']].map(([m, t]) => `<a href="#/${m}"${m === mode ? ' class="on" aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
+    ${mode === 'graph' ? `<div class="legend"><span>arrow: the lower aggregate reads the upper one; an arrow a longer path implies is left out</span><span>dashed: its commands hold the upper root for share</span></div>` : ''}</div>`;
+  return `<div class="eyebrow">Overview <span class="m" style="text-transform:none;letter-spacing:0">registry ${esc(M.version.slice(0, 8))}</span></div>
+  <h1>Aggregates</h1>
+  <div class="facts"><span><b>aggregates</b>${BUSINESS.length}</span><span><b>commands</b>${Object.keys(C).length}</span><span><b>views</b>${VIEWS.length}</span><span><b>roles</b>${D.roles.length}</span><span><b>conditions</b>${CONDS.length}</span><span><b>platform</b>${list(PLATFORM, A)}</span></div>
+  <section>${bar}${mode === 'graph' ? rootGraph() : `<div class="layers">${Object.keys(byDepth).sort((a, b) => a - b).map(d => `<div class="layer"><div class="k"><b>${d}</b>${lab(+d)}</div><div class="cards">${byDepth[d].map(card).join('')}</div></div>`).join('')}</div>`}</section>`;
+}
+
+function composition(r) {
+  const block = (t, child) => `<details class="blk${child ? ' child' : ''}" open><summary><span class="chev">▶</span><span class="id">${esc(t.n)}</span><span class="k">${child ? 'child · fk ' + esc(t.fk) : 'root'}</span><span class="d">${esc(t.desc)}</span><span class="r">${t.cols.length} cols${t.cols.some(c => c.s) ? ` · ${t.cols.filter(c => c.s).length} stamps` : ''}</span></summary>
+    <div class="tw"><table class="cols"><tbody>${t.cols.map(c => `<tr><td class="m">${c.s ? '<span class="stampd" title="stamp"></span>' : '<span class="nostamp"></span>'}<span${c.s ? ' class="stamp"' : ''}>${esc(c.n)}</span></td>
+      <td class="ty">${esc(c.e || c.t)}${c.nul ? '?' : ''}${c.f ? ` <span class="f3">${esc(c.f)}</span>` : ''}</td>
+      <td class="fl">${[c.ref && (c.ref === t.n ? '→ self' : `→ <a class="l" href="#/aggregate/${TROOT[c.ref]}">${esc(c.ref)}</a>`), c.s && `stamp of <a class="l" href="#/command/${c.s}">${esc(c.s.split('.')[1])}</a>`, !c.s && c.g && 'guarded'].filter(Boolean).join(' <span class="f3">·</span> ')}</td>
+      <td class="ds">${esc(c.d)}</td></tr>`).join('')}</tbody></table></div></details>`;
+  return block(r.tables[0], false) + r.tables.slice(1).map(t => block(t, true)).join('') +
+    `<div class="legend"><span><span class="stampd"></span>stamp: set by its command, reset by the command that clears it, written by no other; the lifecycle is read from these</span><span class="m">?</span><span>nullable</span></div>`;
+}
+
+const CMD_COLS = '<colgroup><col style="width:23%"><col style="width:27%"><col style="width:13%"><col style="width:11%"><col style="width:12%"><col style="width:14%"></colgroup>';
+function commandsTable(r) {
+  const own = cmdsOfRoot(r);
+  const foreign = [...new Set(r.lc.trans.filter(t => t.from).map(t => t.cmd))];
+  const head = '<tr><th>Command</th><th>Moves</th><th>When</th><th>Ensure</th><th>Needs</th><th>Roles · reach</th></tr>';
+  const row = c => `<tr><td class="nowrap">${Cl(c.n)}<div class="m f3" style="font-size:11px">${esc(c.kind)}</div></td><td class="m nowrap">${movesCell(c.n)}</td>
+    <td>${actName(c.table, c.when)}</td><td>${actName(c.table, c.ensure)}</td>
+    <td class="m f2">${esc(c.needs)}</td><td class="nowrap">${D.roles.filter(x => !x.admin && grants(x, c.needs)).map(x => `${glyph(reachSet(x, c.anchor), 12)} ${Rl(x.n)}`).join('<br>') || '<span class="f3">admin only</span>'}</td></tr>`;
+  return `<div class="tw"><table class="cmds">${CMD_COLS}<thead>${head}</thead><tbody>${own.map(row).join('')}</tbody></table></div>
+  ${foreign.length ? `<h3>Commands of other aggregates that stamp ${esc(r.n)}</h3><div class="tw"><table class="cmds">${CMD_COLS}<thead>${head}</thead><tbody>${foreign.map(n => row(C[n])).join('')}</tbody></table></div>` : ''}
+  ${GLEG}
+  <h3>Actions used above</h3>${actionsTable([...own, ...foreign.map(n => C[n])])}`;
+}
+
+function accessGrid(r) {
+  const roles = D.roles, cmds = cmdsOfRoot(r), views = viewsOfRoot(r);
+  const head = `<tr><th>Capability</th>${roles.map(x => `<th class="rl"><a href="#/role/${encodeURIComponent(x.n)}">${esc(x.n)}</a></th>`).join('')}</tr>`;
+  const rowC = c => `<tr><td>${Cl(c.n)}</td>${roles.map(x => `<td>${grants(x, c.needs) ? glyph(reachSet(x, c.anchor)) : ''}</td>`).join('')}</tr>`;
+  const rowV = v => `<tr><td>${Vl(v)}</td>${roles.map(x => `<td>${V[v].roles.includes(x.n) ? glyph(reachSet(x, V[v].anchor)) : ''}</td>`).join('')}</tr>`;
+  const anc = r.anchor;
+  return `<div class="tw"><table class="grid-acc"><thead>${head}</thead><tbody>${cmds.map(rowC).join('')}<tr><td colspan="${roles.length + 1}" class="f3" style="padding-top:14px;font-size:11.5px">views</td></tr>${views.map(rowV).join('')}</tbody></table></div>${GLEG}
+  <div class="cap"><b>Reach</b>${anc ? `anchor <span class="m">${esc(r.n)}.${esc(anc.column)}</span> → reach <span class="m">${esc(anc.reach)}</span>` : 'no anchor: a granted role reaches every row'} · <a class="l" href="#/access">checker</a></div>`;
+}
+
+function viewsTable(names, self) {
+  return `<div class="tw"><table><thead><tr><th>View</th><th>Also reads</th><th>Anchor</th><th>Needs</th><th>Who can open</th></tr></thead><tbody>${names.map(n => { const v = V[n];
+    return `<tr><td class="nowrap">${Vl(n)}</td><td class="m">${list(v.roots.filter(x => x !== self), A, ', ')}</td><td class="m nowrap">${v.anchor ? esc(v.anchor.column) + ' <span class="f3">/</span> ' + esc(v.anchor.reach) : '<span class="f3">—</span>'}</td><td class="m">${esc(v.needs)}</td><td>${v.roles.length === D.roles.length ? '<span class="f3">every role</span>' : list(v.roles, Rl, ', ')}</td></tr>`; }).join('')}</tbody></table></div>`;
+}
+
+function jobsOfRoot(r) {
+  const rows = cmdsOfRoot(r).flatMap(c => c.jobs.map(j => ({j: JOB[j], c})));
+  if (!rows.length) return '<div class="f3" style="font-size:13px">No job or reaction starts from this aggregate.</div>';
+  return `<div class="tw"><table><thead><tr><th>Job</th><th>Started by</th><th>Trigger</th><th>Runs as</th></tr></thead><tbody>${rows.map(({j, c}) => `<tr><td class="m">${esc(j.name)}</td><td>${Cl(c.n)}</td><td class="m f2">${esc(j.trigger)}</td><td class="m">${esc(j.as || 'principal of the command')}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+const AGG_SECS = [['composition', 'Composition'], ['neighbours', 'Neighbours'], ['lifecycle', 'Lifecycle'], ['commands', 'Commands'], ['access', 'Access'], ['views', 'Views'], ['jobs', 'Jobs & integrations']];
+function aggregate(n) {
+  const r = R[n]; if (!r) return notFound();
+  const cmds = cmdsOfRoot(r);
+  return `<div class="eyebrow"><a href="#/">${r.plat ? 'Platform' : 'Aggregates'}</a><span>/</span><span class="m" style="text-transform:none;letter-spacing:0">${esc(r.place)}</span></div>
+  <h1 class="mono">${esc(n)}</h1>
+  <p class="lede">${esc(r.desc)}</p>
+  <div class="facts"><span><b>under</b>${r.under ? Al(r.under) : '<span class="f3">—</span>'}</span><span><b>child tables</b>${list(r.tables.slice(1).map(t => t.n), Tl, ', ')}</span><span><b>read</b><span class="m">${esc(r.read)}</span></span><span><b>write</b><span class="m">${esc(r.write)}</span></span><span><b>anchor</b><span class="m">${r.anchor ? esc(r.anchor.column + ' / ' + r.anchor.reach) : '—'}</span></span></div>
+  ${sec('composition', 'Composition', 'what it is made of', composition(r))}
+  ${sec('neighbours', 'Neighbours', 'what it reads, what reads it · one hop', neighbours(r))}
+  ${sec('lifecycle', 'Lifecycle', 'states from stamps, the command on each edge', statechart(r), r.lc.states.length ? r.lc.states.length + ' states' : 'no stamp')}
+  ${sec('commands', 'Commands', 'what moves it, guarded by what', commandsTable(r), cmds.length + ' commands')}
+  ${sec('access', 'Access', 'who can do what, on which rows', accessGrid(r))}
+  ${sec('views', 'Views', 'what reads it', (r.own.length ? `<h3 style="margin-top:0">Own views</h3>${viewsTable(r.own, n)}` : '') + (r.readby.length ? `<h3>Views of other subjects reading ${esc(n)}</h3>${viewsTable(r.readby, n)}` : ''), viewsOfRoot(r).length + ' views')}
+  ${sec('jobs', 'Jobs & integrations', 'what touches it asynchronously', jobsOfRoot(r))}`;
+}
+
+/* ---------- command page: the pipeline ---------- */
+const OPS = {insert: 'insert into', update: 'update', delete: 'delete from', lock: 'lock'};
+function steps(c) {
+  const r = R[c.root];
+  const fx = (t, sub, body) => ({fx: 1, t, sub, body});
+  const sp = (t, sub, body) => ({fx: 0, t, sub, body});
+  const granted = D.roles.filter(x => grants(x, c.needs));
+  const reachRows = granted.map(x => `${glyph(reachSet(x, c.anchor), 12)} ${Rl(x.n)} <span class="f3">${reachName(reachSet(x, c.anchor))}</span>`);
+  const S = [];
+  S.push(fx('Principal', 'kernel', 'authenticated identity: human, agent or service; an agent for a human acts with the intersection of both'));
+  S.push(sp('Capability', 'needs', `<div class="row"><span class="m">needs ${esc(c.needs)}</span><span class="f3">granted to</span>${list(granted.map(x => x.n), Rl, ', ')}</div>`));
+  S.push(sp('Reach', c.anchor ? 'anchor' : 'no anchor', c.anchor ? `<div class="row"><span class="m">${esc(c.root)}.${esc(c.anchor.column)}</span><span class="f3">in</span><span class="m">@reach ${esc(c.anchor.reach)}</span></div><div class="row" style="margin-top:4px">${reachRows.join('<span class="sep"></span>')}</div>` : '<span class="f2">every row of a granted role</span>'));
+  S.push(fx('Transaction', 'kernel', 'one transaction, time fixed by sor_now()'));
+  const lockUnder = r?.under ? `${A(r.under)} <span class="m f3">for share</span><span class="sep">→</span>` : '';
+  S.push(sp('Lock', 'roots', c.rootless ? '<span class="f2">rootless: no root to lock before the effect</span>' : `<div class="row">${lockUnder}${A(c.root)} <span class="m f3">for update · ordered (table, id)</span></div>${c.table !== c.root ? `<div class="f3" style="font-size:12px;margin-top:3px">${esc(c.table)} is a child of ${esc(c.root)}: its root is locked</div>` : ''}`));
+  S.push(fx('Read projection', 'kernel', `projection of ${esc(c.root)} for the ids · absent or out of reach → not_found`));
+  S.push(sp('When', c.when ? 'before' : 'none', c.when ? `<div class="row">${actExpr(c.table, c.when)}</div><div class="f3" style="font-size:12px;margin-top:3px">false on an id → Rejection with the false conditions</div>` : '<span class="f3">no precondition</span>'));
+  const effBody = c.eff.length ? `<ul>${c.eff.map(e => `<li><span class="m">${esc(e.n)} <span class="f3">${OPS[e.op]}</span> ${Tl(e.t)}${e.cols.length ? ` <span class="f3">${e.cols.map(esc).join(', ')}</span>` : ''}</span><span class="f2">${esc(e.d)}</span></li>`).join('')}</ul>`
+    : c.kind === 'run' ? `<span class="f2">one savepoint per root over the input set</span>`
+    : ['create', 'update', 'delete'].includes(c.kind) ? `<span class="m">${OPS[c.kind]} ${esc(c.table)}</span> <span class="f3">derived from the schema${c.input.length ? ' · input ' : ''}</span>${c.input.length ? `<span class="m f2">${c.input.map(esc).join(', ')}</span>` : ''}`
+    : `<span class="f3">no effect statement</span>${c.jobs.length ? ' <span class="f2">· its reaction does the work</span>' : ''}`;
+  const stamps = c.stamps.length ? `<div class="f3" style="font-size:12px;margin-top:6px">stamps ${c.stamps.map(s => `${Tl(s.table)} <span class="m">${s.columns.map(esc).join(', ')}</span>`).join(' · ')}</div>` : '';
+  const clears = c.clears ? `<div class="f3" style="font-size:12px;margin-top:6px">clears the stamps of ${Cl(c.clears)}</div>` : '';
+  S.push(sp('Effect', c.eff.length ? c.eff.length + ' statement' + (c.eff.length > 1 ? 's' : '') : c.kind, effBody + stamps + clears + `<div class="f3" style="font-size:12px;margin-top:6px">each statement writes its events (returning old, new)</div>`));
+  S.push(sp('Ensure', c.ensure ? 'after' : 'none', c.ensure ? `<div class="row">${actExpr(c.table, c.ensure)}</div><div class="f3" style="font-size:12px;margin-top:3px">re-read of the touched roots · false → Rejection, rollback</div>` : '<span class="f3">no postcondition · touched roots re-read for reach</span>'));
+  S.push(sp('Jobs', c.jobs.length ? 'in the transaction' : 'none', c.jobs.length ? `<ul>${c.jobs.map(j => `<li><span class="m">${esc(j)}</span><span class="f2">${esc(JOB[j].trigger)}${JOB[j].as ? ` · as <span class="m">${esc(JOB[j].as)}</span>` : ''}</span></li>`).join('')}</ul>` : '<span class="f3">no job or reaction</span>'));
+  S.push(fx('Commit', 'kernel', 'events committed with the rows'));
+  const vs = c.views.filter(v => !v.endsWith('.lookup'));
+  S.push(sp('Live', 'invalidates', `<div class="row"><span class="f3">roots</span>${list(c.touched, A, ', ')}</div><div style="margin-top:4px"><span class="f3">${c.views.length} views re-run</span> ${list(vs, Vl, ', ')}</div>`));
+  return S;
+}
+const timeline = S => `<ol class="tl">${S.map((s, i) => `<li class="${s.fx ? 'fx' : 'sp'}"><span class="dot"></span><div class="st">${esc(s.t)}<small>${i + 1} · ${esc(s.sub)}</small></div><div class="bd">${s.body}</div></li>`).join('')}</ol>`;
+
+function command(n) {
+  const c = C[n]; if (!c) return notFound();
+  return `<div class="eyebrow"><a href="#/aggregate/${c.root}">${esc(c.root)}</a><span>/</span><span>Command</span></div>
+  <h1 class="mono">${esc(n)}</h1>
+  ${c.desc ? `<p class="lede">${esc(c.desc)}</p>` : ''}
+  <div class="facts"><span><b>kind</b><span class="m">${esc(c.kind)}</span></span><span><b>table</b>${Tl(c.table)}</span><span><b>moves</b><span class="m">${movesCell(n)}</span></span><span><b>roles</b>${list(D.roles.filter(x => grants(x, c.needs)).map(x => x.n), Rl, ', ')}</span>${c.input.length ? `<span><b>input</b><span class="m">${c.input.map(esc).join(', ')}</span></span>` : ''}</div>
+  ${sec('pipeline', 'What happens when it runs', 'in order, for human, agent, reaction and job', timeline(steps(c)) + `<div class="legend"><span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="var(--accent)"/></svg> declared by this command</span><span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="var(--bg)" stroke="var(--fg3)" stroke-width="1.5"/></svg> fixed by the kernel</span><a class="l" href="#/platform">how it works</a></div>`)}
+  ${sec('who', 'Who can run it', 'per role, on which rows', `<div class="tw"><table><thead><tr><th>Role</th><th>Capability</th><th>Reach</th><th></th></tr></thead><tbody>${D.roles.map(x => { const ok = grants(x, c.needs), s = reachSet(x, c.anchor);
+    return `<tr><td>${Rl(x.n)}</td><td class="m ${ok ? '' : 'f3'}">${ok ? (x.admin ? 'admin' : c.needs === 'any' ? 'any' : esc(c.needs)) : '—'}</td><td>${ok ? glyph(s) + ' <span class="f2">' + reachName(s) + '</span>' : '<span class="f3">—</span>'}</td><td class="num"><a class="l" href="#/access/${encodeURIComponent(x.n)}/${n}/self">trace</a></td></tr>`; }).join('')}</tbody></table></div>`)}`;
+}
+
+/* ---------- access ---------- */
+const firstCmd = Object.values(C).find(c => c.anchor && !R[c.root].plat && c.anchor.reach === 'team') || Object.values(C).find(c => c.anchor) || Object.values(C)[0];
+let ACC = {role: (D.roles.find(x => !x.admin && x.team.length && grants(x, firstCmd.needs)) || D.roles[0])?.n, cmd: firstCmd.n, owner: 1};
+const TICON = {"y": "<svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\"><path d=\"M2.5 6.2l2.3 2.3 4.7-5\" fill=\"none\" stroke=\"var(--ok)\" stroke-width=\"1.6\"/></svg>", "n": "<svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\"><path d=\"M3 3l6 6M9 3l-6 6\" stroke=\"var(--bad)\" stroke-width=\"1.6\"/></svg>", "u": "<svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\"><circle cx=\"6\" cy=\"6\" r=\"3.2\" fill=\"none\" stroke=\"var(--fg3)\" stroke-width=\"1.2\"/></svg>"};
+function trace(role, c, owner) {
+  const o = OWNERS[owner];
+  const cap = grants(role, c.needs);
+  const set = reachSet(role, c.anchor);
+  const known = typeof set !== 'string';
+  const inReach = set === null || (known && set.includes(o.k));
+  const steps = [];
+  steps.push({s: 'y', k: 'principal', b: `<span class="f3">member of group</span> ${Rl(role.n)}`});
+  steps.push({s: cap ? 'y' : 'n', k: 'capability', b: `<span class="m">${esc(c.n)}</span> <span class="f3">needs</span> <span class="m">${esc(c.needs)}</span> · ${role.admin ? '<span class="f2">admin group: every capability</span>' : c.needs === 'any' ? '<span class="f2">open to every principal</span>' : cap ? `<span class="f2">granted by function</span> <span class="m">${esc(c.needs)}</span>` : `<span class="f2">functions of the group:</span> <span class="m">${role.fns.map(esc).join(', ') || '—'}</span>`}`});
+  steps.push({s: !cap || !known ? 'u' : inReach ? 'y' : 'n', k: 'reach', b: c.anchor ? `<span class="f2">row owner</span> <span class="m">${esc(o.n)}</span> <span class="f3">(${esc(o.rel)})</span> · <span class="m">${esc(c.anchor.column)}</span> <span class="f3">in</span> <span class="m">@reach ${esc(c.anchor.reach)}</span> = ${glyph(set, 12)} <span class="f2">${reachName(set)}</span>` : '<span class="f2">no anchor: every row</span>'});
+  steps.push({s: 'u', k: 'when', b: c.when ? actExpr(c.table, c.when) + ' <span class="f3">· evaluated on the row</span>' : '<span class="f3">no precondition</span>'});
+  if (c.ensure) steps.push({s: 'u', k: 'ensure', b: actExpr(c.table, c.ensure)});
+  let v, why;
+  if (!cap) { v = 'no'; why = `Refused as capability: no group of ${esc(role.n)} grants ${esc(c.needs)}.`; }
+  else if (!known) { v = 'if'; why = `Allowed when the row is in the reach ${esc(set)} of the principal, which the Principal query computes${c.when || c.ensure ? `, and ${[c.when, c.ensure].filter(Boolean).join(' and ')} hold on the row` : ''}.`; }
+  else if (!inReach) { v = 'no'; why = `Refused as not_found: a row owned by ${esc(o.n)} (${esc(o.rel)}) is outside the reach ${esc(reachName(set))}.`; }
+  else if (c.when || c.ensure) { v = 'if'; why = `Allowed when ${[c.when, c.ensure].filter(Boolean).join(' and ')} hold${c.when && c.ensure ? '' : 's'} on the row; otherwise Rejection.`; }
+  else { v = 'yes'; why = 'Allowed.'; }
+  const failAt = steps.findIndex(s => s.s === 'n');
+  return {v, why, set, steps: steps.map((s, i) => ({...s, skip: failAt >= 0 && i > failAt}))};
+}
+function accessChecker() {
+  const role = ROLE[ACC.role], c = C[ACC.cmd];
+  const t = trace(role, c, ACC.owner), set = t.set;
+  const opts = ORDER.map(r => { const cs = cmdsOfRoot(R[r]); return cs.length ? `<optgroup label="${r}">${cs.map(x => `<option value="${x.n}"${x.n === ACC.cmd ? ' selected' : ''}>${x.n}</option>`).join('')}</optgroup>` : ''; }).join('');
+  const out = OWNERS.map((o, i) => { const inn = set === null || (typeof set !== 'string' && set.includes(o.k));
+    return `<button data-owner="${i}" class="${inn ? 'in' : ''}${i === ACC.owner ? ' pick' : ''}" style="padding-left:${12 + o.d * 18}px" aria-pressed="${i === ACC.owner}"><span class="ok">${inn ? TICON.y.replace('var(--ok)', 'var(--accent)') : ''}</span>${o.d ? '<span class="f3">└</span>' : ''}<span>${esc(o.n)}</span><span class="tw2">${esc(o.k)}</span></button>`; }).join('');
+  return `<div class="ck">
+    <div>
+      <div class="fld"><label for="acc-role">Role</label><select id="acc-role">${D.roles.map(x => `<option${x.n === ACC.role ? ' selected' : ''}>${esc(x.n)}</option>`).join('')}</select></div>
+      <div class="fld"><label for="acc-cmd">Command</label><select id="acc-cmd">${opts}</select></div>
+      <div class="fld"><label>Row owner · example tree, rows in reach shaded</label><div class="outline" id="acc-owner">${out}</div></div>
+    </div>
+    <div>
+      <div class="verdict ${t.v}"><div class="v"><i></i>${t.v === 'no' ? 'Denied' : t.v === 'if' ? 'Allowed, if' : 'Allowed'}</div><div class="why">${t.why}</div>
+      <ol class="trace">${t.steps.map((s, i) => `<li class="${s.skip ? 'skip' : ''}"><span class="s">${TICON[s.s]}</span><span class="k">${i + 1} · ${s.k}</span><span>${s.b}</span></li>`).join('')}</ol></div>
+      <div class="cap" style="margin-top:12px"><a class="l" href="#/command/${c.n}">${esc(c.n)}</a> · <a class="l" href="#/aggregate/${c.root}/access">${esc(c.root)} access grid</a> · <a class="l" href="#/role/${encodeURIComponent(role.n)}">${esc(role.n)}</a></div>
+    </div>
+  </div>`;
+}
+function reachCovers(x) {
+  if (x === 'self') return glyph(['self']) + ' you';
+  if (x === 'team') return Object.keys(EXTENT).filter(e => (M.enums.team_scope || []).includes(e)).map(e => `${glyph(EXTENT[e])} ${esc(e)}`).join(' <span class="sep">·</span> ');
+  return `${glyph(x)} <span class="f2">Principal query</span>`;
+}
+function access(args) {
+  if (args[0] && ROLE[decodeURIComponent(args[0])]) ACC.role = decodeURIComponent(args[0]);
+  if (args[1] && C[args[1]]) ACC.cmd = args[1];
+  if (args[2]) { const i = OWNERS.findIndex(o => o.k === args[2]); if (i >= 0) ACC.owner = i; }
+  const fnRows = M.functions.map(f => {
+    const cs = Object.values(C).filter(c => c.needs === f), vs = VIEWS.filter(v => v.needs === f);
+    return `<tr><td class="m">${esc(f)}</td><td class="num m f2">${cs.length}</td><td class="num m f2">${vs.length}</td>${D.roles.map(x => `<td class="c">${x.admin ? '<span class="f3">●</span>' : x.fns.includes(f) ? '●' : ''}</td>`).join('')}</tr>`;
+  }).join('');
+  const teamRows = (M.enums.team_scope || []).map(e => `<tr><td class="m">team ${esc(e)}</td><td class="num m f3">—</td><td class="num m f3">—</td>${D.roles.map(x => `<td class="c">${x.team.includes(e) ? (x.admin ? '<span class="f3">●</span>' : '●') : ''}</td>`).join('')}</tr>`).join('');
+  return `<div class="eyebrow">Access</div><h1>Access</h1>
+  ${sec('check', 'Check', 'can role R run command C on a row of owner O', `<div id="checker">${accessChecker()}</div>`)}
+  ${sec('chain', 'Grant chain', 'function declared in the schema (enum fn) ← granted by a group → to its members', `<div class="tw"><table class="mx"><thead><tr><th>Function · needs</th><th class="num">cmds</th><th class="num">views</th>${D.roles.map(x => `<th class="rl"><a href="#/role/${encodeURIComponent(x.n)}">${esc(x.n)}</a></th>`).join('')}</tr></thead><tbody>${fnRows}<tr><td colspan="${D.roles.length + 3}" class="f3" style="padding-top:14px;font-size:11.5px">team reach</td></tr>${teamRows}</tbody></table></div>
+    <div class="cap"><b>Groups</b>rows of the database when the site was generated · <span class="f3">●</span> an admin group holds every function</div>`)}
+  ${sec('reach', 'Reach', 'the rows tied to a principal by data', `<div class="tw"><table><thead><tr><th>Reach</th><th>Covers</th></tr></thead><tbody>${REACHES.map(x => `<tr><td class="m">${esc(x)}</td><td class="nowrap">${reachCovers(x)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="cap"><b>Principal query</b>${esc(D.principal)}</div>
+    <div class="cap"><b>Out of reach</b>not_found, never a refusal that reveals the row</div>`)}`;
+}
+function bindAccess() {
+  const re = () => { $('#checker').innerHTML = accessChecker(); bindAccess(); history.replaceState(null, '', `#/access/${encodeURIComponent(ACC.role)}/${ACC.cmd}/${OWNERS[ACC.owner].k}`); };
+  $('#acc-role')?.addEventListener('change', e => { ACC.role = e.target.value; re(); });
+  $('#acc-cmd')?.addEventListener('change', e => { ACC.cmd = e.target.value; re(); });
+  document.querySelectorAll('#acc-owner button').forEach(b => b.addEventListener('click', () => { ACC.owner = +b.dataset.owner; re(); }));
+}
+
+/* ---------- role, condition ---------- */
+function role(n) {
+  n = decodeURIComponent(n); const x = ROLE[n]; if (!x) return notFound();
+  const by = ORDER.map(r => { const cs = cmdsOfRoot(R[r]).filter(c => grants(x, c.needs)); return cs.length ? {r, cs} : null; }).filter(Boolean);
+  const vs = VIEWS.filter(v => v.roles.includes(n));
+  return `<div class="eyebrow"><a href="#/access">Access</a><span>/</span><span>Role</span></div><h1>${esc(n)}</h1>
+  <div class="facts"><span><b>functions</b><span class="m">${x.admin ? 'admin: all' : x.fns.map(esc).join(', ') || '—'}</span></span><span><b>team reach</b>${glyph(teamSet(x))} <span class="m">${esc(x.team.join(', ') || 'none')}</span></span><span><b>commands</b>${by.reduce((s, b) => s + b.cs.length, 0)}</span><span><b>views</b>${vs.length}</span></div>
+  ${sec('commands', 'Commands', 'what this role can run, on which rows', `<div class="tw"><table><thead><tr><th>Aggregate</th><th>Command</th><th>Needs</th><th>Reach</th></tr></thead><tbody>${by.map(({r, cs}) => cs.map((c, i) => `<tr><td>${i ? '' : Al(r)}</td><td>${Cl(c.n)}</td><td class="m f2">${esc(c.needs)}</td><td>${glyph(reachSet(x, c.anchor), 12)} <span class="f2">${reachName(reachSet(x, c.anchor))}</span></td></tr>`).join('')).join('')}</tbody></table></div>${GLEG}`)}
+  ${sec('views', 'Views', 'what this role can open', `<div class="m" style="line-height:1.9">${vs.filter(v => !v.n.endsWith('.lookup')).map(v => Vl(v.n)).join(' <span class="sep">·</span> ')}</div>`)}`;
+}
+function condition(key) {
+  const k = COND[key]; if (!k) return notFound();
+  const acts = ACTS.filter(a => a.t === k.t && a.c.includes(k.n));
+  return `<div class="eyebrow"><a href="#/aggregate/${TROOT[k.t]}">${esc(k.t)}</a><span>/</span><span>Condition</span></div><h1 class="mono">${esc(k.n)}</h1>
+  <div class="facts"><span><b>reads</b>${list(k.src, Al, ', ')}</span></div>
+  ${sec('meaning', 'Meaning', 'column of the projection of ' + esc(k.t), `<pre class="m" style="margin:0;padding:14px 16px;background:var(--code);border:1px solid var(--line);border-radius:7px;white-space:pre-wrap;font-size:12.5px">${esc(k.m || 'no description')}</pre><div class="cap"><b>Reads</b>the roots Postgres reads to compute it in the projection</div>`)}
+  ${sec('used', 'Used by', 'actions, then the commands guarded by them', `<div class="tw"><table><thead><tr><th>Action</th><th>Conditions</th><th>Commands</th></tr></thead><tbody>${acts.map(a => `<tr><td class="m">${esc(a.n)}</td><td>${a.c.map(x => x === k.n ? `<b class="m" style="font-weight:500">${esc(x)}</b>` : Kl(k.t, x)).join('<span class="and">&amp;</span>')}</td><td>${list(Object.values(C).filter(c => actTable(c.table, a.n) === k.t && (c.when === a.n || c.ensure === a.n)).map(c => c.n), Cl, ', ')}</td></tr>`).join('')}</tbody></table></div>`)}`;
+}
+
+/* ---------- views ---------- */
+const VGROUPS = [['Aggregate views', v => v.own && !v.n.endsWith('.lookup')], ['Read models', v => !v.own && v.roots.length], ['Lookups', v => v.n.endsWith('.lookup')], ['System', v => !v.own && !v.roots.length]];
+function viewsPage() {
+  const rows = vs => vs.map(v => `<tr data-q="${esc(v.n + ' ' + v.roots.join(' ') + ' ' + v.roles.join(' '))}"><td class="nowrap">${Vl(v.n)}</td><td class="m">${v.roots.length ? list(v.roots, A, ', ') : '<span class="f3">kernel</span>'}</td><td class="m f2 nowrap">${v.params.map(esc).join(', ')}</td><td class="m nowrap">${v.anchor ? esc(v.anchor.reach) : '<span class="f3">—</span>'}</td><td class="m f2">${esc(v.needs)}</td><td class="num m f3">${v.roles.length}</td></tr>`).join('');
+  return `<div class="eyebrow">Views</div><h1>Views</h1>
+  <div class="facts"><span><b>views</b>${VIEWS.length}</span>${VGROUPS.map(([g, f]) => `<span><b>${g.toLowerCase()}</b>${VIEWS.filter(f).length}</span>`).join('')}</div>
+  <section><div class="bar"><input type="search" id="vf" placeholder="Filter by view, aggregate or role" aria-label="Filter views"></div>
+  ${VGROUPS.map(([g, f]) => `<div class="vg"><h3>${g}</h3><div class="tw"><table><thead><tr><th>View</th><th>Reads</th><th>Params</th><th>Anchor</th><th>Needs</th><th class="num">Roles</th></tr></thead><tbody>${rows(VIEWS.filter(f))}</tbody></table></div></div>`).join('')}</section>`;
+}
+function bindViews() {
+  $('#vf')?.addEventListener('input', e => { const q = e.target.value.toLowerCase();
+    document.querySelectorAll('.vg').forEach(g => { let k = 0; g.querySelectorAll('tbody tr').forEach(tr => { const on = tr.dataset.q.toLowerCase().includes(q); tr.hidden = !on; k += on; }); g.hidden = !k; }); });
+}
+function lineage(v) {
+  const L = v.roots.length ? v.roots : ['(kernel)'], Rt = v.screens;
+  const BH = 30, GAP = 8;
+  const lw = Math.max(120, ...L.map(x => tw(x, F_MONO(500, 12)) + 24)), rw = Math.max(120, ...Rt.map(x => tw(x, F_MONO(400, 12)) + 24), 0);
+  const cw = tw(v.n, F_MONO(500, 13)) + 32;
+  const hL = L.length * (BH + GAP) - GAP, hR = Rt.length * (BH + GAP) - GAP, H = Math.max(hL, hR, BH) + 56;
+  const xL = 20, xC = xL + lw + 120, xR = xC + cw + 120, W = (Rt.length ? xR + rw : xC + cw) + 20;
+  const cy = H / 2 - BH / 2; let g = '';
+  g += `<text x="${xL}" y="16" font-size="11" font-weight="500" fill="var(--fg3)" letter-spacing=".05em">READS</text>`;
+  if (Rt.length) g += `<text x="${xR}" y="16" font-size="11" font-weight="500" fill="var(--fg3)" letter-spacing=".05em">SCREENS</text>`;
+  const y0L = (H - hL) / 2 + 10, y0R = (H - hR) / 2 + 10;
+  L.forEach((x, i) => { const y = y0L + i * (BH + GAP);
+    g += `<path d="M${xL + lw} ${y + BH / 2}C${xL + lw + 60} ${y + BH / 2} ${xC - 60} ${cy + BH / 2 + 10} ${xC - 3} ${cy + BH / 2 + 10}" fill="none" stroke="var(--line2)"/>`;
+    g += `<a href="#/aggregate/${x}"><rect x="${xL}" y="${y}" width="${lw}" height="${BH}" rx="5" fill="var(--bg)" stroke="var(--line2)"/><text x="${xL + 12}" y="${y + 19}" class="mt" font-size="12" font-weight="500" fill="var(--fg)">${X(x)}</text></a>`; });
+  Rt.forEach((x, i) => { const y = y0R + i * (BH + GAP);
+    g += `<path d="M${xC + cw} ${cy + BH / 2 + 10}C${xC + cw + 60} ${cy + BH / 2 + 10} ${xR - 60} ${y + BH / 2} ${xR - 3} ${y + BH / 2}" fill="none" stroke="var(--line2)"/>`;
+    g += `<rect x="${xR}" y="${y}" width="${rw}" height="${BH}" rx="5" fill="var(--side)" stroke="var(--line)"/><text x="${xR + 12}" y="${y + 19}" class="mt" font-size="12" fill="var(--fg2)">${X(x)}</text>`; });
+  g += `<rect x="${xC}" y="${cy - 5}" width="${cw}" height="${BH + 10}" rx="6" fill="var(--accent-weak)" stroke="var(--accent)" stroke-width="1.4"/><text x="${xC + 16}" y="${cy + 15}" class="mt" font-size="13" font-weight="500" fill="var(--fg)">${X(v.n)}</text>`;
+  return `<div class="dg"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Lineage of ${v.n}">${g}</svg></div>`;
+}
+function view(n) {
+  const v = V[n]; if (!v) return notFound();
+  return `<div class="eyebrow"><a href="#/views">Views</a>${v.own ? `<span>/</span><a href="#/aggregate/${v.own}">${esc(v.own)}</a>` : ''}</div><h1 class="mono">${esc(n)}</h1>
+  <p class="lede">${esc(v.desc)}</p>
+  <div class="facts"><span><b>file</b><span class="m">${esc(v.subject)}</span></span><span><b>owner</b>${v.own ? Al(v.own) : '<span class="f3">—</span>'}</span><span><b>anchor</b><span class="m">${v.anchor ? esc(v.anchor.column + ' / ' + v.anchor.reach) : '—'}</span></span><span><b>needs</b><span class="m">${esc(v.needs)}</span></span><span><b>params</b><span class="m">${v.params.map(esc).join(', ') || '—'}</span></span></div>
+  ${sec('lineage', 'Lineage', 'roots it reads → the view → the screens that show it', lineage(v) + `<div class="legend"><span>a command on any of these roots re-runs this view live</span></div>`)}
+  ${sec('who', 'Who can open it', 'role and rows returned', `<div class="tw"><table><thead><tr><th>Role</th><th>Rows</th></tr></thead><tbody>${D.roles.map(x => `<tr><td>${Rl(x.n)}</td><td>${v.roles.includes(x.n) ? glyph(reachSet(x, v.anchor)) + ' <span class="f2">' + reachName(reachSet(x, v.anchor)) + '</span>' : '<span class="f3">—</span>'}</td></tr>`).join('')}</tbody></table></div>`)}
+  ${sec('columns', 'Columns', v.cols.length + ' output columns', `<div class="m f2" style="line-height:1.9;font-size:12.5px">${v.cols.map(esc).join(' <span class="sep">·</span> ')}</div>`)}`;
+}
+
+/* ---------- declared ---------- */
+function declared() {
+  const t = (head, rows) => `<div class="tw"><table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  const subjects = [...new Set(Object.values(D.places))].sort();
+  return `<div class="eyebrow">Declared</div><h1>Declared</h1>
+  ${sec('roles', 'Roles', 'groups and the functions granted to them', t(['Role', 'Functions', 'Team reach', 'Commands', 'Views'], D.roles.map(x => `<tr><td>${Rl(x.n)}</td><td class="m">${x.admin ? 'admin' : x.fns.map(esc).join(', ')}</td><td>${glyph(teamSet(x), 12)} <span class="m f2">${esc(x.team.join(', ') || 'none')}</span></td><td class="num m">${Object.values(C).filter(c => grants(x, c.needs)).length}</td><td class="num m">${VIEWS.filter(v => v.roles.includes(x.n)).length}</td></tr>`)))}
+  ${sec('reaches', 'Reaches', 'named row sets per principal', t(['Reach', 'Covers', 'Anchors'], REACHES.map(x => `<tr><td class="m">${esc(x)}</td><td class="nowrap">${reachCovers(x)}</td><td class="num m">${M.tables.filter(t => t.anchor?.reach === x).length + M.views.filter(v => v.anchor?.reach === x).length + M.commands.filter(c => c.reach === x).length}</td></tr>`)))}
+  ${sec('conditions', 'Conditions', 'boolean columns of a projection', t(['Table', 'Condition', 'Meaning', 'Reads'], CONDS.map(k => `<tr><td>${A(TROOT[k.t])}</td><td><a class="id" href="#/condition/${k.t}.${k.n}">${esc(k.n)}</a></td><td class="f2">${esc(k.m)}</td><td>${list(k.src, A, ', ')}</td></tr>`)))}
+  ${sec('actions', 'Actions', 'named AND of conditions', t(['Table', 'Action', 'Conditions'], ACTS.map(a => `<tr><td>${A(TROOT[a.t])}</td><td class="m">${esc(a.n)}</td><td>${a.c.length ? a.c.map(c => Kl(a.t, c)).join('<span class="and">&amp;</span>') : '<span class="f3 m">true</span>'}</td></tr>`)))}
+  ${sec('stamps', 'Stamps', 'columns a command sets and only the commands that clear them reset', t(['Command', 'Stamps', 'Cleared by'], Object.values(C).filter(c => c.stamps.length).map(c => `<tr><td>${Cl(c.n)}</td><td>${c.stamps.map(s => `${Tl(s.table)} <span class="m f2">${s.columns.map(esc).join(', ')}</span>`).join('<br>')}</td><td>${list(Object.values(C).filter(x => x.clears === c.n).map(x => x.n), Cl, ', ')}</td></tr>`)))}
+  ${sec('jobs', 'Jobs & reactions', 'deferred work', t(['Job', 'Trigger', 'Runs as'], JOBS.map(j => `<tr><td class="m">${esc(j.name)}</td><td class="m f2">${j.commands.length ? 'reaction to ' + j.commands.map(Cl).join(', ') + (j.trigger.includes(';') ? '; ' + esc(j.trigger.split('; ').filter(x => !x.startsWith('reaction to')).join('; ')) : '') : esc(j.trigger)}</td><td class="m">${esc(j.as || 'principal of the command')}</td></tr>`)))}
+  ${sec('connections', 'Integrations', 'commands and jobs that cross the system boundary', t(['Direction', 'Command or job', 'Through'], [
+    ...Object.values(C).filter(c => c.rootless).map(c => `<tr><td class="f2">inbound, rootless</td><td>${Cl(c.n)}</td><td class="m f2">needs ${esc(c.needs)}</td></tr>`),
+    ...Object.values(C).filter(c => c.inserts.some(t => D.on_insert[t])).map(c => `<tr><td class="f2">outbound</td><td>${Cl(c.n)}</td><td class="m f2">${c.inserts.map(Tl).join(', ')} · ${c.jobs.map(esc).join(', ')}</td></tr>`),
+    ...JOBS.filter(j => j.as).map(j => `<tr><td class="f2">service principal</td><td class="m">${esc(j.name)}</td><td class="m f2">${esc(j.as)}</td></tr>`)]))}
+  ${sec('enums', 'Enums', 'closed value sets', t(['Enum', 'Values'], Object.entries(M.enums).map(([k, v]) => `<tr><td class="m">${esc(k)}</td><td class="m f2">${v.map(esc).join(' · ')}</td></tr>`)))}
+  ${sec('subjects', 'Files', 'tables by the subject that declares them', t(['Subject', 'Tables'], subjects.map(s => `<tr><td class="m">${esc(s)}</td><td>${list(Object.keys(D.places).filter(t => D.places[t] === s).sort(), Tl, ', ')}</td></tr>`)))}`;
+}
+
+/* ---------- platform: fixed framework mechanisms ---------- */
+function seq(lanes, msgs) {
+  const LW = 190, W = lanes.length * LW + 40, top = 46, step = 40, H = top + msgs.length * step + 30;
+  const lx = i => 20 + i * LW + LW / 2;
+  let g = lanes.map((l, i) => `<text x="${lx(i)}" y="20" text-anchor="middle" font-size="12" font-weight="600" fill="var(--fg)">${X(l)}</text><path d="M${lx(i)} 30V${H - 10}" stroke="var(--line2)" stroke-dasharray="2 3"/>`).join('');
+  msgs.forEach((m, k) => {
+    const y = top + k * step + 14;
+    if (m.from === m.to) {
+      const x = lx(m.from);
+      g += `<path d="M${x} ${y - 6}h26v14h-22" fill="none" stroke="var(--fg)" stroke-width="1.1" marker-end="url(#sa)"/><text x="${x + 32}" y="${y + 4}" font-size="11.5" fill="var(--fg)" class="mt">${X(m.l)}</text>`;
+    } else {
+      const x1 = lx(m.from), x2 = lx(m.to), d = x2 > x1 ? 1 : -1;
+      g += `<path d="M${x1} ${y}H${x2 - d * 4}" stroke="${m.dash ? 'var(--fg3)' : 'var(--fg)'}" stroke-width="1.1"${m.dash ? ' stroke-dasharray="4 3"' : ''} marker-end="url(#sa)"/><text x="${(x1 + x2) / 2}" y="${y - 6}" text-anchor="middle" font-size="11.5" fill="var(--fg)" class="mt">${X(m.l)}</text>`;
+    }
+    g += `<text x="8" y="${y + 4}" font-size="10.5" fill="var(--fg3)" class="mt">${k + 1}</text>`;
+  });
+  return `<div class="dg"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img"><defs><marker id="sa" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0.5L7.5 4L0 7.5z" fill="var(--fg)"/></marker></defs>${g}</svg></div>`;
+}
+function platform() {
+  const pipe = [
+    {t: 'Principal', sub: 'identity', body: 'human, agent or service, from the OIDC provider'},
+    {t: 'Capability', sub: 'needs', body: 'nothing is open by default'},
+    {t: 'Reach', sub: '@reach', body: 'resolved once per request'},
+    {t: 'Transaction', sub: 'pgx', body: 'sor_now() fixed for the request'},
+    {t: 'Lock', sub: 'under, then roots', body: '<span class="m">under</span> roots for share, then roots for update, ordered (table, id)'},
+    {t: 'Read projection', sub: 'for the ids', body: 'absent or out of reach → not_found · When false → Rejection'},
+    {t: 'Effect', sub: 'static SQL', body: 'locks the other roots it changes, by id · each statement writes its events'},
+    {t: 'Ensure', sub: 'touched roots', body: 'out of reach → not_found · false → Rejection, rollback'},
+    {t: 'Jobs', sub: 'in the transaction', body: 'inserted with the rows'},
+    {t: 'Commit', sub: 'kernel', body: 'rows and their events together'},
+    {t: 'Live', sub: 'NOTIFY', body: 'keys (root table, id) to the streams'},
+  ];
+  const cards = PLATFORM.map(n => { const r = R[n]; return `<a class="card" href="#/aggregate/${n}"><div class="t"><span class="id">${esc(n)}</span><span class="mod">${esc(r.place)}</span></div><p>${esc(r.desc)}</p><div class="cnt"><span><i>${r.tables.reduce((s, t) => s + t.cols.length, 0)}</i> cols</span><span><i>${cmdsOfRoot(r).length}</i> cmds</span></div></a>`; }).join('');
+  return `<div class="eyebrow">Platform</div><h1>Platform</h1>
+  <div class="facts"><span><b>source</b>fixed kernel mechanisms; the same for every system on the framework</span></div>
+  ${sec('pipeline', 'Command pipeline', 'same order for human, agent, reaction and job', timeline(pipe.map(s => ({...s, fx: 1}))))}
+  ${sec('live', 'Live updates', 'a commit re-runs the views that read the changed roots', seq(['Client', 'API instance', 'Postgres', 'Other instances'], [
+    {from: 0, to: 1, l: 'command'}, {from: 1, to: 2, l: 'effect + events'}, {from: 2, to: 2, l: 'commit'},
+    {from: 2, to: 1, l: 'NOTIFY (root table, id)'}, {from: 2, to: 3, l: 'NOTIFY (root table, id)', dash: 1},
+    {from: 1, to: 0, l: 'keys in the session reach'}, {from: 0, to: 1, l: 're-run touched views'}]) +
+    `<div class="cap"><b>Stream</b>one long-poll per session, with a cursor · no subscription state on the server · roots of a view derived from its query plan</div>`)}
+  ${sec('jobs', 'Jobs and deliveries', 'outbound work leaves the transaction as rows', seq(['Command', 'Postgres', 'Job worker', 'External system'], [
+    {from: 0, to: 1, l: 'insert delivery + job'}, {from: 1, to: 1, l: 'commit'}, {from: 1, to: 2, l: 'job delivery.send'},
+    {from: 2, to: 3, l: 'POST · key = delivery id'}, {from: 3, to: 2, l: 'response', dash: 1}, {from: 2, to: 1, l: 'delivery_result row'},
+    {from: 2, to: 2, l: 'retry with backoff'}]) +
+    `<div class="cap"><b>Reaction</b>command or inserted row → job, at commit, under its declared principal, at-least-once</div><div class="cap"><b>Run</b>command over a set of roots, one job, one transaction, one savepoint per root · cancel = rollback</div><div class="cap"><b>Inbound</b>pull: job Every per connection, cursor in a row · push: one endpoint per connection, signature checked · dedup by external id</div>`)}
+  ${sec('kernel', 'Platform aggregates', 'framework plumbing', `<div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(176px,1fr))">${cards}</div>`)}`;
+}
+
+function notFound() { return `<h1>Not in the registry</h1><p class="lede"><a class="l" href="#/">Back to the overview</a></p>`; }
+
+/* ---------- sidebar ---------- */
+function sidebar(route) {
+  const [kind, name] = route;
+  const nv = (href, label, on, extra = '') => `<a href="${href}" class="${on ? 'on' : ''}">${label}${extra}</a>`;
+  const aggLink = n => {
+    const on = (kind === 'aggregate' && name === n) || (kind === 'command' && C[name]?.root === n);
+    let s = `<a href="#/aggregate/${n}" class="agg${on ? ' on' : ''}"><span class="m">${esc(n)}</span><span class="n">${cmdsOfRoot(R[n]).length}</span></a>`;
+    if (kind === 'aggregate' && name === n) s += `<div class="sub">${AGG_SECS.map(([id, t]) => `<a href="#/aggregate/${n}/${id}" data-sub="${id}">${t}</a>`).join('')}</div>`;
+    return s;
+  };
+  const depths = [...new Set(BUSINESS.map(r => R[r].depth))];
+  return `<div class="brand"><b>Registry Atlas</b><span>${esc(M.version.slice(0, 8))}</span></div>
+  <button class="search" id="search1">Search<kbd>⌘K</kbd></button>
+  <nav class="nav">
+    ${nv('#/', 'Overview', !kind || kind === 'graph' || kind === 'cards')}
+    ${nv('#/access', 'Access', kind === 'access' || kind === 'role')}
+    ${nv('#/views', 'Views', kind === 'views' || kind === 'view', `<span class="n">${VIEWS.length}</span>`)}
+    ${nv('#/declared', 'Declared', kind === 'declared' || kind === 'condition')}
+    <h4>Aggregates</h4>
+    ${depths.map(d => `<h5>depth ${d}</h5>${BUSINESS.filter(r => R[r].depth === d).map(aggLink).join('')}`).join('')}
+    <h4>Platform</h4>
+    ${nv('#/platform', 'How it works', kind === 'platform')}
+    ${PLATFORM.map(aggLink).join('')}
+  </nav>`;
+}
+
+/* ---------- router ---------- */
+function parse() { const h = location.hash.replace(/^#\/?/, ''); return h ? h.split('/') : []; }
+let obs;
+function render() {
+  const rt = parse(), [kind, name] = rt;
+  let html;
+  switch (kind) {
+    case 'aggregate': html = aggregate(name); break;
+    case 'command': html = command(name); break;
+    case 'access': html = access(rt.slice(1)); break;
+    case 'role': html = role(name); break;
+    case 'condition': html = condition(name); break;
+    case 'views': html = viewsPage(); break;
+    case 'view': html = view(name); break;
+    case 'declared': html = declared(); break;
+    case 'platform': html = platform(); break;
+    default: html = overview(ovMode(kind));
+  }
+  $('#page').innerHTML = html;
+  $('#side').innerHTML = sidebar(rt);
+  $('#search1').addEventListener('click', openPal);
+  closeSide();
+  if (kind === 'access') bindAccess();
+  if (kind === 'views') bindViews();
+  bindGraph();
+  const sid = kind === 'aggregate' && rt[2], target = sid && document.getElementById('s-' + sid);
+  if (target) target.scrollIntoView(); else window.scrollTo(0, 0);
+  document.title = (kind && kind !== 'graph' && kind !== 'cards' ? (name ? decodeURIComponent(name) : kind[0].toUpperCase() + kind.slice(1)) + ' · ' : '') + 'Registry Atlas';
+  obs?.disconnect();
+  const subs = document.querySelectorAll('.nav .sub a');
+  if (subs.length) {
+    obs = new IntersectionObserver(() => {
+      const vis = [...document.querySelectorAll('section[data-sec]')].filter(s => s.getBoundingClientRect().top < innerHeight * 0.35);
+      const cur = (vis.at(-1) || document.querySelector('section[data-sec]'))?.dataset.sec;
+      subs.forEach(a => a.classList.toggle('on', a.dataset.sub === cur));
+    }, {rootMargin: '0px 0px -60% 0px', threshold: [0, 1]});
+    document.querySelectorAll('section[data-sec]').forEach(s => obs.observe(s));
+    subs[0].classList.add('on');
+  }
+}
+addEventListener('hashchange', render);
+
+/* ---------- palette ---------- */
+const ITEMS = [
+  ...ORDER.map(n => ({k: R[n].plat ? 'Platform' : 'Aggregate', id: n, d: R[n].desc, h: '#/aggregate/' + n})),
+  ...Object.values(C).map(c => ({k: 'Command', id: c.n, d: c.kind + ' · ' + c.root, h: '#/command/' + c.n})),
+  ...CONDS.map(c => ({k: 'Condition', id: c.t + '.' + c.n, d: c.m, h: '#/condition/' + c.t + '.' + c.n})),
+  ...VIEWS.map(v => ({k: 'View', id: v.n, d: v.desc || v.roots.join(', '), h: '#/view/' + v.n})),
+  ...D.roles.map(r => ({k: 'Role', id: r.n, d: r.admin ? 'admin' : r.fns.join(', '), h: '#/role/' + encodeURIComponent(r.n)})),
+  ...[['Overview', '#/'], ['Access checker', '#/access'], ['Views', '#/views'], ['Declared', '#/declared'], ['How it works', '#/platform']].map(([t, h]) => ({k: 'Page', id: t, d: '', h})),
+];
+const KORDER = ['Page', 'Aggregate', 'Command', 'Condition', 'View', 'Role', 'Platform'];
+let pidx = 0, pres = [];
+function score(it, q) {
+  if (!q) return it.k === 'Aggregate' || it.k === 'Page' ? 1 : 0;
+  const s = it.id.toLowerCase();
+  if (s === q) return 100; if (s.startsWith(q)) return 80; const i = s.indexOf(q); if (i >= 0) return 60 - i * .1;
+  let j = 0; for (const ch of s) if (ch === q[j]) j++; if (j === q.length) return 30 - s.length * .1;
+  return it.d.toLowerCase().includes(q) ? 10 : 0;
+}
+function search() {
+  const q = $('#q').value.trim().toLowerCase();
+  pres = ITEMS.map(it => ({it, s: score(it, q)})).filter(x => x.s > 0).sort((a, b) => b.s - a.s || KORDER.indexOf(a.it.k) - KORDER.indexOf(b.it.k)).slice(0, 40).map(x => x.it);
+  if (!q) pres.sort((a, b) => KORDER.indexOf(a.k) - KORDER.indexOf(b.k));
+  pidx = 0; drawPal();
+}
+function drawPal() {
+  if (!pres.length) { $('#res').innerHTML = '<div class="empty">No match in the registry.</div>'; return; }
+  let html = '', last = '';
+  const q = $('#q').value.trim();
+  pres.forEach((it, i) => {
+    if (it.k !== last && !q) { html += `<h6>${it.k === 'Aggregate' ? 'Aggregates' : it.k + 's'}</h6>`; last = it.k; }
+    html += `<a href="${it.h}" class="${i === pidx ? 'on' : ''}" data-i="${i}"><span class="id">${esc(it.id)}</span><span class="d">${esc(it.d)}</span><span class="k">${it.k}</span></a>`;
+  });
+  $('#res').innerHTML = html;
+  $('#res .on')?.scrollIntoView({block: 'nearest'});
+}
+function openPal() { $('#pal').hidden = false; $('#q').value = ''; search(); $('#q').focus(); }
+function closePal() { $('#pal').hidden = true; }
+$('#q').addEventListener('input', search);
+$('#q').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown') { pidx = Math.min(pidx + 1, pres.length - 1); drawPal(); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { pidx = Math.max(pidx - 1, 0); drawPal(); e.preventDefault(); }
+  else if (e.key === 'Enter' && pres[pidx]) { location.hash = pres[pidx].h; closePal(); }
+  else if (e.key === 'Escape') closePal();
+});
+$('#res').addEventListener('click', e => { if (e.target.closest('a')) closePal(); });
+$('#pal').addEventListener('click', e => { if (e.target.id === 'pal') closePal(); });
+addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#pal').hidden ? openPal() : closePal(); }
+  else if (e.key === '/' && $('#pal').hidden && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); openPal(); }
+  else if (e.key === 'Escape' && !$('#pal').hidden) closePal();
+});
+$('#search2').addEventListener('click', openPal);
+function closeSide() { $('#side').classList.remove('open'); $('#scrim').hidden = true; }
+$('#menu').addEventListener('click', () => { $('#side').classList.add('open'); $('#scrim').hidden = false; });
+$('#scrim').addEventListener('click', closeSide);
+
+render();
+document.fonts?.ready.then(() => { const y = scrollY; render(); scrollTo(0, y); });
+</script>
