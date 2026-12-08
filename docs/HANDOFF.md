@@ -6,9 +6,10 @@ State of the work on 2026-12-02, written so it can be resumed from a fresh clone
 
 D60, step 1 done (`55154b7`): no modules; one file per subject (`domain/`, `views/`, `screens/`, `platform/`, `services/`, `connectors/fakeacct/`), the schema order computed, `sor check` checks the place of every file; behaviour unchanged (test suite, `/api/meta` but for the description of `invoice.export`, OpenAPI, screenshots in `graphite`). Departures and findings are in D60: the kernel keeps its aggregates' tables, the nav order is `screens/nav.go`, an existing database does not migrate in place (drop the view `invoice_csv` by hand, or start from a fresh one).
 
+D60, step 2 done (`6e025d7`, `2194ad6`): architecture tests in `sor check` (`kernel/arch.go`): root graph without cycle (the schema order, cycle named edge by edge), writes of effects and stamps, imports, and against the database the reads through projections (`CheckReads`, column by column). Declarations: `Stamps`/`Clears` on commands; derived and in `/api/meta`: effect writes, condition sources, view subject and owner, `upstream` per root; team reach per group as the view `user_group_team`, read by `Principal`. The domain had no violation. Three departures from D60 as written are journaled there (reads by passed-through column, register appends, `Clears`); MODEL §1 and §2 still say the stricter rule.
+
 Next on D60:
-- Step 2: architecture tests in `sor check`, beside `CheckPlacement` (`kernel/place.go`): root graph without cycle, reads through projections, effects write only their aggregate but declared stamps, import rules; and the registry declarations they need (stamp columns and their command, condition sources, view grain and owner, tables written by each effect, team reach per role)
-- Step 3: `sor docs`, the generated documentation site
+- Step 3: `sor docs`, the generated documentation site, from `/api/meta` (the declarations above are what the mockup had to guess)
 
 ## 2026-12-07
 

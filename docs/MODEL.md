@@ -145,7 +145,7 @@ Même ordre pour humain, agent, reaction et job :
 
 ```
 kernel/       stores (Postgres, S3) et pipeline : command, view, access, event, job, live, file
-platform/     aggregates du kernel : connection, delivery, file, run, saved_view
+platform/     ce que l'application déclare sur les tables du kernel (connection, delivery, file, run, saved_view) : capabilities, views, pull, connectors branchés
 domain/       x.sql + x.go par aggregate : tables, projection, conditions, actions, commands, ses views, jobs
 views/        une view par fichier, quand sa row n'est la row d'aucun aggregate
 screens/      un fichier par écran

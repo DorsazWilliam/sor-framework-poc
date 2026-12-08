@@ -77,6 +77,8 @@ cmd/          the `sor` binary and the fake accounting server
 test/         Go tests through the public API; cases/<subject>.sql
 ```
 
+The boundaries are checked by `sor check` (architecture tests, SPEC §3): the root graph has no cycle; an effect writes its own aggregate, the stamps its command sets or clears, or appends to a register; one aggregate reads another only through what its projection passes through; `services/` and `connectors/` import nothing of the repository. `sor check --static` runs in `go generate` and in the image build; the read check needs the database.
+
 ## License
 
 [The Unlicense](LICENSE).
