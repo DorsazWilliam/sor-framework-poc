@@ -38,7 +38,7 @@ comment on column folder_task.task_id is 'Task allowed.';
 -- name: FolderLookup :many
 -- Folders for choices, labelled "project / folder path", with whether activities can be entered.
 -- @anchor none
--- @needs any
+-- @permission any
 with recursive tree as (
     select f.id, p.name || ' / ' || f.name as label
     from folder f join project p on p.id = f.project_id

@@ -296,9 +296,9 @@ BUSINESS0.forEach(depthOf);
 const ORDER = [...BUSINESS0.sort((a, b) => depth[a] - depth[b] || ROOTS.indexOf(a) - ROOTS.indexOf(b)), ...ROOTS.filter(plat)];
 
 /* ---------- roles: groups of the database ---------- */
-D.roles.forEach(x => { x.n = x.name; x.fns = x.functions; });
+D.roles.forEach(x => { x.n = x.name; });
 const ROLE = Object.fromEntries(D.roles.map(r => [r.n, r]));
-const grants = (role, fn) => role.admin || fn === 'any' || role.fns.includes(fn);
+const grants = (role, permission) => role.admin || permission === 'any' || role.permissions.includes(permission);
 
 /* ---------- commands ---------- */
 const C = {};
@@ -308,7 +308,7 @@ for (const c of M.commands) {
   const jobs = [...(D.reactions[c.name] || []), ...[...inserts, ...(c.kind === 'create' ? [c.table] : [])].flatMap(t => D.on_insert[t] || []),
     ...(c.kind === 'run' ? ['run.execute'] : [])];
   const touched = [...new Set([root, ...c.effects.map(e => TROOT[e.table]), ...c.stamps.map(s => TROOT[s.table])].filter(Boolean))];
-  C[c.name] = {n: c.name, kind: c.kind, root, table: c.table, when: c.when || '', ensure: c.ensure || '', needs: c.needs,
+  C[c.name] = {n: c.name, kind: c.kind, root, table: c.table, when: c.when || '', ensure: c.ensure || '', permission: c.permission,
     anchor: rt?.anchor ? (c.reach ? {column: rt.anchor.column, reach: c.reach} : rt.anchor) : null,
     ids: c.ids, rootless: c.rootless, input: c.input.map(i => i.name), desc: c.description,
     eff: c.effects.map(e => ({n: e.query, d: D.effects[e.query] || '', t: e.table, op: e.op, cols: e.columns})),
@@ -327,9 +327,9 @@ const screensOf = n => {
   walk(M.screens, '');
   return out;
 };
-const VIEWS = M.views.map(v => ({n: v.name, roots: v.roots, anchor: v.anchor || null, needs: v.needs, params: v.params.map(p => p.name),
+const VIEWS = M.views.map(v => ({n: v.name, roots: v.roots, anchor: v.anchor || null, permission: v.permission, params: v.params.map(p => p.name),
   cols: v.columns.map(c => c.name), desc: v.description || '', own: v.owner || '', subject: v.subject,
-  roles: D.roles.filter(x => grants(x, v.needs)).map(x => x.n), screens: screensOf(v.name)}));
+  roles: D.roles.filter(x => grants(x, v.permission)).map(x => x.n), screens: screensOf(v.name)}));
 const V = Object.fromEntries(VIEWS.map(v => [v.n, v]));
 
 /* ---------- conditions and actions ---------- */
@@ -818,10 +818,10 @@ const CMD_COLS = '<colgroup><col style="width:23%"><col style="width:27%"><col s
 function commandsTable(r) {
   const own = cmdsOfRoot(r);
   const foreign = [...new Set(r.lc.trans.filter(t => t.from).map(t => t.cmd))];
-  const head = '<tr><th>Command</th><th>Moves</th><th>When</th><th>Ensure</th><th>Needs</th><th>Roles · reach</th></tr>';
+  const head = '<tr><th>Command</th><th>Moves</th><th>When</th><th>Ensure</th><th>Permission</th><th>Roles · reach</th></tr>';
   const row = c => `<tr><td class="nowrap">${Cl(c.n)}<div class="m f3" style="font-size:11px">${esc(c.kind)}</div></td><td class="m nowrap">${movesCell(c.n)}</td>
     <td>${actName(c.table, c.when)}</td><td>${actName(c.table, c.ensure)}</td>
-    <td class="m f2">${esc(c.needs)}</td><td class="nowrap">${D.roles.filter(x => !x.admin && grants(x, c.needs)).map(x => `${glyph(reachSet(x, c.anchor), 12)} ${Rl(x.n)}`).join('<br>') || '<span class="f3">admin only</span>'}</td></tr>`;
+    <td class="m f2">${esc(c.permission)}</td><td class="nowrap">${D.roles.filter(x => !x.admin && grants(x, c.permission)).map(x => `${glyph(reachSet(x, c.anchor), 12)} ${Rl(x.n)}`).join('<br>') || '<span class="f3">admin only</span>'}</td></tr>`;
   return `<div class="tw"><table class="cmds">${CMD_COLS}<thead>${head}</thead><tbody>${own.map(row).join('')}</tbody></table></div>
   ${foreign.length ? `<h3>Commands of other aggregates that stamp ${esc(r.n)}</h3><div class="tw"><table class="cmds">${CMD_COLS}<thead>${head}</thead><tbody>${foreign.map(n => row(C[n])).join('')}</tbody></table></div>` : ''}
   ${GLEG}
@@ -830,8 +830,8 @@ function commandsTable(r) {
 
 function accessGrid(r) {
   const roles = D.roles, cmds = cmdsOfRoot(r), views = viewsOfRoot(r);
-  const head = `<tr><th>Capability</th>${roles.map(x => `<th class="rl"><a href="#/role/${encodeURIComponent(x.n)}">${esc(x.n)}</a></th>`).join('')}</tr>`;
-  const rowC = c => `<tr><td>${Cl(c.n)}</td>${roles.map(x => `<td>${grants(x, c.needs) ? glyph(reachSet(x, c.anchor)) : ''}</td>`).join('')}</tr>`;
+  const head = `<tr><th>Permission</th>${roles.map(x => `<th class="rl"><a href="#/role/${encodeURIComponent(x.n)}">${esc(x.n)}</a></th>`).join('')}</tr>`;
+  const rowC = c => `<tr><td>${Cl(c.n)}</td>${roles.map(x => `<td>${grants(x, c.permission) ? glyph(reachSet(x, c.anchor)) : ''}</td>`).join('')}</tr>`;
   const rowV = v => `<tr><td>${Vl(v)}</td>${roles.map(x => `<td>${V[v].roles.includes(x.n) ? glyph(reachSet(x, V[v].anchor)) : ''}</td>`).join('')}</tr>`;
   const anc = r.anchor;
   return `<div class="tw"><table class="grid-acc"><thead>${head}</thead><tbody>${cmds.map(rowC).join('')}<tr><td colspan="${roles.length + 1}" class="f3" style="padding-top:14px;font-size:11.5px">views</td></tr>${views.map(rowV).join('')}</tbody></table></div>${GLEG}
@@ -839,8 +839,8 @@ function accessGrid(r) {
 }
 
 function viewsTable(names, self) {
-  return `<div class="tw"><table><thead><tr><th>View</th><th>Also reads</th><th>Anchor</th><th>Needs</th><th>Who can open</th></tr></thead><tbody>${names.map(n => { const v = V[n];
-    return `<tr><td class="nowrap">${Vl(n)}</td><td class="m">${list(v.roots.filter(x => x !== self), A, ', ')}</td><td class="m nowrap">${v.anchor ? esc(v.anchor.column) + ' <span class="f3">/</span> ' + esc(v.anchor.reach) : '<span class="f3">—</span>'}</td><td class="m">${esc(v.needs)}</td><td>${v.roles.length === D.roles.length ? '<span class="f3">every role</span>' : list(v.roles, Rl, ', ')}</td></tr>`; }).join('')}</tbody></table></div>`;
+  return `<div class="tw"><table><thead><tr><th>View</th><th>Also reads</th><th>Anchor</th><th>Permission</th><th>Who can open</th></tr></thead><tbody>${names.map(n => { const v = V[n];
+    return `<tr><td class="nowrap">${Vl(n)}</td><td class="m">${list(v.roots.filter(x => x !== self), A, ', ')}</td><td class="m nowrap">${v.anchor ? esc(v.anchor.column) + ' <span class="f3">/</span> ' + esc(v.anchor.reach) : '<span class="f3">—</span>'}</td><td class="m">${esc(v.permission)}</td><td>${v.roles.length === D.roles.length ? '<span class="f3">every role</span>' : list(v.roles, Rl, ', ')}</td></tr>`; }).join('')}</tbody></table></div>`;
 }
 
 function jobsOfRoot(r) {
@@ -872,11 +872,11 @@ function steps(c) {
   const r = R[c.root];
   const fx = (t, sub, body) => ({fx: 1, t, sub, body});
   const sp = (t, sub, body) => ({fx: 0, t, sub, body});
-  const granted = D.roles.filter(x => grants(x, c.needs));
+  const granted = D.roles.filter(x => grants(x, c.permission));
   const reachRows = granted.map(x => `${glyph(reachSet(x, c.anchor), 12)} ${Rl(x.n)} <span class="f3">${reachName(reachSet(x, c.anchor))}</span>`);
   const S = [];
   S.push(fx('Principal', 'kernel', 'authenticated identity: human, agent or service; an agent for a human acts with the intersection of both'));
-  S.push(sp('Capability', 'needs', `<div class="row"><span class="m">needs ${esc(c.needs)}</span><span class="f3">granted to</span>${list(granted.map(x => x.n), Rl, ', ')}</div>`));
+  S.push(sp('Permission', 'granted', `<div class="row"><span class="m">${esc(c.permission)}</span><span class="f3">granted to</span>${list(granted.map(x => x.n), Rl, ', ')}</div>`));
   S.push(sp('Reach', c.anchor ? 'anchor' : 'no anchor', c.anchor ? `<div class="row"><span class="m">${esc(c.root)}.${esc(c.anchor.column)}</span><span class="f3">in</span><span class="m">@reach ${esc(c.anchor.reach)}</span></div><div class="row" style="margin-top:4px">${reachRows.join('<span class="sep"></span>')}</div>` : '<span class="f2">every row of a granted role</span>'));
   S.push(fx('Transaction', 'kernel', 'one transaction, time fixed by sor_now()'));
   const lockUnder = r?.under ? `${A(r.under)} <span class="m f3">for share</span><span class="sep">→</span>` : '';
@@ -904,30 +904,30 @@ function command(n) {
   return `<div class="eyebrow"><a href="#/aggregate/${c.root}">${esc(c.root)}</a><span>/</span><span>Command</span></div>
   <h1 class="mono">${esc(n)}</h1>
   ${c.desc ? `<p class="lede">${esc(c.desc)}</p>` : ''}
-  <div class="facts"><span><b>kind</b><span class="m">${esc(c.kind)}</span></span><span><b>table</b>${Tl(c.table)}</span><span><b>moves</b><span class="m">${movesCell(n)}</span></span><span><b>roles</b>${list(D.roles.filter(x => grants(x, c.needs)).map(x => x.n), Rl, ', ')}</span>${c.input.length ? `<span><b>input</b><span class="m">${c.input.map(esc).join(', ')}</span></span>` : ''}</div>
+  <div class="facts"><span><b>kind</b><span class="m">${esc(c.kind)}</span></span><span><b>table</b>${Tl(c.table)}</span><span><b>moves</b><span class="m">${movesCell(n)}</span></span><span><b>roles</b>${list(D.roles.filter(x => grants(x, c.permission)).map(x => x.n), Rl, ', ')}</span>${c.input.length ? `<span><b>input</b><span class="m">${c.input.map(esc).join(', ')}</span></span>` : ''}</div>
   ${sec('pipeline', 'What happens when it runs', 'in order, for human, agent, reaction and job', timeline(steps(c)) + `<div class="legend"><span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="var(--accent)"/></svg> declared by this command</span><span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="var(--bg)" stroke="var(--fg3)" stroke-width="1.5"/></svg> fixed by the kernel</span><a class="l" href="#/platform">how it works</a></div>`)}
-  ${sec('who', 'Who can run it', 'per role, on which rows', `<div class="tw"><table><thead><tr><th>Role</th><th>Capability</th><th>Reach</th><th></th></tr></thead><tbody>${D.roles.map(x => { const ok = grants(x, c.needs), s = reachSet(x, c.anchor);
-    return `<tr><td>${Rl(x.n)}</td><td class="m ${ok ? '' : 'f3'}">${ok ? (x.admin ? 'admin' : c.needs === 'any' ? 'any' : esc(c.needs)) : '—'}</td><td>${ok ? glyph(s) + ' <span class="f2">' + reachName(s) + '</span>' : '<span class="f3">—</span>'}</td><td class="num"><a class="l" href="#/access/${encodeURIComponent(x.n)}/${n}/self">trace</a></td></tr>`; }).join('')}</tbody></table></div>`)}`;
+  ${sec('who', 'Who can run it', 'per role, on which rows', `<div class="tw"><table><thead><tr><th>Role</th><th>Permission</th><th>Reach</th><th></th></tr></thead><tbody>${D.roles.map(x => { const ok = grants(x, c.permission), s = reachSet(x, c.anchor);
+    return `<tr><td>${Rl(x.n)}</td><td class="m ${ok ? '' : 'f3'}">${ok ? (x.admin ? 'admin' : c.permission === 'any' ? 'any' : esc(c.permission)) : '—'}</td><td>${ok ? glyph(s) + ' <span class="f2">' + reachName(s) + '</span>' : '<span class="f3">—</span>'}</td><td class="num"><a class="l" href="#/access/${encodeURIComponent(x.n)}/${n}/self">trace</a></td></tr>`; }).join('')}</tbody></table></div>`)}`;
 }
 
 /* ---------- access ---------- */
 const firstCmd = Object.values(C).find(c => c.anchor && !R[c.root].plat && c.anchor.reach === 'team') || Object.values(C).find(c => c.anchor) || Object.values(C)[0];
-let ACC = {role: (D.roles.find(x => !x.admin && x.team.length && grants(x, firstCmd.needs)) || D.roles[0])?.n, cmd: firstCmd.n, owner: 1};
+let ACC = {role: (D.roles.find(x => !x.admin && x.team.length && grants(x, firstCmd.permission)) || D.roles[0])?.n, cmd: firstCmd.n, owner: 1};
 const TICON = {"y": "<svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\"><path d=\"M2.5 6.2l2.3 2.3 4.7-5\" fill=\"none\" stroke=\"var(--ok)\" stroke-width=\"1.6\"/></svg>", "n": "<svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\"><path d=\"M3 3l6 6M9 3l-6 6\" stroke=\"var(--bad)\" stroke-width=\"1.6\"/></svg>", "u": "<svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\"><circle cx=\"6\" cy=\"6\" r=\"3.2\" fill=\"none\" stroke=\"var(--fg3)\" stroke-width=\"1.2\"/></svg>"};
 function trace(role, c, owner) {
   const o = OWNERS[owner];
-  const cap = grants(role, c.needs);
+  const allowed = grants(role, c.permission);
   const set = reachSet(role, c.anchor);
   const known = typeof set !== 'string';
   const inReach = set === null || (known && set.includes(o.k));
   const steps = [];
   steps.push({s: 'y', k: 'principal', b: `<span class="f3">member of group</span> ${Rl(role.n)}`});
-  steps.push({s: cap ? 'y' : 'n', k: 'capability', b: `<span class="m">${esc(c.n)}</span> <span class="f3">needs</span> <span class="m">${esc(c.needs)}</span> · ${role.admin ? '<span class="f2">admin group: every capability</span>' : c.needs === 'any' ? '<span class="f2">open to every principal</span>' : cap ? `<span class="f2">granted by function</span> <span class="m">${esc(c.needs)}</span>` : `<span class="f2">functions of the group:</span> <span class="m">${role.fns.map(esc).join(', ') || '—'}</span>`}`});
-  steps.push({s: !cap || !known ? 'u' : inReach ? 'y' : 'n', k: 'reach', b: c.anchor ? `<span class="f2">row owner</span> <span class="m">${esc(o.n)}</span> <span class="f3">(${esc(o.rel)})</span> · <span class="m">${esc(c.anchor.column)}</span> <span class="f3">in</span> <span class="m">@reach ${esc(c.anchor.reach)}</span> = ${glyph(set, 12)} <span class="f2">${reachName(set)}</span>` : '<span class="f2">no anchor: every row</span>'});
+  steps.push({s: allowed ? 'y' : 'n', k: 'permission', b: `<span class="m">${esc(c.n)}</span> <span class="f3">needs</span> <span class="m">${esc(c.permission)}</span> · ${role.admin ? '<span class="f2">admin group: every permission</span>' : c.permission === 'any' ? '<span class="f2">open to every principal</span>' : allowed ? `<span class="f2">granted by permission</span> <span class="m">${esc(c.permission)}</span>` : `<span class="f2">permissions of the group:</span> <span class="m">${role.permissions.map(esc).join(', ') || '—'}</span>`}`});
+  steps.push({s: !allowed || !known ? 'u' : inReach ? 'y' : 'n', k: 'reach', b: c.anchor ? `<span class="f2">row owner</span> <span class="m">${esc(o.n)}</span> <span class="f3">(${esc(o.rel)})</span> · <span class="m">${esc(c.anchor.column)}</span> <span class="f3">in</span> <span class="m">@reach ${esc(c.anchor.reach)}</span> = ${glyph(set, 12)} <span class="f2">${reachName(set)}</span>` : '<span class="f2">no anchor: every row</span>'});
   steps.push({s: 'u', k: 'when', b: c.when ? actExpr(c.table, c.when) + ' <span class="f3">· evaluated on the row</span>' : '<span class="f3">no precondition</span>'});
   if (c.ensure) steps.push({s: 'u', k: 'ensure', b: actExpr(c.table, c.ensure)});
   let v, why;
-  if (!cap) { v = 'no'; why = `Refused as capability: no group of ${esc(role.n)} grants ${esc(c.needs)}.`; }
+  if (!allowed) { v = 'no'; why = `Refused as forbidden: no group of ${esc(role.n)} grants ${esc(c.permission)}.`; }
   else if (!known) { v = 'if'; why = `Allowed when the row is in the reach ${esc(set)} of the principal, which the Principal query computes${c.when || c.ensure ? `, and ${[c.when, c.ensure].filter(Boolean).join(' and ')} hold on the row` : ''}.`; }
   else if (!inReach) { v = 'no'; why = `Refused as not_found: a row owned by ${esc(o.n)} (${esc(o.rel)}) is outside the reach ${esc(reachName(set))}.`; }
   else if (c.when || c.ensure) { v = 'if'; why = `Allowed when ${[c.when, c.ensure].filter(Boolean).join(' and ')} hold${c.when && c.ensure ? '' : 's'} on the row; otherwise Rejection.`; }
@@ -963,15 +963,15 @@ function access(args) {
   if (args[0] && ROLE[decodeURIComponent(args[0])]) ACC.role = decodeURIComponent(args[0]);
   if (args[1] && C[args[1]]) ACC.cmd = args[1];
   if (args[2]) { const i = OWNERS.findIndex(o => o.k === args[2]); if (i >= 0) ACC.owner = i; }
-  const fnRows = M.functions.map(f => {
-    const cs = Object.values(C).filter(c => c.needs === f), vs = VIEWS.filter(v => v.needs === f);
-    return `<tr><td class="m">${esc(f)}</td><td class="num m f2">${cs.length}</td><td class="num m f2">${vs.length}</td>${D.roles.map(x => `<td class="c">${x.admin ? '<span class="f3">●</span>' : x.fns.includes(f) ? '●' : ''}</td>`).join('')}</tr>`;
+  const permissionRows = M.permissions.map(f => {
+    const cs = Object.values(C).filter(c => c.permission === f), vs = VIEWS.filter(v => v.permission === f);
+    return `<tr><td class="m">${esc(f)}</td><td class="num m f2">${cs.length}</td><td class="num m f2">${vs.length}</td>${D.roles.map(x => `<td class="c">${x.admin ? '<span class="f3">●</span>' : x.permissions.includes(f) ? '●' : ''}</td>`).join('')}</tr>`;
   }).join('');
   const teamRows = (M.enums.team_scope || []).map(e => `<tr><td class="m">team ${esc(e)}</td><td class="num m f3">—</td><td class="num m f3">—</td>${D.roles.map(x => `<td class="c">${x.team.includes(e) ? (x.admin ? '<span class="f3">●</span>' : '●') : ''}</td>`).join('')}</tr>`).join('');
   return `<div class="eyebrow">Access</div><h1>Access</h1>
   ${sec('check', 'Check', 'can role R run command C on a row of owner O', `<div id="checker">${accessChecker()}</div>`)}
-  ${sec('chain', 'Grant chain', 'function declared in the schema (enum fn) ← granted by a group → to its members', `<div class="tw"><table class="mx"><thead><tr><th>Function · needs</th><th class="num">cmds</th><th class="num">views</th>${D.roles.map(x => `<th class="rl"><a href="#/role/${encodeURIComponent(x.n)}">${esc(x.n)}</a></th>`).join('')}</tr></thead><tbody>${fnRows}<tr><td colspan="${D.roles.length + 3}" class="f3" style="padding-top:14px;font-size:11.5px">team reach</td></tr>${teamRows}</tbody></table></div>
-    <div class="cap"><b>Groups</b>rows of the database when the site was generated · <span class="f3">●</span> an admin group holds every function</div>`)}
+  ${sec('chain', 'Grant chain', 'permission declared in the schema (enum permission) ← granted by a group → to its members', `<div class="tw"><table class="mx"><thead><tr><th>Permission</th><th class="num">cmds</th><th class="num">views</th>${D.roles.map(x => `<th class="rl"><a href="#/role/${encodeURIComponent(x.n)}">${esc(x.n)}</a></th>`).join('')}</tr></thead><tbody>${permissionRows}<tr><td colspan="${D.roles.length + 3}" class="f3" style="padding-top:14px;font-size:11.5px">team reach</td></tr>${teamRows}</tbody></table></div>
+    <div class="cap"><b>Groups</b>rows of the database when the site was generated · <span class="f3">●</span> an admin group holds every permission</div>`)}
   ${sec('reach', 'Reach', 'the rows tied to a principal by data', `<div class="tw"><table><thead><tr><th>Reach</th><th>Covers</th></tr></thead><tbody>${REACHES.map(x => `<tr><td class="m">${esc(x)}</td><td class="nowrap">${reachCovers(x)}</td></tr>`).join('')}</tbody></table></div>
     <div class="cap"><b>Principal query</b>${esc(D.principal)}</div>
     <div class="cap"><b>Out of reach</b>not_found, never a refusal that reveals the row</div>`)}`;
@@ -986,11 +986,11 @@ function bindAccess() {
 /* ---------- role, condition ---------- */
 function role(n) {
   n = decodeURIComponent(n); const x = ROLE[n]; if (!x) return notFound();
-  const by = ORDER.map(r => { const cs = cmdsOfRoot(R[r]).filter(c => grants(x, c.needs)); return cs.length ? {r, cs} : null; }).filter(Boolean);
+  const by = ORDER.map(r => { const cs = cmdsOfRoot(R[r]).filter(c => grants(x, c.permission)); return cs.length ? {r, cs} : null; }).filter(Boolean);
   const vs = VIEWS.filter(v => v.roles.includes(n));
   return `<div class="eyebrow"><a href="#/access">Access</a><span>/</span><span>Role</span></div><h1>${esc(n)}</h1>
-  <div class="facts"><span><b>functions</b><span class="m">${x.admin ? 'admin: all' : x.fns.map(esc).join(', ') || '—'}</span></span><span><b>team reach</b>${glyph(teamSet(x))} <span class="m">${esc(x.team.join(', ') || 'none')}</span></span><span><b>commands</b>${by.reduce((s, b) => s + b.cs.length, 0)}</span><span><b>views</b>${vs.length}</span></div>
-  ${sec('commands', 'Commands', 'what this role can run, on which rows', `<div class="tw"><table><thead><tr><th>Aggregate</th><th>Command</th><th>Needs</th><th>Reach</th></tr></thead><tbody>${by.map(({r, cs}) => cs.map((c, i) => `<tr><td>${i ? '' : Al(r)}</td><td>${Cl(c.n)}</td><td class="m f2">${esc(c.needs)}</td><td>${glyph(reachSet(x, c.anchor), 12)} <span class="f2">${reachName(reachSet(x, c.anchor))}</span></td></tr>`).join('')).join('')}</tbody></table></div>${GLEG}`)}
+  <div class="facts"><span><b>permissions</b><span class="m">${x.admin ? 'admin: all' : x.permissions.map(esc).join(', ') || '—'}</span></span><span><b>team reach</b>${glyph(teamSet(x))} <span class="m">${esc(x.team.join(', ') || 'none')}</span></span><span><b>commands</b>${by.reduce((s, b) => s + b.cs.length, 0)}</span><span><b>views</b>${vs.length}</span></div>
+  ${sec('commands', 'Commands', 'what this role can run, on which rows', `<div class="tw"><table><thead><tr><th>Aggregate</th><th>Command</th><th>Permission</th><th>Reach</th></tr></thead><tbody>${by.map(({r, cs}) => cs.map((c, i) => `<tr><td>${i ? '' : Al(r)}</td><td>${Cl(c.n)}</td><td class="m f2">${esc(c.permission)}</td><td>${glyph(reachSet(x, c.anchor), 12)} <span class="f2">${reachName(reachSet(x, c.anchor))}</span></td></tr>`).join('')).join('')}</tbody></table></div>${GLEG}`)}
   ${sec('views', 'Views', 'what this role can open', `<div class="m" style="line-height:1.9">${vs.filter(v => !v.n.endsWith('.lookup')).map(v => Vl(v.n)).join(' <span class="sep">·</span> ')}</div>`)}`;
 }
 function condition(key) {
@@ -1005,11 +1005,11 @@ function condition(key) {
 /* ---------- views ---------- */
 const VGROUPS = [['Aggregate views', v => v.own && !v.n.endsWith('.lookup')], ['Read models', v => !v.own && v.roots.length], ['Lookups', v => v.n.endsWith('.lookup')], ['System', v => !v.own && !v.roots.length]];
 function viewsPage() {
-  const rows = vs => vs.map(v => `<tr data-q="${esc(v.n + ' ' + v.roots.join(' ') + ' ' + v.roles.join(' '))}"><td class="nowrap">${Vl(v.n)}</td><td class="m">${v.roots.length ? list(v.roots, A, ', ') : '<span class="f3">kernel</span>'}</td><td class="m f2 nowrap">${v.params.map(esc).join(', ')}</td><td class="m nowrap">${v.anchor ? esc(v.anchor.reach) : '<span class="f3">—</span>'}</td><td class="m f2">${esc(v.needs)}</td><td class="num m f3">${v.roles.length}</td></tr>`).join('');
+  const rows = vs => vs.map(v => `<tr data-q="${esc(v.n + ' ' + v.roots.join(' ') + ' ' + v.roles.join(' '))}"><td class="nowrap">${Vl(v.n)}</td><td class="m">${v.roots.length ? list(v.roots, A, ', ') : '<span class="f3">kernel</span>'}</td><td class="m f2 nowrap">${v.params.map(esc).join(', ')}</td><td class="m nowrap">${v.anchor ? esc(v.anchor.reach) : '<span class="f3">—</span>'}</td><td class="m f2">${esc(v.permission)}</td><td class="num m f3">${v.roles.length}</td></tr>`).join('');
   return `<div class="eyebrow">Views</div><h1>Views</h1>
   <div class="facts"><span><b>views</b>${VIEWS.length}</span>${VGROUPS.map(([g, f]) => `<span><b>${g.toLowerCase()}</b>${VIEWS.filter(f).length}</span>`).join('')}</div>
   <section><div class="bar"><input type="search" id="vf" placeholder="Filter by view, aggregate or role" aria-label="Filter views"></div>
-  ${VGROUPS.map(([g, f]) => `<div class="vg"><h3>${g}</h3><div class="tw"><table><thead><tr><th>View</th><th>Reads</th><th>Params</th><th>Anchor</th><th>Needs</th><th class="num">Roles</th></tr></thead><tbody>${rows(VIEWS.filter(f))}</tbody></table></div></div>`).join('')}</section>`;
+  ${VGROUPS.map(([g, f]) => `<div class="vg"><h3>${g}</h3><div class="tw"><table><thead><tr><th>View</th><th>Reads</th><th>Params</th><th>Anchor</th><th>Permission</th><th class="num">Roles</th></tr></thead><tbody>${rows(VIEWS.filter(f))}</tbody></table></div></div>`).join('')}</section>`;
 }
 function bindViews() {
   $('#vf')?.addEventListener('input', e => { const q = e.target.value.toLowerCase();
@@ -1039,7 +1039,7 @@ function view(n) {
   const v = V[n]; if (!v) return notFound();
   return `<div class="eyebrow"><a href="#/views">Views</a>${v.own ? `<span>/</span><a href="#/aggregate/${v.own}">${esc(v.own)}</a>` : ''}</div><h1 class="mono">${esc(n)}</h1>
   <p class="lede">${esc(v.desc)}</p>
-  <div class="facts"><span><b>file</b><span class="m">${esc(v.subject)}</span></span><span><b>owner</b>${v.own ? Al(v.own) : '<span class="f3">—</span>'}</span><span><b>anchor</b><span class="m">${v.anchor ? esc(v.anchor.column + ' / ' + v.anchor.reach) : '—'}</span></span><span><b>needs</b><span class="m">${esc(v.needs)}</span></span><span><b>params</b><span class="m">${v.params.map(esc).join(', ') || '—'}</span></span></div>
+  <div class="facts"><span><b>file</b><span class="m">${esc(v.subject)}</span></span><span><b>owner</b>${v.own ? Al(v.own) : '<span class="f3">—</span>'}</span><span><b>anchor</b><span class="m">${v.anchor ? esc(v.anchor.column + ' / ' + v.anchor.reach) : '—'}</span></span><span><b>permission</b><span class="m">${esc(v.permission)}</span></span><span><b>params</b><span class="m">${v.params.map(esc).join(', ') || '—'}</span></span></div>
   ${sec('lineage', 'Lineage', 'roots it reads → the view → the screens that show it', lineage(v) + `<div class="legend"><span>a command on any of these roots re-runs this view live</span></div>`)}
   ${sec('who', 'Who can open it', 'role and rows returned', `<div class="tw"><table><thead><tr><th>Role</th><th>Rows</th></tr></thead><tbody>${D.roles.map(x => `<tr><td>${Rl(x.n)}</td><td>${v.roles.includes(x.n) ? glyph(reachSet(x, v.anchor)) + ' <span class="f2">' + reachName(reachSet(x, v.anchor)) + '</span>' : '<span class="f3">—</span>'}</td></tr>`).join('')}</tbody></table></div>`)}
   ${sec('columns', 'Columns', v.cols.length + ' output columns', `<div class="m f2" style="line-height:1.9;font-size:12.5px">${v.cols.map(esc).join(' <span class="sep">·</span> ')}</div>`)}`;
@@ -1050,14 +1050,14 @@ function declared() {
   const t = (head, rows) => `<div class="tw"><table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
   const subjects = [...new Set(Object.values(D.places))].sort();
   return `<div class="eyebrow">Declared</div><h1>Declared</h1>
-  ${sec('roles', 'Roles', 'groups and the functions granted to them', t(['Role', 'Functions', 'Team reach', 'Commands', 'Views'], D.roles.map(x => `<tr><td>${Rl(x.n)}</td><td class="m">${x.admin ? 'admin' : x.fns.map(esc).join(', ')}</td><td>${glyph(teamSet(x), 12)} <span class="m f2">${esc(x.team.join(', ') || 'none')}</span></td><td class="num m">${Object.values(C).filter(c => grants(x, c.needs)).length}</td><td class="num m">${VIEWS.filter(v => v.roles.includes(x.n)).length}</td></tr>`)))}
+  ${sec('roles', 'Roles', 'groups and the permissions granted to them', t(['Role', 'Permissions', 'Team reach', 'Commands', 'Views'], D.roles.map(x => `<tr><td>${Rl(x.n)}</td><td class="m">${x.admin ? 'admin' : x.permissions.map(esc).join(', ')}</td><td>${glyph(teamSet(x), 12)} <span class="m f2">${esc(x.team.join(', ') || 'none')}</span></td><td class="num m">${Object.values(C).filter(c => grants(x, c.permission)).length}</td><td class="num m">${VIEWS.filter(v => v.roles.includes(x.n)).length}</td></tr>`)))}
   ${sec('reaches', 'Reaches', 'named row sets per principal', t(['Reach', 'Covers', 'Anchors'], REACHES.map(x => `<tr><td class="m">${esc(x)}</td><td class="nowrap">${reachCovers(x)}</td><td class="num m">${M.tables.filter(t => t.anchor?.reach === x).length + M.views.filter(v => v.anchor?.reach === x).length + M.commands.filter(c => c.reach === x).length}</td></tr>`)))}
   ${sec('conditions', 'Conditions', 'boolean columns of a projection', t(['Table', 'Condition', 'Meaning', 'Reads'], CONDS.map(k => `<tr><td>${A(TROOT[k.t])}</td><td><a class="id" href="#/condition/${k.t}.${k.n}">${esc(k.n)}</a></td><td class="f2">${esc(k.m)}</td><td>${list(k.src, A, ', ')}</td></tr>`)))}
   ${sec('actions', 'Actions', 'named AND of conditions', t(['Table', 'Action', 'Conditions'], ACTS.map(a => `<tr><td>${A(TROOT[a.t])}</td><td class="m">${esc(a.n)}</td><td>${a.c.length ? a.c.map(c => Kl(a.t, c)).join('<span class="and">&amp;</span>') : '<span class="f3 m">true</span>'}</td></tr>`)))}
   ${sec('stamps', 'Stamps', 'columns a command sets and only the commands that clear them reset', t(['Command', 'Stamps', 'Cleared by'], Object.values(C).filter(c => c.stamps.length).map(c => `<tr><td>${Cl(c.n)}</td><td>${c.stamps.map(s => `${Tl(s.table)} <span class="m f2">${s.columns.map(esc).join(', ')}</span>`).join('<br>')}</td><td>${list(Object.values(C).filter(x => x.clears === c.n).map(x => x.n), Cl, ', ')}</td></tr>`)))}
   ${sec('jobs', 'Jobs & reactions', 'deferred work', t(['Job', 'Trigger', 'Runs as'], JOBS.map(j => `<tr><td class="m">${esc(j.name)}</td><td class="m f2">${j.commands.length ? 'reaction to ' + j.commands.map(Cl).join(', ') + (j.trigger.includes(';') ? '; ' + esc(j.trigger.split('; ').filter(x => !x.startsWith('reaction to')).join('; ')) : '') : esc(j.trigger)}</td><td class="m">${esc(j.as || 'principal of the command')}</td></tr>`)))}
   ${sec('connections', 'Integrations', 'commands and jobs that cross the system boundary', t(['Direction', 'Command or job', 'Through'], [
-    ...Object.values(C).filter(c => c.rootless).map(c => `<tr><td class="f2">inbound, rootless</td><td>${Cl(c.n)}</td><td class="m f2">needs ${esc(c.needs)}</td></tr>`),
+    ...Object.values(C).filter(c => c.rootless).map(c => `<tr><td class="f2">inbound, rootless</td><td>${Cl(c.n)}</td><td class="m f2">permission ${esc(c.permission)}</td></tr>`),
     ...Object.values(C).filter(c => c.inserts.some(t => D.on_insert[t])).map(c => `<tr><td class="f2">outbound</td><td>${Cl(c.n)}</td><td class="m f2">${c.inserts.map(Tl).join(', ')} · ${c.jobs.map(esc).join(', ')}</td></tr>`),
     ...JOBS.filter(j => j.as).map(j => `<tr><td class="f2">service principal</td><td class="m">${esc(j.name)}</td><td class="m f2">${esc(j.as)}</td></tr>`)]))}
   ${sec('enums', 'Enums', 'closed value sets', t(['Enum', 'Values'], Object.entries(M.enums).map(([k, v]) => `<tr><td class="m">${esc(k)}</td><td class="m f2">${v.map(esc).join(' · ')}</td></tr>`)))}
@@ -1085,7 +1085,7 @@ function seq(lanes, msgs) {
 function platform() {
   const pipe = [
     {t: 'Principal', sub: 'identity', body: 'human, agent or service, from the OIDC provider'},
-    {t: 'Capability', sub: 'needs', body: 'nothing is open by default'},
+    {t: 'Permission', sub: 'granted to a group', body: 'nothing is open by default'},
     {t: 'Reach', sub: '@reach', body: 'resolved once per request'},
     {t: 'Transaction', sub: 'pgx', body: 'sor_now() fixed for the request'},
     {t: 'Lock', sub: 'under, then roots', body: '<span class="m">under</span> roots for share, then roots for update, ordered (table, id)'},
@@ -1189,7 +1189,7 @@ const ITEMS = [
   ...Object.values(C).map(c => ({k: 'Command', id: c.n, d: c.kind + ' · ' + c.root, h: '#/command/' + c.n})),
   ...CONDS.map(c => ({k: 'Condition', id: c.t + '.' + c.n, d: c.m, h: '#/condition/' + c.t + '.' + c.n})),
   ...VIEWS.map(v => ({k: 'View', id: v.n, d: v.desc || v.roots.join(', '), h: '#/view/' + v.n})),
-  ...D.roles.map(r => ({k: 'Role', id: r.n, d: r.admin ? 'admin' : r.fns.join(', '), h: '#/role/' + encodeURIComponent(r.n)})),
+  ...D.roles.map(r => ({k: 'Role', id: r.n, d: r.admin ? 'admin' : r.permissions.join(', '), h: '#/role/' + encodeURIComponent(r.n)})),
   ...[['Overview', '#/'], ['Access checker', '#/access'], ['Views', '#/views'], ['Declared', '#/declared'], ['How it works', '#/platform']].map(([t, h]) => ({k: 'Page', id: t, d: '', h})),
 ];
 const KORDER = ['Page', 'Aggregate', 'Command', 'Condition', 'View', 'Role', 'Platform'];

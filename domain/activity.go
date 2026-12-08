@@ -23,12 +23,12 @@ var _ = kernel.Declare(func(r *kernel.Registry) {
 	r.Action("activity", "unvalidatable", "is_validated", "not_invoiced")
 
 	r.Command("activity.validate", kernel.On("activity"), kernel.When("validatable"), kernel.Effect("ActivityValidate"),
-		kernel.Stamps("activity", "validated_by", "validated_at"), kernel.Needs("validation"), kernel.Reach("team"))
+		kernel.Stamps("activity", "validated_by", "validated_at"), kernel.Permission("validation"), kernel.Reach("team"))
 	r.Command("activity.unvalidate", kernel.On("activity"), kernel.When("unvalidatable"), kernel.Effect("ActivityUnvalidate"),
-		kernel.Clears("activity.validate"), kernel.Needs("validation"), kernel.Reach("team"))
+		kernel.Clears("activity.validate"), kernel.Permission("validation"), kernel.Reach("team"))
 	r.Command("expense.attach_receipt", kernel.On("expense"), kernel.When("editable"), kernel.Ensure("editable"),
-		kernel.Effect("ExpenseAttachReceipt"), kernel.Needs("expense"))
-	r.Command("expense.apply_ocr", kernel.On("expense"), kernel.When("editable"), kernel.Effect("ExpenseApplyOcr"), kernel.Needs("ocr"))
+		kernel.Effect("ExpenseAttachReceipt"), kernel.Permission("expense"))
+	r.Command("expense.apply_ocr", kernel.On("expense"), kernel.When("editable"), kernel.Effect("ExpenseApplyOcr"), kernel.Permission("ocr"))
 	// Attaching a receipt reads its amount.
 	r.Job("ocr.read", readReceipts, kernel.As("svc-ocr"))
 	r.Reaction("expense.attach_receipt", "ocr.read")

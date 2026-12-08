@@ -35,7 +35,7 @@ var Subject = kernel.Subject{Place: "domain", Name: "testmod", SQL: schema, Regi
 	for _, t := range []string{"file", "connection", "delivery", "delivery_result"} {
 		r.Table(t, kernel.Read("admin"), kernel.Write("validate"))
 	}
-	r.Command("delivery.retry", kernel.Needs("admin"))
+	r.Command("delivery.retry", kernel.Permission("admin"))
 	for _, c := range []string{"principal_id", "for_id", "owner_id"} {
 		r.Ref(c, "person")
 	}
@@ -43,11 +43,11 @@ var Subject = kernel.Subject{Place: "domain", Name: "testmod", SQL: schema, Regi
 	r.Action("entry", "deletable", "not_locked", "not_validated")
 	r.Action("entry", "validatable", "not_validated")
 	r.Command("entry.validate", kernel.On("entry"), kernel.When("validatable"), kernel.Effect("EntryLockRows", "EntryValidate"),
-		kernel.Needs("validate"), kernel.Reach("team"))
+		kernel.Permission("validate"), kernel.Reach("team"))
 	r.Command("entry.ping", kernel.On("entry"), kernel.When("editable"))
 	r.Reaction("entry.ping", "entry.mark")
 	r.Command("entry.export", kernel.On("entry"), kernel.Effect("EntryExport"))
-	r.Run("entry.run", "entry_run_candidates", "entry.create", kernel.Needs("admin"))
+	r.Run("entry.run", "entry_run_candidates", "entry.create", kernel.Permission("admin"))
 	r.Job("entry.mark", mark)
 	r.Job("tick", tick, kernel.Every(250*time.Millisecond), kernel.As("agent-user"))
 	r.Screen(kernel.Screen{ID: "entries", Group: "time", Views: []string{"entry_grid"}, Table: "entry", Commands: []string{"entry.validate"},

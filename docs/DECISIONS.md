@@ -450,6 +450,15 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Écart : `sor docs` démarre le registry contre la database, comme `sor openapi` : colonnes, conditions, leurs sources et colonnes des views viennent du catalog, les rôles sont des rows ; il n'est pas dans `go generate`
 - Retiré de la maquette, aucune déclaration ne le donne : le nom des états du lifecycle (« open », « validated » ; un état est nommé par les commands dont les tampons sont posés), les états où une command s'applique (déduits des noms de conditions), les préconditions d'une transition sur les autres tampons (les états sont toutes les combinaisons), la sorte état / garde d'une condition, la couverture de la reach `user` (définie dans la query `Principal` seule : nommée, pas dessinée), les colonnes `personal`, le module d'un job et le transport d'une intégration entrante, les lectures par une view d'un autre sujet comme lien de voisinage (le graphe des roots ne lit que le SQL de l'aggregate)
 
+### D61. Permission, pas `fn` ni capability
+
+- Constat (PM) : `fn` et `user_group_fn` se lisent comme des fonctions de code ; « capability » ne dit pas ce que c'est ; « feature » est pris par la licence
+- Décision : le droit nommé accordé à un groupe s'appelle permission partout : enum `permission`, table `user_group_permission`, la permission qu'une command ou une view demande, les écrans, labels, OpenAPI, le site `sor docs` ; MODEL §3 parle de permission
+- 1er ordre : un mot de moins à apprendre ; le vocabulaire licence (feature) et accès (permission) ne se croisent plus
+- Écarté : capability (abstrait), feature (licence), function (code)
+- Construit (`52989f2`) : enum `permission`, table `user_group_permission` (colonne `permission`), `kernel.Permission(p)` sur une command, `@permission p` sur une query, champ `permission` des views et commands de `/api/meta` et d'un refus `forbidden`, `permissions` dans `/api/me`, `/api/meta` et la query `Principal`, labels `permission.<p>`, kind `permission` de `sor.refusal`, site `sor docs`. Les `scope_*` restent des valeurs de l'enum `permission` : ce sont les permissions dont `user_group_team` tire l'étendue du reach `team`
+- Database existante : pgschema ne renomme pas, il supprime `user_group_fn` et le type `fn` puis crée `user_group_permission` vide ; les permissions des groupes seraient perdues (le seed ne repasse pas sur une DB non vide). Avant `sor migrate`, une fois, à la main : `alter type fn rename to permission; alter table user_group_fn rename to user_group_permission; alter table user_group_permission rename column fn to permission;` et les contraintes `user_group_fn_pkey`, `user_group_fn_user_group_id_fn_key`, `user_group_fn_user_group_id_fkey` renommées en `user_group_permission_…` ; pgschema ne pose alors que les commentaires et la view `user_group_team`. Sinon, repartir d'une database neuve
+
 ### D39. Registres du kernel
 
 - `event`, `run`, `file` sont écrits par le kernel hors pipeline ; toute autre row change par une command. La règle sur les sous-requêtes corrélées (D24) vaut pour une projection agrégée en masse, pas pour un root lu par pages

@@ -12,6 +12,8 @@ D60, step 3 done (`71e98a1`): `sor docs [--out <file>]` writes the documentation
 
 Next on D60: none planned; open findings are in D60.
 
+D61 done (`52989f2`): `fn`, function and capability are renamed permission everywhere (schema, kernel, meta, OpenAPI, labels, UI, `sor docs`, SPEC). An existing database does not migrate in place: run the renames of D61 by hand before `sor migrate`, or start from a fresh one; else the groups lose their permissions.
+
 ## 2026-12-07
 
 Done since the looks: looks renamed `graphite`, `aluminium`, `ceramic`, `linen` (D53); each look reproduces its mockups (D49–D52, D54); the calendar replaces the time entry screen (D55); live is a long-poll with a cursor (D56); one canonical module layout with `adapters/`, `assets/`, `cases.sql`, Go tests in `test/` (D57, replaced by D60); archive of the event log by ISO week to Parquet (D58); observability first lot: traces, metrics, logs, Système screens, `grafana/otel-lgtm` (D59).

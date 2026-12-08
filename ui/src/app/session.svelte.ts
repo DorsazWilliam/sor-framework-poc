@@ -23,7 +23,7 @@ const index = { tables: new Map<string, Table>(), views: new Map<string, View>()
 export const table = (name: string) => index.tables.get(name);
 export const view = (name: string) => index.views.get(name);
 export const command = (name: string) => index.commands.get(name);
-// The meta holds what the principal's capability permits (SPEC §8): a screen's view is its first one.
+// The meta holds what the principal's permissions permit (SPEC §8): a screen's view is its first one.
 export const screenView = (s: Screen) => view(s.views[0])!;
 
 // The address a value of column c opens (SPEC §13 Col.link): the linked screen with the value as its param of the same

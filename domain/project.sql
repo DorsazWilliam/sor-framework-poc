@@ -27,7 +27,7 @@ comment on column project_p.entry_open is 'Activities can be entered: the projec
 -- name: ProjectLookup :many
 -- Projects for choices, labelled "client / project", with their own name and whether activities can be entered.
 -- @anchor none
--- @needs any
+-- @permission any
 select p.id, a.name || ' / ' || p.name as label, p.name, p.account_id, p.entry_open
 from project_p p
 join account a on a.id = p.account_id

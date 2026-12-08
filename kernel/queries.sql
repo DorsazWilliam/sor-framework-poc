@@ -2,7 +2,7 @@
 -- Events of a root, newest first, each with its call: those of the partitions, then those the kernel read from the
 -- archive files (@archived). Served after the root is read through its list view.
 -- @anchor none
--- @needs any
+-- @permission any
 select e.at, e.command, e.principal_id, e.for_id, e.tbl, e.row_id, e.changes, e.call
 from (select h.id, h.at, h.command, h.principal_id, h.for_id, h.tbl, h.row_id, h.changes, h.call
       from event h where h.root_table = @root_table and h.root_id = @root_id
@@ -24,7 +24,7 @@ select d.id, @ok::boolean, sqlc.narg(status)::integer, sqlc.narg(detail)::text f
 -- Calls of the kernel slower than 100 ms over the last week, from the tracing backend: the registry key, when, how long,
 -- the principal and the database round trips.
 -- @anchor none
--- @needs system
+-- @permission system
 -- @source traces { name =~ "(command|view|job|mcp) .+" && duration > 100ms } | select(span.sor.principal, span.sor.rt)
 select (s.value->>'call')::uuid as call, s.value->>'name' as name, (s.value->>'start')::timestamptz as start,
        round((s.value->>'ms')::numeric, 1) as ms, (s.value->'attributes'->>'sor.principal')::bigint as principal_id,
@@ -34,7 +34,7 @@ from jsonb_array_elements(@source::jsonb) s;
 -- name: FailedJobs :many
 -- Job attempts that failed over the last week, from the tracing backend: the job, when, its attempt and its error.
 -- @anchor none
--- @needs system
+-- @permission system
 -- @source traces { name =~ "job .+" && status = error } | select(span.sor.attempt, statusMessage)
 select (s.value->>'call')::uuid as call, s.value->>'name' as name, (s.value->>'start')::timestamptz as start,
        round((s.value->>'ms')::numeric, 1) as ms, (s.value->'attributes'->>'sor.attempt')::int as attempt,
@@ -42,10 +42,10 @@ select (s.value->>'call')::uuid as call, s.value->>'name' as name, (s.value->>'s
 from jsonb_array_elements(@source::jsonb) s;
 
 -- name: Refusals :many
--- Commands refused over the last day, from the metrics backend: by command, kind (capability, not_found, rejection)
+-- Commands refused over the last day, from the metrics backend: by command, kind (permission, not_found, rejection)
 -- and false condition.
 -- @anchor none
--- @needs system
+-- @permission system
 -- @source metrics sum by (command, kind, condition) (increase(sor_refusal_total[1d]))
 select r.value->>'command' as command, r.value->>'kind' as kind, r.value->>'condition' as condition,
        round((r.value->>'value')::numeric)::bigint as refusals
@@ -56,7 +56,7 @@ where round((r.value->>'value')::numeric) > 0;
 -- The budgets of the registry and the p95 over one hour of their histogram, from the metrics backend; exceeded when the
 -- p95 is over the budget.
 -- @anchor none
--- @needs system
+-- @permission system
 -- @source metrics max by (budget, histogram, sor_name) (sor_budget_milliseconds) or label_replace(1000 * histogram_quantile(0.95, sum by (le, sor_name) (rate(sor_browser_duration_seconds_bucket[1h]))), "histogram", "browser", "", "") or label_replace(1000 * histogram_quantile(0.95, sum by (le, sor_name) (rate(sor_command_duration_seconds_bucket[1h]))), "histogram", "command", "", "") or label_replace(1000 * histogram_quantile(0.95, sum by (le, sor_name) (rate(sor_view_duration_seconds_bucket[1h]))), "histogram", "view", "", "") or label_replace(1000 * histogram_quantile(0.95, sum by (le, sor_name) (rate(sor_job_duration_seconds_bucket[1h]))), "histogram", "job", "", "")
 select b.value->>'budget' as budget, b.value->>'histogram' as histogram, b.value->>'sor_name' as name,
        (b.value->>'value')::float8 as budget_ms, round((p.value->>'value')::numeric, 1) as p95_ms,
@@ -69,7 +69,7 @@ where b.value ? 'budget';
 -- name: CallSpans :many
 -- Spans of a call, from the tracing backend: what ran, when, how long, its database round trips and how it ended.
 -- @anchor none
--- @needs system
+-- @permission system
 -- @source trace ${call}
 select @call::uuid as call, s.value->>'span_id' as span_id, s.value->>'parent_id' as parent_span_id, s.value->>'name' as name,
        (s.value->>'start')::timestamptz as start, round((s.value->>'ms')::numeric, 1) as ms, (s.value->'attributes'->>'sor.rt')::int as rt,
@@ -81,7 +81,7 @@ from jsonb_array_elements(@source::jsonb) s;
 -- False conditions of the commands a call refused, from the tracing backend: the command, the kind of refusal, the
 -- condition.
 -- @anchor none
--- @needs system
+-- @permission system
 -- @source trace ${call}
 select @call::uuid as call, s.value->>'name' as name, s.value->'attributes'->>'sor.refusal' as refusal,
        jsonb_array_elements_text(s.value->'attributes'->'sor.conditions') as condition
@@ -91,7 +91,7 @@ where s.value->'attributes' ? 'sor.conditions';
 -- name: CallLogs :many
 -- Log lines of a call, from the logs backend.
 -- @anchor none
--- @needs system
+-- @permission system
 -- @source logs {service_name="sor"} | trace_id="${call}"
 select @call::uuid as call, (l.value->>'at')::timestamptz as at, l.value->>'level' as level, l.value->>'message' as message,
        l.value->'attributes' as attributes
@@ -100,7 +100,7 @@ from jsonb_array_elements(@source::jsonb) l;
 -- name: CallEvents :many
 -- Rows a call changed: its events.
 -- @anchor none
--- @needs system
+-- @permission system
 select e.call, e.at, e.command, e.principal_id, e.for_id, e.tbl, e.row_id, e.root_table, e.root_id, e.changes
 from event e
 where e.call = @call::uuid;

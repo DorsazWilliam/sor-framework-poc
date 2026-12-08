@@ -46,13 +46,13 @@ Cible : n'importe quelle web app ; optimisé pour les systems of record : donné
 ## 3. Access
 
 - Principal : identité authentifiée par un IdP OIDC externe (passkeys ; client credentials pour agents et services) ; humain, agent ou service
-- Capability : role → commands et views permises ; rien n'est ouvert par défaut, « tout principal » se déclare
+- Permission : nommée (`validation`, `invoice`, `master_data`…), accordée à un groupe ; chaque command et chaque view déclare la permission qu'elle demande ; rien n'est ouvert par défaut, « tout principal » se déclare
 - Reach : les rows reliées au principal par des données (lui-même, management, membership) ; c'est une projection ; un principal a plusieurs reach nommés
 - Chaque view et command déclare son anchor (une colonne et un reach) ou aucun
 - `@reach` est résolu une fois par request ; une query anchorée sans `@reach` échoue au build
 - Hors reach → `not_found`
-- Données sensibles : table ou view séparée, capability séparée
-- Agent pour un humain : capability et reach = intersection des deux ; l'event enregistre les deux
+- Données sensibles : table ou view séparée, permission séparée
+- Agent pour un humain : permissions et reach = intersection des deux ; l'event enregistre les deux
 
 ## 4. View et command
 
@@ -74,7 +74,7 @@ r.Command("order.ship",   kernel.When("shippable"), kernel.Ensure("order_line.no
 
 Même ordre pour humain, agent, reaction et job :
 
-1. principal → capability → reach
+1. principal → permission → reach
 2. transaction (pgx v5)
 3. lock : roots `under` en `for share`, puis roots en `for update`, ordre (table, id) stable
 4. lecture de la projection pour ces ids
@@ -130,7 +130,7 @@ Même ordre pour humain, agent, reaction et job :
 - Le registry est une donnée : manifest sqlc (queries, params, commentaires) + catalog Postgres (types, FK) + déclarations des modules
 - Un registry de views et commands → HTTP JSON + live (Huma, OpenAPI), MCP (Go SDK officiel), CLI `sor`, client TypeScript ; tous dérivés, sans code par opération
 - UI : SPA Svelte 5 + TypeScript ; un écran = views live + commands
-- Bouton actif = action ∧ reach ∧ capability ; inactif, il nomme ses conditions fausses
+- Bouton actif = action ∧ reach ∧ permission ; inactif, il nomme ses conditions fausses
 - Écrans génériques (list, form, grid, pivot, run) rendus depuis le registry ; écrans denses écrits à la main ; grid et planning maison, virtualisés
 - Chaque écran expose son arbre de views et commands, avec ids stables, lisible par un agent via MCP
 
@@ -146,7 +146,7 @@ Même ordre pour humain, agent, reaction et job :
 
 ```
 kernel/       stores (Postgres, S3) et pipeline : command, view, access, event, job, live, file
-platform/     ce que l'application déclare sur les tables du kernel (connection, delivery, file, run, saved_view) : capabilities, views, pull, connectors branchés
+platform/     ce que l'application déclare sur les tables du kernel (connection, delivery, file, run, saved_view) : permissions, views, pull, connectors branchés
 domain/       x.sql + x.go par aggregate : tables, projection, conditions, actions, commands, ses views, jobs
 views/        une view par fichier, quand sa row n'est la row d'aucun aggregate
 screens/      un fichier par écran
@@ -215,3 +215,5 @@ cmd/sor/      binaire : serve, migrate, check, docs, call, view, meta
   - 1er ordre : les flux métier (OCR, rendu, export) se déclarent dans le domaine ; transports et sync génériques dans le platform
   - 2e ordre : une extension a la forme de l'application ; l'ordre des schemas vient du graphe
   - Construit (D60) : lecture croisée précisée par colonne publiée ; tampon remis à vide par une command déclarée ; ajout à un registre d'un autre root permis
+
+- 2026-12-08 : capability et `fn` → permission ([DECISIONS.md](./DECISIONS.md) D61) : un seul mot, celui que tout le monde comprend, pour le droit nommé accordé à un groupe

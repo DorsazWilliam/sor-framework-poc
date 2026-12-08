@@ -146,9 +146,9 @@ func stamp(ctx context.Context, p *Principal) {
 }
 
 // refusalKinds are the kinds of a refusal by problem code.
-var refusalKinds = map[string]string{"forbidden": "capability", "not_found": "not_found", "rejected": "rejection"}
+var refusalKinds = map[string]string{"forbidden": "permission", "not_found": "not_found", "rejected": "rejection"}
 
-// refused counts a refused command once per false condition (the function it needs, for a capability): the single
+// refused counts a refused command once per false condition (the permission it needs, for a missing permission): the single
 // point where refusals are measured. It returns the kind of the refusal and its conditions; "" when pr is no refusal.
 func refused(ctx context.Context, command string, pr *Problem) (string, []string) {
 	kind := refusalKinds[pr.Code]
@@ -156,8 +156,8 @@ func refused(ctx context.Context, command string, pr *Problem) (string, []string
 		return "", nil
 	}
 	conds := []string{}
-	if pr.Needs != "" {
-		conds = append(conds, pr.Needs)
+	if pr.Permission != "" {
+		conds = append(conds, pr.Permission)
 	}
 	for _, r := range pr.Rejected {
 		conds = append(conds, r.Conditions...)

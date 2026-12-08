@@ -2,7 +2,7 @@
 -- Settings: seed.size (demo | perf), seed.users, seed.activities, optional seed.acct_url.
 -- All names and data are invented.
 
-truncate company, "user", user_group, user_group_member, user_group_fn, account, project, folder, folder_task, task,
+truncate company, "user", user_group, user_group_member, user_group_permission, account, project, folder, folder_task, task,
          user_task_rate, work_period, cost_rate, public_holiday, hour_class, hour_class_slot,
          activity, expense_type, expense, period_lock, invoice,
          connection, delivery, delivery_result, run, saved_view, event, file
@@ -51,16 +51,16 @@ insert into "user" (kind, subject, name, lang) values
 insert into user_group (name, admin) values
     ('admin', true), ('manager', false), ('finance', false), ('collaborateur', false),
     ('agents', false), ('service comptabilité', false), ('service ocr', false);
-insert into user_group_fn (user_group_id, fn)
-select g.id, f::fn
+insert into user_group_permission (user_group_id, permission)
+select g.id, p::permission
 from user_group g
 join (values ('manager', array['validation', 'scope_tree']),
              ('finance', array['invoice', 'invoice_state', 'cost', 'scope_all']),
              ('collaborateur', array['activity', 'expense']),
              ('agents', array['scope_all', 'activity', 'expense']),
              ('service comptabilité', array['accounting_sync']),
-             ('service ocr', array['ocr', 'scope_all'])) v(name, fns) on v.name = g.name
-cross join unnest(v.fns) f;
+             ('service ocr', array['ocr', 'scope_all'])) v(name, permissions) on v.name = g.name
+cross join unnest(v.permissions) p;
 insert into user_group_member (user_group_id, user_id)
 select g.id, u.id
 from "user" u

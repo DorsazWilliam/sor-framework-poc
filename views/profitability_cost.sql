@@ -1,7 +1,7 @@
 -- name: ProfitabilityCost :many
 -- Profitability with the cost (counted minutes times hourly cost) and the margins on services and on balance.
 -- @anchor none
--- @needs cost
+-- @permission cost
 select f.project_id, r.*
 from (
     select r.folder_id,

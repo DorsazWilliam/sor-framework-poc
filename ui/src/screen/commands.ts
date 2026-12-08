@@ -49,7 +49,7 @@ export function report(c: Command, e: ApiError, region?: number) {
     const conds = [...new Set(p.rejected?.flatMap((r) => r.conditions))];
     error(t("ui.rejected", { cmd: name, n: p.rejected?.length ?? 0 }), conds.map((k) => t(`cond.${k}`)));
   } else if (p.code === "constraint") error(t(`constraint.${p.constraint}`));
-  else if (p.code === "forbidden") error(t("ui.forbidden"), p.needs ? [t(`fn.${p.needs}`)] : undefined);
+  else if (p.code === "forbidden") error(t("ui.forbidden"), p.permission ? [t(`permission.${p.permission}`)] : undefined);
   else if (p.code === "not_found") error(t("ui.not_found"));
   else error(p.detail ?? p.title, (p.errors as { message?: string }[] | undefined)?.map((x) => x.message ?? ""));
 }

@@ -57,7 +57,7 @@ func (k *Kernel) view(ctx context.Context, q querier, p *Principal, name string,
 	if v == nil {
 		return nil, problem(404, "not_found", "no view "+name)
 	}
-	if pr := p.can(v.Needs); pr != nil {
+	if pr := p.can(v.Permission); pr != nil {
 		return nil, pr
 	}
 	var req ViewRequest

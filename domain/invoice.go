@@ -22,20 +22,20 @@ var _ = kernel.Declare(func(r *kernel.Registry) {
 	r.Action("invoice", "exportable", "is_invoiced", "not_exported")
 
 	// Invoicing stamps the invoice, its activities and their expenses (MODEL §1): who and when, the values observed.
-	r.Command("invoice.mark_invoiced", kernel.On("invoice"), kernel.When("invoiceable"), kernel.Ensure("billed"), kernel.Needs("invoice_state"),
+	r.Command("invoice.mark_invoiced", kernel.On("invoice"), kernel.When("invoiceable"), kernel.Ensure("billed"), kernel.Permission("invoice_state"),
 		kernel.Effect("InvoiceLockActivities", "InvoiceStampActivities", "InvoiceStampExpenses", "InvoiceMarkInvoiced"),
 		kernel.Stamps("invoice", "invoiced_at", "invoiced_by"),
 		kernel.Stamps("activity", "invoice_id", "frozen_rate", "frozen_billed_min", "frozen_amount"),
 		kernel.Stamps("expense", "frozen_user_amount", "frozen_billed_amount"))
-	r.Command("invoice.back_to_draft", kernel.On("invoice"), kernel.When("revertible"), kernel.Needs("invoice_state"),
+	r.Command("invoice.back_to_draft", kernel.On("invoice"), kernel.When("revertible"), kernel.Permission("invoice_state"),
 		kernel.Effect("InvoiceClearExpenses", "InvoiceClearActivities", "InvoiceBackToDraft"), kernel.Clears("invoice.mark_invoiced"))
 	// Printing an invoice renders its PDF.
-	r.Command("invoice.print", kernel.On("invoice"), kernel.Needs("invoice"))
+	r.Command("invoice.print", kernel.On("invoice"), kernel.Permission("invoice"))
 	r.Job("invoice.render", renderInvoices)
 	r.Reaction("invoice.print", "invoice.render")
-	r.Command("invoice.attach_pdf", kernel.On("invoice"), kernel.Effect("InvoiceAttachPdf"), kernel.Needs("invoice"))
-	r.Run("invoice.run", "invoice_run_candidates", "invoice.create", kernel.Needs("invoice"))
-	r.Command("invoice.export", kernel.On("invoice"), kernel.When("exportable"), kernel.Effect("InvoiceExport"), kernel.Needs("invoice"))
+	r.Command("invoice.attach_pdf", kernel.On("invoice"), kernel.Effect("InvoiceAttachPdf"), kernel.Permission("invoice"))
+	r.Run("invoice.run", "invoice_run_candidates", "invoice.create", kernel.Permission("invoice"))
+	r.Command("invoice.export", kernel.On("invoice"), kernel.When("exportable"), kernel.Effect("InvoiceExport"), kernel.Permission("invoice"))
 })
 
 // renderInvoices is the job of invoice.print, as its principal: the invoice document rendered by render.PDF with the

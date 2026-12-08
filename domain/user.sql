@@ -25,7 +25,7 @@ create index user_manager on "user" (manager_id);
 -- name: UserLookup :many
 -- Principals for choices: name, kind and whether archived.
 -- @anchor none
--- @needs any
+-- @permission any
 select u.id, u.name as label, u.kind, u.archived
 from "user" u
 order by u.name;

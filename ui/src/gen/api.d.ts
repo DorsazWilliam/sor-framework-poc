@@ -1250,57 +1250,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/c/user_group_fn.create": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** user_group_fn.create */
-        post: operations["command_user_group_fn.create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/c/user_group_fn.delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** user_group_fn.delete */
-        post: operations["command_user_group_fn.delete"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/c/user_group_fn.update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** user_group_fn.update */
-        post: operations["command_user_group_fn.update"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/c/user_group_member.create": {
         parameters: {
             query?: never;
@@ -1346,6 +1295,57 @@ export interface paths {
         put?: never;
         /** user_group_member.update */
         post: operations["command_user_group_member.update"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/c/user_group_permission.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** user_group_permission.create */
+        post: operations["command_user_group_permission.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/c/user_group_permission.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** user_group_permission.delete */
+        post: operations["command_user_group_permission.delete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/c/user_group_permission.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** user_group_permission.update */
+        post: operations["command_user_group_permission.update"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2611,7 +2611,7 @@ export interface paths {
         put?: never;
         /**
          * refusals
-         * @description Commands refused over the last day, from the metrics backend: by command, kind (capability, not_found, rejection) and false condition.
+         * @description Commands refused over the last day, from the metrics backend: by command, kind (permission, not_found, rejection) and false condition.
          */
         post: operations["view_refusals"];
         delete?: never;
@@ -2862,7 +2862,7 @@ export interface paths {
         put?: never;
         /**
          * user_group
-         * @description A group of principals; its functions are granted to its members.
+         * @description A group of principals; its permissions are granted to its members.
          */
         post: operations["view_user_group"];
         delete?: never;
@@ -2882,43 +2882,6 @@ export interface paths {
         put?: never;
         /** user_group.lookup */
         post: operations["view_user_group.lookup"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v/user_group_fn": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * user_group_fn
-         * @description A function granted to the members of a group.
-         */
-        post: operations["view_user_group_fn"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v/user_group_fn.lookup": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** user_group_fn.lookup */
-        post: operations["view_user_group_fn.lookup"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2956,6 +2919,43 @@ export interface paths {
         put?: never;
         /** user_group_member.lookup */
         post: operations["view_user_group_member.lookup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v/user_group_permission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * user_group_permission
+         * @description A permission granted to the members of a group.
+         */
+        post: operations["view_user_group_permission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v/user_group_permission.lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** user_group_permission.lookup */
+        post: operations["view_user_group_permission.lookup"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3098,7 +3098,7 @@ export interface components {
             /** @enum {string} */
             kind: "create" | "update" | "delete" | "custom" | "run";
             name: string;
-            needs: string;
+            permission: string;
             reach?: string;
             rootless: boolean;
             /** @description The stamps it sets */
@@ -3116,13 +3116,13 @@ export interface components {
         };
         Me: {
             for?: components["schemas"]["MeFor"];
-            functions: string[];
             /** Format: int64 */
             id: number;
             kind: string;
             /** @enum {string} */
             lang: "fr" | "de" | "en";
             name: string;
+            permissions: string[];
             reach: {
                 [key: string]: number[];
             };
@@ -3142,12 +3142,12 @@ export interface components {
             enums: {
                 [key: string]: string[];
             };
-            functions: string[];
             /** @description Icon of a group, by group */
             group_icons: {
                 [key: string]: string;
             };
             groups: string[];
+            permissions: string[];
             screens: components["schemas"]["Screen"][];
             tables: components["schemas"]["Table"][];
             /** @description Fingerprint of the registry */
@@ -3161,7 +3161,7 @@ export interface components {
             constraint?: string;
             detail?: string;
             errors?: components["schemas"]["ProblemError"][];
-            needs?: string;
+            permission?: string;
             rejected?: components["schemas"]["Rejected"][];
             /** Format: int64 */
             status: number;
@@ -3286,10 +3286,10 @@ export interface components {
             columns: components["schemas"]["Col"][];
             description?: string;
             name: string;
-            needs: string;
             /** @description Root whose aggregate's rows the view lists, one row per row; empty when its row is no aggregate's */
             owner?: string;
             params: components["schemas"]["Col"][];
+            permission: string;
             roots: string[];
             /** @description Subject whose file writes the view, <place>/<name>; a generic view, the subject declaring its table */
             subject: string;
@@ -6253,7 +6253,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description Members have every function. */
+                    /** @description Members have every permission. */
                     admin?: boolean;
                     /** @description Group name. */
                     name: string;
@@ -6326,135 +6326,11 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description Members have every function. */
+                    /** @description Members have every permission. */
                     admin?: boolean;
                     ids: number[];
                     /** @description Group name. */
                     name?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Changed rows */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Result"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    "command_user_group_fn.create": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /**
-                     * @description Function granted.
-                     * @enum {string}
-                     */
-                    fn: "activity" | "expense" | "invoice" | "invoice_state" | "period_lock" | "validation" | "cost" | "master_data" | "scope_direct" | "scope_tree" | "scope_all" | "accounting_sync" | "ocr" | "system";
-                    /**
-                     * Format: int64
-                     * @description Group.
-                     */
-                    user_group_id: number;
-                };
-            };
-        };
-        responses: {
-            /** @description Changed rows */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Result"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    "command_user_group_fn.delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    ids: number[];
-                };
-            };
-        };
-        responses: {
-            /** @description Changed rows */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Result"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    "command_user_group_fn.update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /**
-                     * @description Function granted.
-                     * @enum {string}
-                     */
-                    fn?: "activity" | "expense" | "invoice" | "invoice_state" | "period_lock" | "validation" | "cost" | "master_data" | "scope_direct" | "scope_tree" | "scope_all" | "accounting_sync" | "ocr" | "system";
-                    ids: number[];
-                    /**
-                     * Format: int64
-                     * @description Group.
-                     */
-                    user_group_id?: number;
                 };
             };
         };
@@ -6579,6 +6455,130 @@ export interface operations {
                      * @description Member.
                      */
                     user_id?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Changed rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "command_user_group_permission.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description Permission granted.
+                     * @enum {string}
+                     */
+                    permission: "activity" | "expense" | "invoice" | "invoice_state" | "period_lock" | "validation" | "cost" | "master_data" | "scope_direct" | "scope_tree" | "scope_all" | "accounting_sync" | "ocr" | "system";
+                    /**
+                     * Format: int64
+                     * @description Group.
+                     */
+                    user_group_id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Changed rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "command_user_group_permission.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Changed rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "command_user_group_permission.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: number[];
+                    /**
+                     * @description Permission granted.
+                     * @enum {string}
+                     */
+                    permission?: "activity" | "expense" | "invoice" | "invoice_state" | "period_lock" | "validation" | "cost" | "master_data" | "scope_direct" | "scope_tree" | "scope_all" | "accounting_sync" | "ocr" | "system";
+                    /**
+                     * Format: int64
+                     * @description Group.
+                     */
+                    user_group_id?: number;
                 };
             };
         };
@@ -7110,10 +7110,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /**
-                         * Format: int64
-                         * @description Number of attempts.
-                         */
+                        /** Format: int64 */
                         attempts: number;
                         /** Format: int64 */
                         connection_id: number;
@@ -7121,22 +7118,12 @@ export interface operations {
                         created_at: string;
                         /** Format: int64 */
                         id: number;
-                        /**
-                         * Format: date-time
-                         * @description Instant of the last attempt.
-                         */
+                        /** Format: date-time */
                         last_at: string;
-                        /** @description Detail of the last attempt. */
                         last_detail: string | null;
-                        /**
-                         * Format: int64
-                         * @description HTTP status of the last attempt.
-                         */
+                        /** Format: int64 */
                         last_status: number | null;
-                        /**
-                         * @description Exported once accepted; failed if the last attempt failed; created before any attempt.
-                         * @enum {string}
-                         */
+                        /** @enum {string} */
                         state: "none" | "created" | "exported" | "failed";
                     }[];
                 };
@@ -7202,29 +7189,18 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description Amount: frozen, else rate times billed hours, weighted by the rate coefficients of the hour classes touched. */
                         amount: number | null;
-                        /**
-                         * Format: int64
-                         * @description Billed duration: frozen, else the real duration (always), the entered one or the real one (sometimes), 0 (never).
-                         */
+                        /** Format: int64 */
                         billed_min: number | null;
-                        /**
-                         * Format: int64
-                         * @description Minutes counted in the hours done: 0 for a task not counting hours, else weighted by the hours coefficients of the hour classes touched.
-                         */
+                        /** Format: int64 */
                         counted_min: number | null;
                         /** Format: date */
                         date: string;
-                        /**
-                         * Format: int64
-                         * @description ISO weekday 1 to 7, or 8 on a full public holiday.
-                         */
+                        /** Format: int64 */
                         day_type: number | null;
                         description: string;
                         /** Format: int64 */
                         duration_min: number;
-                        /** @description The folder and its project accept activities. */
                         entry_open: boolean | null;
                         /** Format: int64 */
                         folder_id: number;
@@ -7232,35 +7208,21 @@ export interface operations {
                         id: number;
                         /** Format: int64 */
                         invoice_id: number | null;
-                        /** @description Validated. */
                         is_validated: boolean | null;
-                        /**
-                         * @description Kind of the task.
-                         * @enum {string|null}
-                         */
+                        /** @enum {string|null} */
                         kind: "service" | "absence" | "vacation" | null;
-                        /** @description Not stamped with an invoice. */
                         not_invoiced: boolean | null;
-                        /** @description The date is in no locked period of the user or of all. */
                         not_locked: boolean | null;
-                        /** @description Not validated. */
                         not_validated: boolean | null;
-                        /**
-                         * Format: int64
-                         * @description Project of the folder.
-                         */
+                        /** Format: int64 */
                         project_id: number | null;
-                        /** @description Hourly rate: frozen, else user and task, folder, project, task, 0. */
                         rate: number | null;
-                        /** @description Minutes of the day worked: from the start, for the duration. */
                         span_tod: string | null;
                         /** Format: int64 */
                         start_tod: number;
-                        /** @description The task is allowed in the folder. */
                         task_allowed: boolean | null;
                         /** Format: int64 */
                         task_id: number;
-                        /** @description Needs a manager validation: the task, an hour class touched, or the folder estimate exceeded. */
                         to_validate: boolean | null;
                         /** Format: int64 */
                         user_id: number;
@@ -7393,24 +7355,13 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /**
-                         * Format: int64
-                         * @description Activity.
-                         */
+                        /** Format: int64 */
                         activity_id: number;
-                        /** @description Share of the amount, weighted by the rate coefficient. */
                         amount: number | null;
-                        /** @description Minutes counted, weighted by the hours coefficient. */
                         counted_min: number | null;
-                        /**
-                         * Format: int64
-                         * @description Real minutes in the class.
-                         */
+                        /** Format: int64 */
                         duration_min: number | null;
-                        /**
-                         * Format: int64
-                         * @description Hour class; empty = outside any class.
-                         */
+                        /** Format: int64 */
                         hour_class_id: number;
                         /** Format: int64 */
                         user_id: number;
@@ -7483,29 +7434,18 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description Amount: frozen, else rate times billed hours, weighted by the rate coefficients of the hour classes touched. */
                         amount: number | null;
-                        /**
-                         * Format: int64
-                         * @description Billed duration: frozen, else the real duration (always), the entered one or the real one (sometimes), 0 (never).
-                         */
+                        /** Format: int64 */
                         billed_min: number | null;
-                        /**
-                         * Format: int64
-                         * @description Minutes counted in the hours done: 0 for a task not counting hours, else weighted by the hours coefficients of the hour classes touched.
-                         */
+                        /** Format: int64 */
                         counted_min: number;
                         /** Format: date */
                         date: string;
-                        /**
-                         * Format: int64
-                         * @description ISO weekday 1 to 7, or 8 on a full public holiday.
-                         */
+                        /** Format: int64 */
                         day_type: number;
                         description: string;
                         /** Format: int64 */
                         duration_min: number;
-                        /** @description The folder and its project accept activities. */
                         entry_open: boolean | null;
                         /** Format: int64 */
                         folder_id: number;
@@ -7513,35 +7453,21 @@ export interface operations {
                         id: number;
                         /** Format: int64 */
                         invoice_id: number | null;
-                        /** @description Validated. */
                         is_validated: boolean | null;
-                        /**
-                         * @description Kind of the task.
-                         * @enum {string|null}
-                         */
+                        /** @enum {string|null} */
                         kind: "service" | "absence" | "vacation" | null;
-                        /** @description Not stamped with an invoice. */
                         not_invoiced: boolean | null;
-                        /** @description The date is in no locked period of the user or of all. */
                         not_locked: boolean | null;
-                        /** @description Not validated. */
                         not_validated: boolean | null;
-                        /**
-                         * Format: int64
-                         * @description Project of the folder.
-                         */
+                        /** Format: int64 */
                         project_id: number | null;
-                        /** @description Hourly rate: frozen, else user and task, folder, project, task, 0. */
                         rate: number;
-                        /** @description Minutes of the day worked: from the start, for the duration. */
                         span_tod: string;
                         /** Format: int64 */
                         start_tod: number;
-                        /** @description The task is allowed in the folder. */
                         task_allowed: boolean | null;
                         /** Format: int64 */
                         task_id: number;
-                        /** @description Needs a manager validation: the task, an hour class touched, or the folder estimate exceeded. */
                         to_validate: boolean | null;
                         /** Format: int64 */
                         user_id: number;
@@ -7618,29 +7544,18 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description Amount: frozen, else rate times billed hours, weighted by the rate coefficients of the hour classes touched. */
                         amount: number | null;
-                        /**
-                         * Format: int64
-                         * @description Billed duration: frozen, else the real duration (always), the entered one or the real one (sometimes), 0 (never).
-                         */
+                        /** Format: int64 */
                         billed_min: number | null;
-                        /**
-                         * Format: int64
-                         * @description Minutes counted in the hours done: 0 for a task not counting hours, else weighted by the hours coefficients of the hour classes touched.
-                         */
+                        /** Format: int64 */
                         counted_min: number;
                         /** Format: date */
                         date: string;
-                        /**
-                         * Format: int64
-                         * @description ISO weekday 1 to 7, or 8 on a full public holiday.
-                         */
+                        /** Format: int64 */
                         day_type: number;
                         description: string;
                         /** Format: int64 */
                         duration_min: number;
-                        /** @description The folder and its project accept activities. */
                         entry_open: boolean | null;
                         /** Format: int64 */
                         folder_id: number;
@@ -7648,35 +7563,21 @@ export interface operations {
                         id: number;
                         /** Format: int64 */
                         invoice_id: number | null;
-                        /** @description Validated. */
                         is_validated: boolean | null;
-                        /**
-                         * @description Kind of the task.
-                         * @enum {string|null}
-                         */
+                        /** @enum {string|null} */
                         kind: "service" | "absence" | "vacation" | null;
-                        /** @description Not stamped with an invoice. */
                         not_invoiced: boolean | null;
-                        /** @description The date is in no locked period of the user or of all. */
                         not_locked: boolean | null;
-                        /** @description Not validated. */
                         not_validated: boolean | null;
-                        /**
-                         * Format: int64
-                         * @description Project of the folder.
-                         */
+                        /** Format: int64 */
                         project_id: number | null;
-                        /** @description Hourly rate: frozen, else user and task, folder, project, task, 0. */
                         rate: number;
-                        /** @description Minutes of the day worked: from the start, for the duration. */
                         span_tod: string;
                         /** Format: int64 */
                         start_tod: number;
-                        /** @description The task is allowed in the folder. */
                         task_allowed: boolean | null;
                         /** Format: int64 */
                         task_id: number;
-                        /** @description Needs a manager validation: the task, an hour class touched, or the folder estimate exceeded. */
                         to_validate: boolean | null;
                         /** Format: int64 */
                         user_id: number;
@@ -8500,10 +8401,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /**
-                         * Format: int64
-                         * @description Number of attempts.
-                         */
+                        /** Format: int64 */
                         attempts: number;
                         /** Format: int64 */
                         connection_id: number;
@@ -8511,25 +8409,15 @@ export interface operations {
                         created_at: string;
                         /** Format: int64 */
                         id: number;
-                        /**
-                         * Format: date-time
-                         * @description Instant of the last attempt.
-                         */
+                        /** Format: date-time */
                         last_at: string;
-                        /** @description Detail of the last attempt. */
                         last_detail: string | null;
-                        /**
-                         * Format: int64
-                         * @description HTTP status of the last attempt.
-                         */
+                        /** Format: int64 */
                         last_status: number | null;
                         /** Format: int64 */
                         root_id: number;
                         root_table: string;
-                        /**
-                         * @description Exported once accepted; failed if the last attempt failed; created before any attempt.
-                         * @enum {string}
-                         */
+                        /** @enum {string} */
                         state: "none" | "created" | "exported" | "failed";
                     }[];
                 };
@@ -9037,12 +8925,8 @@ export interface operations {
                         /** Format: int64 */
                         activity_id: number;
                         amount: number | null;
-                        /** @description Amount billed: frozen, else 0 (user only), quantity times billing unit price, or the amount. */
                         billed_amount: number | null;
-                        /**
-                         * @description Mode of the expense, else of its type.
-                         * @enum {string|null}
-                         */
+                        /** @enum {string|null} */
                         effective_mode: "both" | "user_only" | "billing_only" | null;
                         /** Format: int64 */
                         expense_type_id: number;
@@ -9054,12 +8938,8 @@ export interface operations {
                         quantity: number | null;
                         /** Format: int64 */
                         receipt_file_id: number | null;
-                        /** @description Amount reimbursed to the user: frozen, else 0 (billing only), quantity times unit price, or the amount. */
                         user_amount: number | null;
-                        /**
-                         * Format: int64
-                         * @description User of the activity.
-                         */
+                        /** Format: int64 */
                         user_id: number | null;
                     }[];
                 };
@@ -9188,14 +9068,10 @@ export interface operations {
                         /** Format: int64 */
                         activity_id: number;
                         amount: number | null;
-                        /** @description Amount billed: frozen, else 0 (user only), quantity times billing unit price, or the amount. */
                         billed_amount: number | null;
                         /** @description Entered as a quantity priced by the type, instead of an amount. */
                         by_quantity: boolean | null;
-                        /**
-                         * @description Mode of the expense, else of its type.
-                         * @enum {string}
-                         */
+                        /** @enum {string} */
                         effective_mode: "both" | "user_only" | "billing_only";
                         /** Format: int64 */
                         expense_type_id: number;
@@ -9207,12 +9083,8 @@ export interface operations {
                         quantity: number | null;
                         /** Format: int64 */
                         receipt_file_id: number | null;
-                        /** @description Amount reimbursed to the user: frozen, else 0 (billing only), quantity times unit price, or the amount. */
                         user_amount: number | null;
-                        /**
-                         * Format: int64
-                         * @description User of the activity.
-                         */
+                        /** Format: int64 */
                         user_id: number | null;
                     }[];
                 };
@@ -9700,7 +9572,6 @@ export interface operations {
                 content: {
                     "application/json": {
                         entry_closed: boolean;
-                        /** @description Activities can be entered: the folder is open and so is its project. */
                         entry_open: boolean | null;
                         /** Format: int64 */
                         estimated_min: number | null;
@@ -9771,7 +9642,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description Activities can be entered: the folder is open and so is its project. */
                         entry_open: boolean | null;
                         /** Format: int64 */
                         id: number;
@@ -9849,10 +9719,7 @@ export interface operations {
                          * @description Project of the folder.
                          */
                         project_id: number;
-                        /**
-                         * Format: int64
-                         * @description Sum of the real durations of the folder.
-                         */
+                        /** Format: int64 */
                         spent_min: number | null;
                     }[];
                 };
@@ -10479,33 +10346,19 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /**
-                         * Format: int64
-                         * @description Client: the account of the project.
-                         */
+                        /** Format: int64 */
                         account_id: number | null;
-                        /**
-                         * Format: int64
-                         * @description Number of activities: stamped with it once invoiced (their frozen values summed), candidates while draft.
-                         */
+                        /** Format: int64 */
                         activity_count: number | null;
-                        /**
-                         * Format: int64
-                         * @description Billed duration of its activities.
-                         */
+                        /** Format: int64 */
                         billed_min: number | null;
                         /** Format: date */
                         date_from: string;
                         /** Format: date */
                         date_to: string;
-                        /** @description Amount billed of the expenses of its activities. */
                         expenses_amount: number | null;
-                        /**
-                         * @description State of the last export to the accounting system.
-                         * @enum {string|null}
-                         */
+                        /** @enum {string|null} */
                         export_state: "none" | "created" | "exported" | "failed" | null;
-                        /** @description Has at least one activity. */
                         has_activities: boolean | null;
                         /** Format: int64 */
                         id: number;
@@ -10513,24 +10366,16 @@ export interface operations {
                         invoiced_at: string | null;
                         /** Format: int64 */
                         invoiced_by: number | null;
-                        /** @description Draft. */
                         is_draft: boolean | null;
-                        /** @description Invoiced. */
                         is_invoiced: boolean | null;
-                        /** @description Never sent to the accounting system. */
                         not_exported: boolean | null;
                         /** Format: int64 */
                         pdf_file_id: number | null;
                         /** Format: int64 */
                         project_id: number;
-                        /** @description Amount of its activities. */
                         services_amount: number | null;
-                        /**
-                         * @description Draft or invoiced.
-                         * @enum {string|null}
-                         */
+                        /** @enum {string|null} */
                         state: "draft" | "invoiced" | null;
-                        /** @description Services plus expenses. */
                         total_amount: number | null;
                     }[];
                 };
@@ -10661,29 +10506,18 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description Amount: frozen, else rate times billed hours, weighted by the rate coefficients of the hour classes touched. */
                         amount: number | null;
-                        /**
-                         * Format: int64
-                         * @description Billed duration: frozen, else the real duration (always), the entered one or the real one (sometimes), 0 (never).
-                         */
+                        /** Format: int64 */
                         billed_min: number | null;
-                        /**
-                         * Format: int64
-                         * @description Minutes counted in the hours done: 0 for a task not counting hours, else weighted by the hours coefficients of the hour classes touched.
-                         */
+                        /** Format: int64 */
                         counted_min: number;
                         /** Format: date */
                         date: string;
-                        /**
-                         * Format: int64
-                         * @description ISO weekday 1 to 7, or 8 on a full public holiday.
-                         */
+                        /** Format: int64 */
                         day_type: number;
                         description: string;
                         /** Format: int64 */
                         duration_min: number;
-                        /** @description The folder and its project accept activities. */
                         entry_open: boolean | null;
                         /** Format: int64 */
                         folder_id: number;
@@ -10691,35 +10525,21 @@ export interface operations {
                         id: number;
                         /** Format: int64 */
                         invoice_id: number | null;
-                        /** @description Validated. */
                         is_validated: boolean | null;
-                        /**
-                         * @description Kind of the task.
-                         * @enum {string|null}
-                         */
+                        /** @enum {string|null} */
                         kind: "service" | "absence" | "vacation" | null;
-                        /** @description Not stamped with an invoice. */
                         not_invoiced: boolean | null;
-                        /** @description The date is in no locked period of the user or of all. */
                         not_locked: boolean | null;
-                        /** @description Not validated. */
                         not_validated: boolean | null;
-                        /**
-                         * Format: int64
-                         * @description Project of the folder.
-                         */
+                        /** Format: int64 */
                         project_id: number | null;
-                        /** @description Hourly rate: frozen, else user and task, folder, project, task, 0. */
                         rate: number;
-                        /** @description Minutes of the day worked: from the start, for the duration. */
                         span_tod: string;
                         /** Format: int64 */
                         start_tod: number;
-                        /** @description The task is allowed in the folder. */
                         task_allowed: boolean | null;
                         /** Format: int64 */
                         task_id: number;
-                        /** @description Needs a manager validation: the task, an hour class touched, or the folder estimate exceeded. */
                         to_validate: boolean | null;
                         /** Format: int64 */
                         user_id: number;
@@ -10789,12 +10609,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description The document. */
                         document: unknown;
-                        /**
-                         * Format: int64
-                         * @description Invoice.
-                         */
+                        /** Format: int64 */
                         invoice_id: number;
                     }[];
                 };
@@ -11252,7 +11068,6 @@ export interface operations {
                         account_id: number;
                         archived: boolean;
                         entry_closed: boolean;
-                        /** @description Activities can be entered: the project is open and not archived. */
                         entry_open: boolean | null;
                         external_id: string;
                         /** Format: int64 */
@@ -11322,7 +11137,6 @@ export interface operations {
                     "application/json": {
                         /** Format: int64 */
                         account_id: number;
-                        /** @description Activities can be entered: the project is open and not archived. */
                         entry_open: boolean | null;
                         /** Format: int64 */
                         id: number;
@@ -11604,17 +11418,13 @@ export interface operations {
                     "application/json": {
                         /** Format: date */
                         date: string;
-                        /** @description Expense billed (expense line). */
                         expense_billed_amount: number;
                         /** Format: int64 */
                         folder_id: number;
-                        /** @description Realized amount of a line of an invoiced activity, else 0. */
                         invoiced_amount: number | null;
                         /** Format: int64 */
                         project_id: number | null;
-                        /** @description Services plus expenses billed. */
                         realized_amount: number;
-                        /** @description Amount of the activity (activity line). */
                         services_amount: number | null;
                         /** Format: int64 */
                         user_id: number;
@@ -12221,34 +12031,23 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description Amount: frozen, else rate times billed hours, weighted by the rate coefficients of the hour classes touched. */
                         amount: number | null;
-                        /**
-                         * Format: int64
-                         * @description Billed duration: frozen, else the real duration (always), the entered one or the real one (sometimes), 0 (never).
-                         */
+                        /** Format: int64 */
                         billed_min: number | null;
                         /**
                          * @description Billed duration: always the real duration, sometimes an entered duration, never.
                          * @enum {string|null}
                          */
                         billing: "always" | "sometimes" | "never" | null;
-                        /**
-                         * Format: int64
-                         * @description Minutes counted in the hours done: 0 for a task not counting hours, else weighted by the hours coefficients of the hour classes touched.
-                         */
+                        /** Format: int64 */
                         counted_min: number;
                         /** Format: date */
                         date: string;
-                        /**
-                         * Format: int64
-                         * @description ISO weekday 1 to 7, or 8 on a full public holiday.
-                         */
+                        /** Format: int64 */
                         day_type: number;
                         description: string;
                         /** Format: int64 */
                         duration_min: number;
-                        /** @description The folder and its project accept activities. */
                         entry_open: boolean | null;
                         /** Format: int64 */
                         folder_id: number;
@@ -12256,35 +12055,21 @@ export interface operations {
                         id: number;
                         /** Format: int64 */
                         invoice_id: number | null;
-                        /** @description Validated. */
                         is_validated: boolean | null;
-                        /**
-                         * @description Kind of the task.
-                         * @enum {string|null}
-                         */
+                        /** @enum {string|null} */
                         kind: "service" | "absence" | "vacation" | null;
-                        /** @description Not stamped with an invoice. */
                         not_invoiced: boolean | null;
-                        /** @description The date is in no locked period of the user or of all. */
                         not_locked: boolean | null;
-                        /** @description Not validated. */
                         not_validated: boolean | null;
-                        /**
-                         * Format: int64
-                         * @description Project of the folder.
-                         */
+                        /** Format: int64 */
                         project_id: number | null;
-                        /** @description Hourly rate: frozen, else user and task, folder, project, task, 0. */
                         rate: number;
-                        /** @description Minutes of the day worked: from the start, for the duration. */
                         span_tod: string;
                         /** Format: int64 */
                         start_tod: number;
-                        /** @description The task is allowed in the folder. */
                         task_allowed: boolean | null;
                         /** Format: int64 */
                         task_id: number;
-                        /** @description Needs a manager validation: the task, an hour class touched, or the folder estimate exceeded. */
                         to_validate: boolean | null;
                         /** Format: int64 */
                         user_id: number;
@@ -12585,7 +12370,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description Members have every function. */
+                        /** @description Members have every permission. */
                         admin: boolean;
                         /** Format: int64 */
                         id: number;
@@ -12653,139 +12438,6 @@ export interface operations {
                         /** Format: int64 */
                         id: number;
                         /** @description Group name. */
-                        label: string | null;
-                    }[];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    view_user_group_fn: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": {
-                    agg?: {
-                        /** @enum {string} */
-                        col?: "id" | "user_group_id" | "fn";
-                        /** @enum {string} */
-                        fn: "sum" | "count" | "min" | "max" | "avg";
-                    }[];
-                    filter?: ({
-                        /** @enum {string} */
-                        col: "id" | "user_group_id" | "fn";
-                        /** @enum {string} */
-                        op: "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "in" | "contains" | "null" | "notnull";
-                        value?: unknown;
-                    } | {
-                        action: string;
-                    })[];
-                    group?: ("id" | "user_group_id" | "fn")[];
-                    limit?: number;
-                    offset?: number;
-                    params?: Record<string, never>;
-                    sort?: {
-                        col: string;
-                        /** @enum {string} */
-                        dir?: "asc" | "desc";
-                    }[];
-                };
-            };
-        };
-        responses: {
-            /** @description Rows */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /**
-                         * @description Function granted.
-                         * @enum {string}
-                         */
-                        fn: "activity" | "expense" | "invoice" | "invoice_state" | "period_lock" | "validation" | "cost" | "master_data" | "scope_direct" | "scope_tree" | "scope_all" | "accounting_sync" | "ocr" | "system";
-                        /** Format: int64 */
-                        id: number;
-                        /**
-                         * Format: int64
-                         * @description Group.
-                         */
-                        user_group_id: number;
-                    }[];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    "view_user_group_fn.lookup": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": {
-                    agg?: {
-                        /** @enum {string} */
-                        col?: "id" | "label";
-                        /** @enum {string} */
-                        fn: "sum" | "count" | "min" | "max" | "avg";
-                    }[];
-                    filter?: ({
-                        /** @enum {string} */
-                        col: "id" | "label";
-                        /** @enum {string} */
-                        op: "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "in" | "contains" | "null" | "notnull";
-                        value?: unknown;
-                    } | {
-                        action: string;
-                    })[];
-                    group?: ("id" | "label")[];
-                    limit?: number;
-                    offset?: number;
-                    params?: Record<string, never>;
-                    sort?: {
-                        col: string;
-                        /** @enum {string} */
-                        dir?: "asc" | "desc";
-                    }[];
-                };
-            };
-        };
-        responses: {
-            /** @description Rows */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** Format: int64 */
-                        id: number;
                         label: string | null;
                     }[];
                 };
@@ -12934,6 +12586,139 @@ export interface operations {
             };
         };
     };
+    view_user_group_permission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    agg?: {
+                        /** @enum {string} */
+                        col?: "id" | "user_group_id" | "permission";
+                        /** @enum {string} */
+                        fn: "sum" | "count" | "min" | "max" | "avg";
+                    }[];
+                    filter?: ({
+                        /** @enum {string} */
+                        col: "id" | "user_group_id" | "permission";
+                        /** @enum {string} */
+                        op: "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "in" | "contains" | "null" | "notnull";
+                        value?: unknown;
+                    } | {
+                        action: string;
+                    })[];
+                    group?: ("id" | "user_group_id" | "permission")[];
+                    limit?: number;
+                    offset?: number;
+                    params?: Record<string, never>;
+                    sort?: {
+                        col: string;
+                        /** @enum {string} */
+                        dir?: "asc" | "desc";
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        id: number;
+                        /**
+                         * @description Permission granted.
+                         * @enum {string}
+                         */
+                        permission: "activity" | "expense" | "invoice" | "invoice_state" | "period_lock" | "validation" | "cost" | "master_data" | "scope_direct" | "scope_tree" | "scope_all" | "accounting_sync" | "ocr" | "system";
+                        /**
+                         * Format: int64
+                         * @description Group.
+                         */
+                        user_group_id: number;
+                    }[];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "view_user_group_permission.lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    agg?: {
+                        /** @enum {string} */
+                        col?: "id" | "label";
+                        /** @enum {string} */
+                        fn: "sum" | "count" | "min" | "max" | "avg";
+                    }[];
+                    filter?: ({
+                        /** @enum {string} */
+                        col: "id" | "label";
+                        /** @enum {string} */
+                        op: "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "in" | "contains" | "null" | "notnull";
+                        value?: unknown;
+                    } | {
+                        action: string;
+                    })[];
+                    group?: ("id" | "label")[];
+                    limit?: number;
+                    offset?: number;
+                    params?: Record<string, never>;
+                    sort?: {
+                        col: string;
+                        /** @enum {string} */
+                        dir?: "asc" | "desc";
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        id: number;
+                        label: string | null;
+                    }[];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     view_user_group_team: {
         parameters: {
             query?: never;
@@ -12979,15 +12764,9 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /**
-                         * @description Extent of the team reach it grants.
-                         * @enum {string}
-                         */
+                        /** @enum {string} */
                         team: "direct" | "tree" | "all";
-                        /**
-                         * Format: int64
-                         * @description Group.
-                         */
+                        /** Format: int64 */
                         user_group_id: number;
                     }[];
                 };

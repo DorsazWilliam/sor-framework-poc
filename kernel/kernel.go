@@ -143,29 +143,29 @@ func (d dbTracer) TraceBatchEnd(ctx context.Context, c *pgx.Conn, data pgx.Trace
 
 // Principal is the authenticated caller, merged with the human it acts for.
 type Principal struct {
-	ID        int64
-	Kind      string
-	Name      string
-	Lang      string
-	Functions []string
-	Reach     map[string][]int64
-	Self      int64
-	For       *MeFor
-	Subjects  []string
+	ID          int64
+	Kind        string
+	Name        string
+	Lang        string
+	Permissions []string
+	Reach       map[string][]int64
+	Self        int64
+	For         *MeFor
+	Subjects    []string
 }
 
 type principalRow struct {
-	Subject   string             `json:"subject"`
-	ID        int64              `json:"id"`
-	Kind      string             `json:"kind"`
-	Name      string             `json:"name"`
-	Lang      string             `json:"lang"`
-	Functions []string           `json:"functions"`
-	Reach     map[string][]int64 `json:"reach"`
+	Subject     string             `json:"subject"`
+	ID          int64              `json:"id"`
+	Kind        string             `json:"kind"`
+	Name        string             `json:"name"`
+	Lang        string             `json:"lang"`
+	Permissions []string           `json:"permissions"`
+	Reach       map[string][]int64 `json:"reach"`
 }
 
 // Principal resolves subjects ([sub] or [sub, act_for]) in one round trip; an agent acting for a human
-// gets the intersection of both functions and reaches, and @self is the human. Reach self is the
+// gets the intersection of both permissions and reaches, and @self is the human. Reach self is the
 // kernel's: the effective identity.
 func (k *Kernel) Principal(ctx context.Context, subjects []string) (*Principal, error) {
 	var raw []byte
@@ -189,21 +189,21 @@ func (k *Kernel) Principal(ctx context.Context, subjects []string) (*Principal, 
 	if a == nil {
 		return nil, problem(403, "forbidden", "unknown subject "+subjects[0])
 	}
-	p := &Principal{ID: a.ID, Kind: a.Kind, Name: a.Name, Lang: a.Lang, Functions: a.Functions, Reach: a.Reach, Self: a.ID, Subjects: subjects}
+	p := &Principal{ID: a.ID, Kind: a.Kind, Name: a.Name, Lang: a.Lang, Permissions: a.Permissions, Reach: a.Reach, Self: a.ID, Subjects: subjects}
 	if len(subjects) > 1 {
 		h := find(subjects[1])
 		if h == nil {
 			return nil, problem(403, "forbidden", "unknown subject "+subjects[1])
 		}
 		p.Self, p.Lang, p.For = h.ID, h.Lang, &MeFor{h.ID, h.Name}
-		p.Functions = slices.DeleteFunc(slices.Clone(a.Functions), func(f string) bool { return !slices.Contains(h.Functions, f) })
+		p.Permissions = slices.DeleteFunc(slices.Clone(a.Permissions), func(f string) bool { return !slices.Contains(h.Permissions, f) })
 		p.Reach = map[string][]int64{}
 		for name, ids := range a.Reach {
 			p.Reach[name] = slices.DeleteFunc(slices.Clone(ids), func(id int64) bool { return !slices.Contains(h.Reach[name], id) })
 		}
 	}
-	if p.Functions == nil {
-		p.Functions = []string{}
+	if p.Permissions == nil {
+		p.Permissions = []string{}
 	}
 	if p.Reach == nil {
 		p.Reach = map[string][]int64{}
@@ -214,7 +214,7 @@ func (k *Kernel) Principal(ctx context.Context, subjects []string) (*Principal, 
 
 // Me is the principal as served by GET /api/me.
 func (p *Principal) Me() Me {
-	return Me{ID: p.ID, Self: p.Self, Name: p.Name, Kind: p.Kind, Lang: p.Lang, Functions: p.Functions, Reach: p.Reach, For: p.For}
+	return Me{ID: p.ID, Self: p.Self, Name: p.Name, Kind: p.Kind, Lang: p.Lang, Permissions: p.Permissions, Reach: p.Reach, For: p.For}
 }
 
 // reach resolves the rows reachable through anchor a: the ids of its named reach, or of name when given (a
@@ -229,12 +229,12 @@ func (p *Principal) reach(a *AnchorDecl, name string) []int64 {
 	return p.Reach[name]
 }
 
-func (p *Principal) can(fn string) *Problem {
-	if fn == Any || fn != "" && slices.Contains(p.Functions, fn) {
+func (p *Principal) can(permission string) *Problem {
+	if permission == Any || permission != "" && slices.Contains(p.Permissions, permission) {
 		return nil
 	}
-	pr := problem(403, "forbidden", "needs "+fn)
-	pr.Needs = fn
+	pr := problem(403, "forbidden", "missing permission "+permission)
+	pr.Permission = permission
 	return pr
 }
 

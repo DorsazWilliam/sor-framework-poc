@@ -12,7 +12,7 @@ import (
 	"github.com/DorsazWilliam/sor-framework-poc/test/testmod"
 )
 
-// TestDashboard: a date grouped by period, tiles in the meta and filtered by capability, the version of the registry,
+// TestDashboard: a date grouped by period, tiles in the meta and filtered by permission, the version of the registry,
 // the boot check of tiles.
 func TestDashboard(t *testing.T) {
 	k := setup(t)
@@ -111,7 +111,7 @@ func TestContract(t *testing.T) {
 	}
 
 	// A module re-declaring a kernel command adds options.
-	if c := k.CommandByName("delivery.retry"); c.Needs != "admin" || c.Table != "delivery" {
+	if c := k.CommandByName("delivery.retry"); c.Permission != "admin" || c.Table != "delivery" {
 		t.Fatalf("re-declared command: %+v", c)
 	}
 

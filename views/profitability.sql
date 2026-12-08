@@ -2,7 +2,7 @@
 -- Per folder and its project, over the activities of a period: durations, services, expenses billed and reimbursed,
 -- realized (services and expenses billed), invoiced, balance (realized minus invoiced). Invoiced activities use their frozen values.
 -- @anchor none
--- @needs invoice
+-- @permission invoice
 select f.project_id, r.*
 from (
     select r.folder_id,

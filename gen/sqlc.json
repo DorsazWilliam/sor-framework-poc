@@ -5068,7 +5068,7 @@
                 "name": "admin",
                 "not_null": true,
                 "is_array": false,
-                "comment": "Members have every function.",
+                "comment": "Members have every permission.",
                 "length": -1,
                 "is_named_param": false,
                 "is_func_call": false,
@@ -5091,7 +5091,7 @@
                 "array_dims": 0
               }
             ],
-            "comment": "A group of principals; its functions are granted to its members."
+            "comment": "A group of principals; its permissions are granted to its members."
           },
           {
             "rel": {
@@ -5185,7 +5185,7 @@
             "rel": {
               "catalog": "",
               "schema": "",
-              "name": "user_group_fn"
+              "name": "user_group_permission"
             },
             "columns": [
               {
@@ -5200,7 +5200,7 @@
                 "table": {
                   "catalog": "",
                   "schema": "",
-                  "name": "user_group_fn"
+                  "name": "user_group_permission"
                 },
                 "table_alias": "",
                 "type": {
@@ -5226,7 +5226,7 @@
                 "table": {
                   "catalog": "",
                   "schema": "",
-                  "name": "user_group_fn"
+                  "name": "user_group_permission"
                 },
                 "table_alias": "",
                 "type": {
@@ -5241,10 +5241,10 @@
                 "array_dims": 0
               },
               {
-                "name": "fn",
+                "name": "permission",
                 "not_null": true,
                 "is_array": false,
-                "comment": "Function granted.",
+                "comment": "Permission granted.",
                 "length": -1,
                 "is_named_param": false,
                 "is_func_call": false,
@@ -5252,13 +5252,13 @@
                 "table": {
                   "catalog": "",
                   "schema": "",
-                  "name": "user_group_fn"
+                  "name": "user_group_permission"
                 },
                 "table_alias": "",
                 "type": {
                   "catalog": "",
                   "schema": "",
-                  "name": "fn"
+                  "name": "permission"
                 },
                 "is_sqlc_slice": false,
                 "embed_table": null,
@@ -5267,7 +5267,7 @@
                 "array_dims": 0
               }
             ],
-            "comment": "A function granted to the members of a group."
+            "comment": "A permission granted to the members of a group."
           },
           {
             "rel": {
@@ -10000,7 +10000,7 @@
             "comment": "UI language."
           },
           {
-            "name": "fn",
+            "name": "permission",
             "vals": [
               "activity",
               "expense",
@@ -10017,7 +10017,7 @@
               "ocr",
               "system"
             ],
-            "comment": "A function (right) granted by a group."
+            "comment": "A permission (named right) granted by a group."
           },
           {
             "name": "team_scope",
@@ -75191,7 +75191,7 @@
         " Events of a root, newest first, each with its call: those of the partitions, then those the kernel read from the",
         " archive files (@archived). Served after the root is read through its list view.",
         " @anchor none",
-        " @needs any"
+        " @permission any"
       ],
       "filename": "queries.sql",
       "insert_into_table": null
@@ -75520,7 +75520,7 @@
         " Calls of the kernel slower than 100 ms over the last week, from the tracing backend: the registry key, when, how long,",
         " the principal and the database round trips.",
         " @anchor none",
-        " @needs system",
+        " @permission system",
         " @source traces { name =~ \"(command|view|job|mcp) .+\" \u0026\u0026 duration \u003e 100ms } | select(span.sor.principal, span.sor.rt)"
       ],
       "filename": "queries.sql",
@@ -75694,7 +75694,7 @@
       "comments": [
         " Job attempts that failed over the last week, from the tracing backend: the job, when, its attempt and its error.",
         " @anchor none",
-        " @needs system",
+        " @permission system",
         " @source traces { name =~ \"job .+\" \u0026\u0026 status = error } | select(span.sor.attempt, statusMessage)"
       ],
       "filename": "queries.sql",
@@ -75822,10 +75822,10 @@
         }
       ],
       "comments": [
-        " Commands refused over the last day, from the metrics backend: by command, kind (capability, not_found, rejection)",
+        " Commands refused over the last day, from the metrics backend: by command, kind (permission, not_found, rejection)",
         " and false condition.",
         " @anchor none",
-        " @needs system",
+        " @permission system",
         " @source metrics sum by (command, kind, condition) (increase(sor_refusal_total[1d]))"
       ],
       "filename": "queries.sql",
@@ -76000,7 +76000,7 @@
         " The budgets of the registry and the p95 over one hour of their histogram, from the metrics backend; exceeded when the",
         " p95 is over the budget.",
         " @anchor none",
-        " @needs system",
+        " @permission system",
         " @source metrics max by (budget, histogram, sor_name) (sor_budget_milliseconds) or label_replace(1000 * histogram_quantile(0.95, sum by (le, sor_name) (rate(sor_browser_duration_seconds_bucket[1h]))), \"histogram\", \"browser\", \"\", \"\") or label_replace(1000 * histogram_quantile(0.95, sum by (le, sor_name) (rate(sor_command_duration_seconds_bucket[1h]))), \"histogram\", \"command\", \"\", \"\") or label_replace(1000 * histogram_quantile(0.95, sum by (le, sor_name) (rate(sor_view_duration_seconds_bucket[1h]))), \"histogram\", \"view\", \"\", \"\") or label_replace(1000 * histogram_quantile(0.95, sum by (le, sor_name) (rate(sor_job_duration_seconds_bucket[1h]))), \"histogram\", \"job\", \"\", \"\")"
       ],
       "filename": "queries.sql",
@@ -76265,7 +76265,7 @@
       "comments": [
         " Spans of a call, from the tracing backend: what ran, when, how long, its database round trips and how it ended.",
         " @anchor none",
-        " @needs system",
+        " @permission system",
         " @source trace ${call}"
       ],
       "filename": "queries.sql",
@@ -76421,7 +76421,7 @@
         " False conditions of the commands a call refused, from the tracing backend: the command, the kind of refusal, the",
         " condition.",
         " @anchor none",
-        " @needs system",
+        " @permission system",
         " @source trace ${call}"
       ],
       "filename": "queries.sql",
@@ -76598,7 +76598,7 @@
       "comments": [
         " Log lines of a call, from the logs backend.",
         " @anchor none",
-        " @needs system",
+        " @permission system",
         " @source logs {service_name=\"sor\"} | trace_id=\"${call}\""
       ],
       "filename": "queries.sql",
@@ -76900,7 +76900,7 @@
       "comments": [
         " Rows a call changed: its events.",
         " @anchor none",
-        " @needs system"
+        " @permission system"
       ],
       "filename": "queries.sql",
       "insert_into_table": null
@@ -77263,7 +77263,7 @@
       "comments": [
         " Deliveries with their connection and state; a connection lists its own by a filter on connection_id.",
         " @anchor none",
-        " @needs master_data"
+        " @permission master_data"
       ],
       "filename": "delivery.sql",
       "insert_into_table": null
@@ -78197,7 +78197,7 @@
       "comments": [
         " Activities of a user over a period, with the billing of their task, by date and start.",
         " @anchor user_id user",
-        " @needs activity"
+        " @permission activity"
       ],
       "filename": "activity.sql",
       "insert_into_table": null
@@ -78972,7 +78972,7 @@
       "comments": [
         " Activities in reach over a period. Unordered: the wrap sorts, so a page stops early.",
         " @anchor user_id user",
-        " @needs activity"
+        " @permission activity"
       ],
       "filename": "activity.sql",
       "insert_into_table": null
@@ -79747,7 +79747,7 @@
       "comments": [
         " Activities of the team over a period; the validation list filters them by the action validatable. Unordered: the wrap sorts.",
         " @anchor user_id team",
-        " @needs validation"
+        " @permission validation"
       ],
       "filename": "activity.sql",
       "insert_into_table": null
@@ -80155,7 +80155,7 @@
       "comments": [
         " Expense lines of an activity with their amounts and whether their type goes by quantity.",
         " @anchor user_id user",
-        " @needs expense"
+        " @permission expense"
       ],
       "filename": "activity.sql",
       "insert_into_table": null
@@ -80325,7 +80325,7 @@
       "comments": [
         " Expenses of activities that have a receipt, with the hash of the receipt file: the input of the OCR.",
         " @anchor user_id user",
-        " @needs ocr"
+        " @permission ocr"
       ],
       "filename": "activity.sql",
       "insert_into_table": null
@@ -80679,7 +80679,7 @@
       "comments": [
         " Folders for choices, labelled \"project / folder path\", with whether activities can be entered.",
         " @anchor none",
-        " @needs any"
+        " @permission any"
       ],
       "filename": "folder.sql",
       "insert_into_table": null
@@ -80776,7 +80776,7 @@
       "comments": [
         " The JSON document of an invoice: company, client, project, period, lines, expenses, totals.",
         " @anchor none",
-        " @needs invoice"
+        " @permission invoice"
       ],
       "filename": "invoice.sql",
       "insert_into_table": null
@@ -81403,7 +81403,7 @@
       "comments": [
         " Projects for choices, labelled \"client / project\", with their own name and whether activities can be entered.",
         " @anchor none",
-        " @needs any"
+        " @permission any"
       ],
       "filename": "project.sql",
       "insert_into_table": null
@@ -81626,7 +81626,7 @@
       "comments": [
         " Principals for choices: name, kind and whether archived.",
         " @anchor none",
-        " @needs any"
+        " @permission any"
       ],
       "filename": "user.sql",
       "insert_into_table": null
@@ -81693,7 +81693,7 @@
       "comments": [
         " Team reach each group grants to its members, one row per extent.",
         " @anchor none",
-        " @needs master_data"
+        " @permission master_data"
       ],
       "filename": "user_group.sql",
       "insert_into_table": null
@@ -81946,7 +81946,7 @@
       "comments": [
         " Exports of an invoice to the accounting system: state, attempts and last detail.",
         " @anchor none",
-        " @needs invoice"
+        " @permission invoice"
       ],
       "filename": "accounting_export.sql",
       "insert_into_table": null
@@ -82172,7 +82172,7 @@
       "comments": [
         " Split of an activity by hour class, plus the part outside any class.",
         " @anchor user_id user",
-        " @needs activity"
+        " @permission activity"
       ],
       "filename": "activity_class.sql",
       "insert_into_table": null
@@ -82466,7 +82466,7 @@
         " Hours and vacation balances per user in reach over [date_from, date_to], nothing after today, in minutes.",
         " Carried = done minus due from the first work period of the user to date_from excluded.",
         " @anchor user_id user",
-        " @needs activity"
+        " @permission activity"
       ],
       "filename": "balance.sql",
       "insert_into_table": null
@@ -82585,7 +82585,7 @@
       "comments": [
         " Folders having an estimate: estimated and spent (real) durations.",
         " @anchor none",
-        " @needs any"
+        " @permission any"
       ],
       "filename": "folder_budget.sql",
       "insert_into_table": null
@@ -82786,7 +82786,7 @@
       "comments": [
         " Tasks allowed in a folder, not archived.",
         " @anchor none",
-        " @needs any"
+        " @permission any"
       ],
       "filename": "folder_task_allowed.sql",
       "insert_into_table": null
@@ -83507,7 +83507,7 @@
       "comments": [
         " Activities of an invoice: attached once invoiced, candidates while draft.",
         " @anchor none",
-        " @needs invoice"
+        " @permission invoice"
       ],
       "filename": "invoice_activity.sql",
       "insert_into_table": null
@@ -83643,13 +83643,13 @@
       "comments": [
         " Projects with billable activities over a period and no draft invoice overlapping it: the invoices a run creates.",
         " @anchor none",
-        " @needs invoice"
+        " @permission invoice"
       ],
       "filename": "invoice_run_candidates.sql",
       "insert_into_table": null
     },
     {
-      "text": "with recursive p as (\n    select u.id, u.subject, u.kind, u.name, u.lang,\n           case when bool_or(g.admin) then enum_range(null::fn)\n                else coalesce(array_agg(distinct gf.fn) filter (where gf.fn is not null), '{}') end as functions,\n           coalesce(array_agg(distinct gt.team) filter (where gt.team is not null), '{}') as team\n    from \"user\" u\n    left join user_group_member m on m.user_id = u.id\n    left join user_group g on g.id = m.user_group_id\n    left join user_group_fn gf on gf.user_group_id = g.id\n    left join user_group_team gt on gt.user_group_id = g.id\n    where u.subject = any($1::text[]) and not u.archived\n    group by u.id\n), tree as (\n    select p.id as root_id, u.id from p join \"user\" u on u.manager_id = p.id\n    where 'tree' = any(p.team)\n    union\n    select t.root_id, u.id from tree t join \"user\" u on u.manager_id = t.id\n)\nselect p.subject, p.id, p.kind, p.name, p.lang, p.functions,\n       jsonb_build_object('team', to_jsonb(t.ids), 'user', to_jsonb(p.id || t.ids)) as reach\nfrom p\ncross join lateral (\n    select coalesce(array_agg(u.id order by u.id), '{}') as ids\n    from \"user\" u\n    where u.id \u003c\u003e p.id\n      and ('all' = any(p.team) and u.kind = 'human'\n           or 'direct' = any(p.team) and u.manager_id = p.id\n           or u.id in (select tree.id from tree where tree.root_id = p.id))\n) t",
+      "text": "with recursive p as (\n    select u.id, u.subject, u.kind, u.name, u.lang,\n           case when bool_or(g.admin) then enum_range(null::permission)\n                else coalesce(array_agg(distinct gp.permission) filter (where gp.permission is not null), '{}') end as permissions,\n           coalesce(array_agg(distinct gt.team) filter (where gt.team is not null), '{}') as team\n    from \"user\" u\n    left join user_group_member m on m.user_id = u.id\n    left join user_group g on g.id = m.user_group_id\n    left join user_group_permission gp on gp.user_group_id = g.id\n    left join user_group_team gt on gt.user_group_id = g.id\n    where u.subject = any($1::text[]) and not u.archived\n    group by u.id\n), tree as (\n    select p.id as root_id, u.id from p join \"user\" u on u.manager_id = p.id\n    where 'tree' = any(p.team)\n    union\n    select t.root_id, u.id from tree t join \"user\" u on u.manager_id = t.id\n)\nselect p.subject, p.id, p.kind, p.name, p.lang, p.permissions,\n       jsonb_build_object('team', to_jsonb(t.ids), 'user', to_jsonb(p.id || t.ids)) as reach\nfrom p\ncross join lateral (\n    select coalesce(array_agg(u.id order by u.id), '{}') as ids\n    from \"user\" u\n    where u.id \u003c\u003e p.id\n      and ('all' = any(p.team) and u.kind = 'human'\n           or 'direct' = any(p.team) and u.manager_id = p.id\n           or u.id in (select tree.id from tree where tree.root_id = p.id))\n) t",
       "name": "Principal",
       "cmd": ":many",
       "columns": [
@@ -83784,7 +83784,7 @@
           "array_dims": 0
         },
         {
-          "name": "functions",
+          "name": "permissions",
           "not_null": false,
           "is_array": false,
           "comment": "",
@@ -83805,7 +83805,7 @@
           },
           "is_sqlc_slice": false,
           "embed_table": null,
-          "original_name": "functions",
+          "original_name": "permissions",
           "unsigned": false,
           "array_dims": 0
         },
@@ -83860,7 +83860,7 @@
         }
       ],
       "comments": [
-        " Principals of the given identity-provider subjects: subject, id, kind, name, language, functions",
+        " Principals of the given identity-provider subjects: subject, id, kind, name, language, permissions",
         " (union of their groups; an admin group grants all) and named reaches (self is the kernel's):",
         " team = the union of the extents their groups grant (user_group_team), user = self and team. Archived principals are absent.",
         " @anchor none"
@@ -84166,7 +84166,7 @@
         " Per folder and its project, over the activities of a period: durations, services, expenses billed and reimbursed,",
         " realized (services and expenses billed), invoiced, balance (realized minus invoiced). Invoiced activities use their frozen values.",
         " @anchor none",
-        " @needs invoice"
+        " @permission invoice"
       ],
       "filename": "profitability.sql",
       "insert_into_table": null
@@ -84556,7 +84556,7 @@
       "comments": [
         " Profitability with the cost (counted minutes times hourly cost) and the margins on services and on balance.",
         " @anchor none",
-        " @needs cost"
+        " @permission cost"
       ],
       "filename": "profitability_cost.sql",
       "insert_into_table": null
@@ -84839,7 +84839,7 @@
         " Revenue lines of a period, one per activity (services) and one per expense (expenses billed), with their date, project,",
         " folder and user: realized and invoiced amounts as in profitability.",
         " @anchor none",
-        " @needs invoice"
+        " @permission invoice"
       ],
       "filename": "revenue.sql",
       "insert_into_table": null
@@ -85091,7 +85091,7 @@
       "comments": [
         " Days of a user over a period: minutes due and counted, public holiday, whether the day is locked.",
         " @anchor user_id user",
-        " @needs activity"
+        " @permission activity"
       ],
       "filename": "timesheet_day.sql",
       "insert_into_table": null
