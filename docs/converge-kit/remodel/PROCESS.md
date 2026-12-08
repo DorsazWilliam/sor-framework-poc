@@ -95,7 +95,7 @@ Designed from the behaviours of level 3, never from the legacy structure, with `
 - aggregates: tables, children, stored inputs, stamps, nesting;
 - projections: derived values, named conditions;
 - actions and commands: before, effect, after;
-- access: roles, capabilities, reach, anchors;
+- access: roles, permissions, reach, anchors;
 - views and screens;
 - jobs, services, connectors;
 - each setting: kept as data on the tenant's root and read by a condition or a projection, or unified, with its fate stated.

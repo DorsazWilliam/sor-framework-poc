@@ -10,7 +10,7 @@ The slice built on it: time entry, expenses, validation, hour and vacation balan
 - **A command is `When` + SQL effect + `Ensure`.** An *action* is a named set of conditions. The command locks its roots, reads the projection, checks `When` before the effect and `Ensure` after it. A refusal names the false conditions; the same data greys out the button in the UI.
 - **Locks between roots are structural.** A table is a root or a child of a root; a root can live *under* another root. Writers of the lower root hold the upper one shared, so a period lock and a time entry cannot interleave.
 - **The effect writes its own event.** Each effect statement runs as `with eff as (… returning old, new) insert into event …`: one history row per changed row, impossible to forget.
-- **Access is data.** Capability = role → commands and views. Reach = rows related to the principal by data, resolved once per request. An anchored query without `@reach` fails the build. An agent acting for a human gets the intersection.
+- **Access is data.** Permission = a named right a group grants; each command and view declares the permission it needs. Reach = rows related to the principal by data, resolved once per request. An anchored query without `@reach` fails the build. An agent acting for a human gets the intersection.
 - **The registry is data, not generated code.** Static SQL compiled by sqlc, types read from Postgres, a few Go declarations per aggregate. HTTP + OpenAPI, MCP, CLI, live updates and the generic UI all derive from that one registry.
 - **Live is invalidation.** A commit notifies (root table, ids); clients re-run the views that read those roots.
 

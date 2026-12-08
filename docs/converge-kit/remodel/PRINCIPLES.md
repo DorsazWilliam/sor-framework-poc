@@ -32,14 +32,14 @@ Three kinds of edges, none may have a cycle; a cycle means a boundary is wrong.
 
 ## Access
 16. Principal: whoever acts, human, agent or service. An agent acting for a human gets the intersection of both rights; both are recorded.
-17. Capability: which commands and views a role may use. Nothing is open by default.
+17. Permission: a named right a group grants; each command and view declares the permission it needs. Nothing is open by default.
 18. Reach: which records a principal may see or act on, defined by data relations (themselves, the people they manage, their projects). A principal can have several named reaches.
 19. Every view and command declares which reach filters it, or explicitly none. A record outside reach does not exist for that principal.
-20. Sensitive data is separate: its own records, its own capability.
+20. Sensitive data is separate: its own records, its own permission.
 
 ## Surfaces
 21. Read through views, write through commands. A work queue is "the records where I can do X": a view filtered by an action.
-22. The interface holds no rule. A button is enabled when action, reach and capability are true; disabled, it names its false conditions.
+22. The interface holds no rule. A button is enabled when action, reach and permission are true; disabled, it names its false conditions.
 23. Customization uses the same parts: a custom field is a typed fact; a custom workflow is facts, conditions and commands.
 
 ## Code shape

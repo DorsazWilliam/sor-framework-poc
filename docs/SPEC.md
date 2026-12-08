@@ -11,7 +11,7 @@ Le registry est une donnée, pas du code généré :
 - Les fichiers `x.sql` des sujets (§3 : tables, projections, puis queries des views et des effets) et ceux du kernel = tout le SQL, statique, compilé par sqlc
 - sqlc produit un manifest JSON (`gen/sqlc.json`) : texte des queries, params nommés, commentaires
 - Postgres est l'autorité des types : au démarrage le kernel prépare chaque query (types des params et des colonnes) et lit le catalog (tables, colonnes, FK, commentaires)
-- Les déclarations Go d'un sujet (`x.go`) ajoutent ce que le SQL ne dit pas : roots, anchors, capabilities, actions, commands, jobs, écrans
+- Les déclarations Go d'un sujet (`x.go`) ajoutent ce que le SQL ne dit pas : roots, anchors, permissions, actions, commands, jobs, écrans
 - De ce registry sortent, sans code par opération : HTTP + OpenAPI (Huma), MCP, CLI, métadonnées de l'UI générique, client TypeScript
 
 Aucun Go généré. Un aggregate = un fichier SQL + quelques lignes de déclarations.
@@ -118,7 +118,7 @@ create function sor_append_only() returns trigger ...  -- raise, errcode 23514
 
 `event`, `run`, `file` et `archive` sont les registres du kernel : il les écrit lui-même (events par les effets, progress d'un run, enregistrement d'un blob). Toute autre row change par une command.
 
-L'application complète une table ou une command du kernel en la déclarant à nouveau, dans `platform/` : les options s'ajoutent (`r.Table("delivery", Write("accounting_sync"))`, `r.Command("delivery.retry", Needs("invoice"))`).
+L'application complète une table ou une command du kernel en la déclarant à nouveau, dans `platform/` : les options s'ajoutent (`r.Table("delivery", Write("accounting_sync"))`, `r.Command("delivery.retry", Permission("invoice"))`).
 
 ## 6. Kernel : déclarations
 
@@ -129,7 +129,7 @@ r.Table(name, opts...)
     ChildOf(root, fkColumn)      // ses commands lockent le root parent ; sans cette option la table est root
     Under(root)                  // ses commands tiennent ce root en for share (toutes ses rows : une seule pour un singleton)
     Anchor(column, reach)        // rows visibles et modifiables si column ∈ reach du principal
-    Read(fn) / Write(fn)         // capability, obligatoires ; kernel.Any = tout principal authentifié, dit explicitement
+    Read(p) / Write(p)           // permission, obligatoires ; kernel.Any = tout principal authentifié, dit explicitement
     Guarded(columns...)          // colonnes hors CRUD générique (posées par des commands dédiées) ; les tampons le sont d'office
     Label(column)                // défaut "name"
     AppendOnly() / NoCRUD()
@@ -143,14 +143,14 @@ r.Command(name, opts...)
     When(action)                 // tenue par l'état avant l'effet
     Ensure(action)               // tenue par l'état après l'effet ; "table.action" = sur les roots touchés d'une autre table
     Effect(queries...)           // statements :exec du manifest, dans l'ordre
-    Needs(fn)                    // capability
+    Permission(p)                // la permission qu'elle demande
     Reach(name)                  // reach autre que celui de la table (ex. "team")
     Stamps(table, columns...)    // tampon (MODEL §1) qu'elle pose : elle seule le pose, une command Clears l'efface, aucune autre ne l'écrit
     Clears(command)              // efface les tampons de command
 r.Job(kind, fn, opts...)         // As(subject), Every(d), Unique()
 r.Reaction(command, jobKind)     // au commit de la command, le job est inséré dans la transaction
 r.OnInsert(table, jobKind)       // idem, un job par row insérée dans la table (le kernel : delivery → delivery.send)
-r.Run(name, candidatesView, perRootCommand, Needs(fn))
+r.Run(name, candidatesView, perRootCommand, Permission(p))
 r.Screen(spec)
 r.Nav(screenIds...)              // ordre de la navigation (§19)
 r.GroupIcon(group, icon)
@@ -159,7 +159,7 @@ r.Out(kind, fn)                  // traduction des deliveries vers les connectio
 
 Dérivé, jamais déclaré :
 
-- Les views : toute query `:many`/`:one` du manifest ; annotations dans son commentaire, toutes deux obligatoires : `@anchor <colonne> <reach>` ou `@anchor none` ; `@needs <fn>` ou `@needs any`
+- Les views : toute query `:many`/`:one` du manifest ; annotations dans son commentaire, toutes deux obligatoires : `@anchor <colonne> <reach>` ou `@anchor none` ; `@permission <p>` ou `@permission any`
 - L'input d'une view ou d'une command : les params de ses queries moins les params du kernel (`@reach`, `@self`, `@ids`), typés par Postgres
 - Les colonnes de sortie et leurs types : `PREPARE`
 - Les roots dont dépend une view (live) : `EXPLAIN (GENERIC_PLAN)` de la query complète → tables lues → roots
@@ -176,7 +176,7 @@ Nom d'une view dans le registry = nom sqlc en snake_case (`ActivityGrid` → `ac
 
 ### View
 
-1. principal → capability → reach (1 aller-retour)
+1. principal → permission → reach (1 aller-retour)
 2. `select coalesce(json_agg(t), '[]') from (<wrap>) t` : Postgres produit le JSON, le kernel le transmet tel quel (1 aller-retour)
 
 Wrap = `select <cols | group, agg> from (<query>) v where <filter> group by … order by … limit … offset …`. Colonnes validées contre les colonnes de sortie, valeurs en params. `@reach` reste dans la query.
@@ -201,7 +201,7 @@ Wrap = `select <cols | group, agg> from (<query>) v where <filter> group by … 
 
 Même ordre pour humain, agent, reaction et job.
 
-1. principal → capability → reach (aller-retour 1)
+1. principal → permission → reach (aller-retour 1)
 2. `begin` ; roots `Under` en `for share` ; roots en `for update`, ordre (table, id) ; lecture de la projection des roots (aller-retour 2)
 3. Root absent ou anchor hors reach → `not_found`
 4. `When` fausse sur un root → Rejection : pour chaque root, les conditions fausses et sa row de projection
@@ -236,7 +236,7 @@ returning tbl, row_id, root_table, root_id
 |---|---|---|
 | 200 | | `{"changed":[{"table","ids"}], "run": id?}` ou les rows d'une view |
 | 401 | `unauthenticated` | |
-| 403 | `forbidden` | `needs` |
+| 403 | `forbidden` | `permission` |
 | 404 | `not_found` | |
 | 409 | `rejected` | `action`, `rejected: [{id, conditions: [...], row}]` |
 | 409 | `constraint` | `constraint` |
@@ -246,21 +246,21 @@ returning tbl, row_id, root_table, root_id
 
 - Authentification : JWT de l'IdP, vérifié par JWKS ; cookie de session HttpOnly SameSite=Strict pour le navigateur (flow authorization code + PKCE côté serveur : `/auth/login`, `/auth/callback`, `/auth/logout`), `Authorization: Bearer` pour agents, CLI et services (client credentials)
 - `sub` → `user.subject` ; sujet inconnu → 403 ; claim `act_for` = sujet de l'humain pour qui l'agent agit
-- Contrat de l'application : la query `Principal(@subjects)` (`views/principal.sql`) rend par sujet `subject, id, kind, name, lang, functions fn[], reach jsonb` (`{"team":[…],"user":[…]}`)
-- Agent pour un humain : fonctions et reach = intersection des deux rows ; `@self` = l'humain ; l'event porte `principal_id` (agent) et `for_id` (humain)
+- Contrat de l'application : la query `Principal(@subjects)` (`views/principal.sql`) rend par sujet `subject, id, kind, name, lang, permissions permission[], reach jsonb` (`{"team":[…],"user":[…]}`)
+- Agent pour un humain : permissions et reach = intersection des deux rows ; `@self` = l'humain ; l'event porte `principal_id` (agent) et `for_id` (humain)
 - `self` est le reach du kernel : l'identité effective (`@self`), l'humain quand un agent agit pour lui ; les autres reach viennent de la query `Principal`
 - Reach, dans `Principal` : `team` = l'union des étendues que ses groupes donnent ; `user` = `self` ∪ `team`. L'étendue d'un groupe est une donnée, la view `user_group_team` (`domain/user_group.sql`, view du registry du même nom) : `direct` = ses subordonnés directs (`scope_direct`), `tree` = tout son arbre (`scope_tree`), `all` = tous les humains sauf lui (`scope_all`) ; un groupe `admin` donne les trois
-- Fonctions (enum `fn`) : activity, expense, invoice, invoice_state, period_lock, validation, cost, master_data, scope_direct, scope_tree, scope_all, accounting_sync, ocr ; un groupe `admin` les a toutes ; un principal a l'union de ses groupes
-- Rien n'est ouvert par défaut : une table sans `Read` et `Write`, une view sans `@needs` échouent au build ; `any` se dit
-- Le registry servi à un principal (`/api/meta`, tools MCP) ne contient que ce que sa capability permet : une seule fonction le filtre
-- Build : `sor check --static` (dans `go generate` et dans le Dockerfile) refuse une query sans `@anchor` ou sans `@needs`, et une query anchorée sans param `reach` ; il refuse aussi un `@needs` hors enum, une query `:exec` sans command, un label fr manquant
-- Donnée sensible = table ou view séparée avec sa capability : `cost_rate`, `activity_cost`, `profitability_cost`
+- Permissions (enum `permission`, accordées à un groupe par `user_group_permission`) : activity, expense, invoice, invoice_state, period_lock, validation, cost, master_data, scope_direct, scope_tree, scope_all, accounting_sync, ocr, system ; un groupe `admin` les a toutes ; un principal a l'union de ses groupes ; `scope_*` sont les permissions qui donnent l'étendue du reach `team` (`user_group_team`)
+- Rien n'est ouvert par défaut : une table sans `Read` et `Write`, une view sans `@permission` échouent au build ; `any` se dit
+- Le registry servi à un principal (`/api/meta`, tools MCP) ne contient que ce que ses permissions permettent : une seule fonction le filtre
+- Build : `sor check --static` (dans `go generate` et dans le Dockerfile) refuse une query sans `@anchor` ou sans `@permission`, et une query anchorée sans param `reach` ; il refuse aussi une permission hors enum `permission`, une query `:exec` sans command, un label fr manquant
+- Donnée sensible = table ou view séparée avec sa permission : `cost_rate`, `activity_cost`, `profitability_cost`
 - L'émetteur OIDC est une seule URL (`http://localhost:8090/default`) pour le navigateur et l'app ; dans compose, le client HTTP OIDC de l'app compose l'adresse `localhost:8090` vers `idp:8080`
 
 ## 9. Event log et live
 
 - Une row `event` par row changée ; `call` regroupe une invocation ; seed = chargement en masse, sans events
-- Historique d'une row : view kernel `history(root_table, root_id)`, servie après lecture du root par sa view liste (capability, reach)
+- Historique d'une row : view kernel `history(root_table, root_id)`, servie après lecture du root par sa view liste (permission, reach)
 - Partitions : une par semaine ISO (lundi 00:00 UTC), créées par `sor migrate` (semaine courante −1 à +4) et par le job `event.partition` (quotidien), dans `event_parts`
 - Archive (D58) : une table `append_only` partitionnée par semaine peut se déclarer `Archive(hot, retain)` (le kernel le fait pour `event` : 4 semaines chaudes, 10 ans gardés ; un réglage du tenant peut les changer). Le job kernel `archive` (quotidien, unique) prend chaque partition entièrement plus vieille que `hot` : il l'écrit en Parquet (zstd, rows triées par l'index de la table, pour `event` (root_table, root_id, at)), en un ou plusieurs fichiers : on passe au suivant au-delà de 256 MB, chaque fichier couvre donc une tranche de roots ; chaque fichier est enregistré par la primitive `file`, son pied relu et son nombre de rows comparé ; puis, dans une transaction, insère les rows `archive` et détache puis supprime la partition. Rejouable à chaque étape : une partition déjà archivée est vérifiée puis supprimée, un fichier déjà présent n'est pas réécrit (hash)
 - Rétention : une row `archive` plus vieille que `retain` est supprimée ; `file.gc` supprime alors son blob
@@ -283,7 +283,7 @@ returning tbl, row_id, root_table, root_id
 ## 11. Fichiers
 
 - Upload : le client calcule le sha256 ; `POST /api/files/presign {hash, size, type}` → URL PUT signée 5 min, checksum sha256 signé (le storage refuse un contenu différent), ou `exists` ; `POST /api/files {hash, name, type}` → `HEAD` du blob → row `file` → `{id}` ; puis une command attache l'id à une row
-- Download : `POST /api/file {view, params, id, column}` → le kernel exécute la view (capability, reach) filtrée sur `id`, lit la colonne (id de file) → URL GET signée 5 min `{url, name, type}`
+- Download : `POST /api/file {view, params, id, column}` → le kernel exécute la view (permission, reach) filtrée sur `id`, lit la colonne (id de file) → URL GET signée 5 min `{url, name, type}`
 - URLs signées pour l'endpoint public du storage (`http://localhost:8333`) ; l'app parle au storage par son nom interne
 - Généré : job → view (JSON) + template Typst → PDF → blob par son hash → row `file` → command d'attache ; `typst compile --ignore-system-fonts --creation-timestamp <epoch de la donnée>` ; même donnée = mêmes octets = même hash
 
@@ -304,7 +304,7 @@ returning tbl, row_id, root_table, root_id
 | `POST /api/c/{command}` | command ou run |
 | `GET /api/live?after=<cursor>` | long-poll JSON |
 | `GET /api/meta` | registry pour l'UI et les agents |
-| `GET /api/me` | principal, fonctions, reach |
+| `GET /api/me` | principal, permissions, reach |
 | `GET /api/labels/{lang}` | labels |
 | `POST /api/files/presign`, `POST /api/files`, `POST /api/file` | fichiers |
 | `GET /openapi.json` | une opération par view et par command, schemas exacts |
@@ -321,7 +321,7 @@ Le serveur et l'UI s'accordent sur ces formes, exactement.
 ```ts
 // GET /api/me
 type Me = { id: number; self: number /* identité effective */; name: string; kind: string; lang: "fr"|"de"|"en";
-            functions: string[]; reach: Record<string, number[]>; for?: { id: number; name: string } }
+            permissions: string[]; reach: Record<string, number[]>; for?: { id: number; name: string } }
 
 // GET /api/meta
 type Col = { name: string;
@@ -336,12 +336,12 @@ type Table = { name: string; root: string /* elle-même si root */; child_fk?: s
                columns: (Col & { guarded: boolean; stamp?: string /* command qui pose le tampon */; has_default: boolean })[];
                conditions: string[]; condition_sources: Record<string, string[]> /* roots lus par condition */;
                actions: Record<string, string[]>; upstream: string[] /* roots en amont, d'un root */; description?: string }
-type View = { name: string; params: Col[]; columns: Col[]; roots: string[]; needs: string;
+type View = { name: string; params: Col[]; columns: Col[]; roots: string[]; permission: string;
               anchor?: { column: string; reach: string }; subject: string /* <place>/<name> */; owner?: string /* root du grain */;
               description?: string }
 type Command = { name: string; table: string; kind: "create" | "update" | "delete" | "custom" | "run";
                  ids: boolean /* prend des ids de rows */; rootless: boolean; input: Col[] /* hors ids */; when?: string; ensure?: string;
-                 reach?: string; needs: string;
+                 reach?: string; permission: string;
                  effects: { query: string; op: "insert" | "update" | "delete" | "lock"; table: string; columns: string[] }[];
                  stamps: { table: string; columns: string[] }[]; clears?: string; description?: string }
 type Wrap = { filter?: ({ col: string; op: string; value?: unknown } | { action: string })[]; sort?: { col: string; dir: "asc" | "desc" }[];
@@ -353,14 +353,14 @@ type Tile = { title: string /* clé de label, à défaut le texte */; view: stri
 type Screen = { id: string; group: string; icon?: string /* nom d'icône de l'app */; views: string[]; defaults: Record<string, string>; table?: string;
                 commands: string[]; wrap?: Wrap; children: Screen[]; link?: Record<string, string>; component?: string; tiles: Tile[] }
 type Meta = { version: string /* empreinte du registry */; tables: Table[]; views: View[]; commands: Command[]; screens: Screen[];
-              enums: Record<string, string[]>; functions: string[]; groups: string[] }
+              enums: Record<string, string[]>; permissions: string[]; groups: string[] }
 
 // POST /api/v/{view}       body: { params?: Record<string, unknown> } & Wrap
 //   200: tableau JSON des rows, tel que produit par Postgres ; avec group/agg : colonnes de group + "<fn>_<col>" ("count" pour count)
 // POST /api/c/{command}    body: create {…colonnes} | update {ids, …colonnes} | delete {ids} | custom {ids, …input} | rootless {…input} | run {…params}
 //   200: { call: string /* = e du live */; changed: { table: string; ids: number[] }[];
 //          ids: number[] /* roots de la command, créés compris ; une row enfant créée est dans changed */; run?: number }
-// erreurs: application/problem+json { status, title, code, needs?, action?, rejected?: { id: number; conditions: string[]; row: object }[], constraint?, errors? }
+// erreurs: application/problem+json { status, title, code, permission?, action?, rejected?: { id: number; conditions: string[]; row: object }[], constraint?, errors? }
 // GET /api/live?after=      { cursor: string; keys: { t: string; ids?: number[]; c: string; e: string }[]; reset: boolean }
 // GET /api/labels/{lang}   { [key: string]: string }
 // POST /api/files/presign  { hash, size, type } → { exists: boolean; url?: string; headers?: Record<string, string> }
@@ -382,7 +382,7 @@ Règles de lecture du contrat :
 
 ### MCP
 
-- Un tool par command et par view permises au principal (`tools/list` filtré par capability) ; nom = nom du registry ; input schema = le même que HTTP ; views : `params` + champs du wrap
+- Un tool par command et par view permises au principal (`tools/list` filtré par permission) ; nom = nom du registry ; input schema = le même que HTTP ; views : `params` + champs du wrap
 - Rejection → `isError: true` + `structuredContent` identique au corps HTTP
 - Resource `screen://{id}` : l'arbre de l'écran (views, commands, enfants), ids stables
 
@@ -408,7 +408,7 @@ Règles de lecture du contrat :
 
 `sor docs` écrit un seul fichier HTML, sans réseau : la page `cmd/sor/docs.html` (embarquée), ses fonts Geist et Geist Mono en data URI, et un objet JSON que son script lit pour construire chaque page (routes `#/…`, barre latérale, palette Ctrl+K, clair et sombre).
 
-- Données : le registry tel que `/api/meta` le sert à un admin (tables et colonnes, tampons, conditions et leurs sources, actions, commands et ce qu'écrit chaque statement, views avec sujet et owner, `upstream` de chaque root, écrans, enums, functions) ; les déclarations que `/api/meta` ne porte pas : le sujet qui déclare chaque table, les jobs (`As`, `Every`, `Unique`), les reactions, les `OnInsert`, la description de chaque statement d'effet et de la query `Principal` ; les groupes de la database (`user_group`, leurs functions, `user_group_team`)
+- Données : le registry tel que `/api/meta` le sert à un admin (tables et colonnes, tampons, conditions et leurs sources, actions, commands et ce qu'écrit chaque statement, views avec sujet et owner, `upstream` de chaque root, écrans, enums, permissions) ; les déclarations que `/api/meta` ne porte pas : le sujet qui déclare chaque table, les jobs (`As`, `Every`, `Unique`), les reactions, les `OnInsert`, la description de chaque statement d'effet et de la query `Principal` ; les groupes de la database (`user_group`, leurs permissions, `user_group_team`)
 - La database est nécessaire : les colonnes, les conditions, leurs sources (`EXPLAIN`), les colonnes des views viennent du catalog au démarrage du registry, et les rôles sont des rows
 - Pages : Overview (aggregates métier par profondeur dans le graphe des roots ; platform à part = tables déclarées hors de `domain/`), aggregate (composition, voisins à un saut, lifecycle, commands, accès, views, jobs), command (le pipeline), Access (vérificateur sur un arbre d'exemple, chaîne d'attribution, reach), Views et view (lignée : roots lus → view → écrans), rôle, condition, Declared, How it works
 - Voisins : les arêtes `upstream` ; le lien est une colonne FK (hors tampon), un tampon (`Stamps` d'une command de l'aval), sinon un nom que le SQL de l'aggregate utilise
@@ -426,7 +426,7 @@ Données de base (`domain/` : user, user_group, company, account, project, folde
 | `user` | kind (human, agent, service), subject unique, name, manager_id, lang, archived | root ; Write master_data |
 | `user_group` | name unique, admin | root ; Write master_data |
 | `user_group_member` | user_group_id, user_id | child de user_group |
-| `user_group_fn` | user_group_id, fn | child de user_group |
+| `user_group_permission` | user_group_id, permission | child de user_group |
 | `account` | external_id unique, name, address, archived | root ; Write master_data |
 | `project` | external_id unique, account_id, name, rate, entry_closed, archived, lead_user_id | root ; Write master_data |
 | `folder` | project_id, parent_id, name, rate, estimated_min, entry_closed | root ; Write master_data |
@@ -514,21 +514,21 @@ Actions :
 | Command | Déclaration | Effet |
 |---|---|---|
 | CRUD de chaque table | générique | |
-| `activity.validate` | When validatable ; Needs validation ; Reach team ; Stamps activity | validated_by = @self, validated_at = sor_now() |
-| `activity.unvalidate` | When unvalidatable ; Needs validation ; Reach team ; Clears activity.validate | remet à null |
-| `expense.attach_receipt` | On expense ; When + Ensure editable ; Needs expense | receipt_file_id ; reaction → `ocr.read` |
-| `expense.apply_ocr` | On expense ; When editable ; Needs ocr | ocr_amount ; amount s'il est vide |
-| `invoice.mark_invoiced` | When invoiceable ; Ensure billed ; Needs invoice_state ; Stamps invoice, activity, expense | 1. lock des activities candidates par id ; 2. tampon des activities lockées (`@locked`) : `invoice_id` et `frozen_*` lus dans `activity_p`, en un statement ; 3. tampon de leurs expenses ; 4. invoiced_at/by |
-| `invoice.back_to_draft` | When revertible ; Needs invoice_state ; Clears invoice.mark_invoiced | efface les tampons des expenses et des activities, puis invoiced_at/by |
-| `invoice.print` | Needs invoice | aucun ; reaction → `invoice.render` |
-| `invoice.attach_pdf` | Needs invoice | pdf_file_id |
-| `invoice.export` | When exportable ; Needs invoice | insère la `delivery` : les rows de `invoice_line` (une par activity, puis une par frais) en JSON ; le connector de la connection en fait le CSV à l'envoi |
-| `invoice.run` | Run ; candidats `invoice_run_candidates(date_from, date_to)` ; par root `invoice.create` ; Needs invoice | |
-| `delivery.retry` | Needs invoice | aucun ; reaction → `delivery.send` |
+| `activity.validate` | When validatable ; Permission validation ; Reach team ; Stamps activity | validated_by = @self, validated_at = sor_now() |
+| `activity.unvalidate` | When unvalidatable ; Permission validation ; Reach team ; Clears activity.validate | remet à null |
+| `expense.attach_receipt` | On expense ; When + Ensure editable ; Permission expense | receipt_file_id ; reaction → `ocr.read` |
+| `expense.apply_ocr` | On expense ; When editable ; Permission ocr | ocr_amount ; amount s'il est vide |
+| `invoice.mark_invoiced` | When invoiceable ; Ensure billed ; Permission invoice_state ; Stamps invoice, activity, expense | 1. lock des activities candidates par id ; 2. tampon des activities lockées (`@locked`) : `invoice_id` et `frozen_*` lus dans `activity_p`, en un statement ; 3. tampon de leurs expenses ; 4. invoiced_at/by |
+| `invoice.back_to_draft` | When revertible ; Permission invoice_state ; Clears invoice.mark_invoiced | efface les tampons des expenses et des activities, puis invoiced_at/by |
+| `invoice.print` | Permission invoice | aucun ; reaction → `invoice.render` |
+| `invoice.attach_pdf` | Permission invoice | pdf_file_id |
+| `invoice.export` | When exportable ; Permission invoice | insère la `delivery` : les rows de `invoice_line` (une par activity, puis une par frais) en JSON ; le connector de la connection en fait le CSV à l'envoi |
+| `invoice.run` | Run ; candidats `invoice_run_candidates(date_from, date_to)` ; par root `invoice.create` ; Permission invoice | |
+| `delivery.retry` | Permission invoice | aucun ; reaction → `delivery.send` |
 | `delivery.result` | interne (principal de la connection) | insère `delivery_result` |
-| `connection.pull` | Needs master_data | aucun ; reaction → job `connection.pull` |
-| `connection.advance` | Needs accounting_sync | cursor, pulled_at, pull_error |
-| `account.upsert_from_accounting`, `project.upsert_from_accounting` | Rootless ; Needs accounting_sync | `insert … on conflict (external_id) do update` |
+| `connection.pull` | Permission master_data | aucun ; reaction → job `connection.pull` |
+| `connection.advance` | Permission accounting_sync | cursor, pulled_at, pull_error |
+| `account.upsert_from_accounting`, `project.upsert_from_accounting` | Rootless ; Permission accounting_sync | `insert … on conflict (external_id) do update` |
 | `run.cancel` | On run | cancel_requested |
 
 Jobs : `ocr.read` (`domain/activity.go`, As svc-ocr : blob → `ocr.Amount` (tesseract, montant) → `expense.apply_ocr`), `invoice.render` (`domain/invoice.go`, principal de la command : `invoice_document` → `render.PDF` (Typst) → file → `invoice.attach_pdf`), `connection.pull` (`platform/connection.go`, As svc-accounting, Every 5 min et sur la command `connection.pull`).
@@ -537,7 +537,7 @@ Montant OCR : plus grand montant des lignes « total / montant / summe / betrag 
 
 ## 18. Domaine : views
 
-| View | Params | Anchor | Needs | Contenu |
+| View | Params | Anchor | Permission | Contenu |
 |---|---|---|---|---|
 | `timesheet` | user_id, date_from, date_to | user_id / user | | activities (projection) |
 | `timesheet_day` | user_id, date_from, date_to | user_id / user | | par jour : due_min, done_min, férié, verrouillé |
@@ -725,7 +725,7 @@ Formes :
 
 Les parties sont les mêmes dans tout look ; leur forme vient du look. Dimensions données pour `graphite`.
 
-- Navigation : groupes Temps, Facturation, Analyse, Données de base, Système ; écrans filtrés par capability. En `sidebar` : à gauche, 240 px, repliable à 48
+- Navigation : groupes Temps, Facturation, Analyse, Données de base, Système ; écrans filtrés par permission. En `sidebar` : à gauche, 240 px, repliable à 48
 - Barre du haut (40 px) : titre, commands de l'écran, recherche, à droite le menu utilisateur (langue, thème, look, déconnexion)
 - Contenu : params et filtres (36 px), liste, totaux collants, barre d'état (24 px : rows, sélection, état du live ; en `pages`, le pied de pagination)
 - Détail à droite (420 px, redimensionnable) : formulaire, onglets enfants, historique
@@ -739,7 +739,7 @@ Un composant `ViewScreen` rend toute `Screen` :
 - Params : un champ par param de la view, du type du param
 - Grid virtualisé maison (hauteur de row fixe, fenêtre par `translateY`, pages de 200 par offset) ; tri, filtre par colonne, group avec agrégats et drill-down, totaux = le wrap ; colonnes FK affichées par leur lookup ; formats par suffixe
 - Saved views : état (params, wrap, colonnes) dans `saved_view`
-- Commands : bouton actif = action vraie sur toutes les rows sélectionnées ∧ capability ; inactif → tooltip avec les labels des conditions fausses ; input restant → dialog généré ; run → dialog de progress avec annulation
+- Commands : bouton actif = action vraie sur toutes les rows sélectionnées ∧ permission ; inactif → tooltip avec les labels des conditions fausses ; input restant → dialog généré ; run → dialog de progress avec annulation
 - Formulaire généré depuis les colonnes de la Table : FK → Combobox sur lookup ; enum → Select ; bool → Checkbox ; date, `_min`, `_tod`, range `_tod`, tableau `_min`, numérique, texte ; colonne vers `file` → upload et aperçu
 - Rejection → Toast et marquage des rows, avec les labels des conditions
 
@@ -751,7 +751,7 @@ Une tuile est une view enveloppée, dessinée. Un dashboard est un écran qui a 
 - Formes : `number` (un agrégat, sans group), `bar` (verticale, `horizontal`, groupée, `stacked`), `line` (axe de temps), `donut` (cinq parts au plus, le reste regroupé), `progress` (deux agrégats par row : réalisé, cible), `heatmap` (un agrégat par jour, une année), `table` (les rows du wrap)
 - Les tuiles `number` qui se suivent se partagent une rangée à parts égales, sur toute la largeur, à toute largeur d'écran ; une tuile seule prend la rangée
 - Les params de l'écran (`Defaults`, barre de params) vont à chaque tuile dont la view a un param du même nom ; `Tile.params` les précise
-- Une tuile dont la view n'est pas permise au principal n'existe pas pour lui : le registry servi est déjà filtré. Capability, reach et live s'appliquent sans rien ajouter
+- Une tuile dont la view n'est pas permise au principal n'existe pas pour lui : le registry servi est déjà filtré. Permission, reach et live s'appliquent sans rien ajouter
 - Clic sur une tuile : l'écran `link` s'ouvre avec les params et le filtre de la tuile ; clic sur une marque : le même, filtré sur sa valeur d'axe
 - Une requête par tuile : le wrap rend déjà les agrégats. Les tuiles par défaut sont bornées par la période de l'écran
 - Dashboard personnel : l'état d'un écran à tuiles (params + tuiles) se sauve en `saved_view`, comme l'état d'un grid. Créer un dashboard = `saved_view.create` : faisable par un utilisateur ou par un agent via MCP, sans autre primitive. L'éditeur de tuiles dans l'UI n'est pas construit
@@ -759,7 +759,7 @@ Une tuile est une view enveloppée, dessinée. Un dashboard est un écran qui a 
 
 Graphiques (`ui/src/chart/`) : SVG fait main, `d3-scale` et `d3-shape` pour les échelles et les tracés. Couleurs par tokens (`--chart-1` à `--chart-6`, clair et sombre), formats des axes et infobulles par le `format` de la colonne, légende, infobulle, focus clavier sur les marques, titre accessible.
 
-Dashboard par défaut (groupe Analyse), tuiles selon la capability :
+Dashboard par défaut (groupe Analyse), tuiles selon les permissions :
 
 | Tuile | Forme | View |
 |---|---|---|
@@ -774,7 +774,7 @@ Dashboard par défaut (groupe Analyse), tuiles selon la capability :
 | Estimé / consommé par folder, top 10 | progress | `folder_budget` |
 | Marge par project, top 10 | bar horizontale | `profitability_cost` |
 
-Views ajoutées pour ces tuiles : `revenue(date_from, date_to)` (lignes de prestation et de frais avec leur date ; anchor none, needs invoice) et `folder_budget` (folders avec estimé : estimé, consommé ; anchor none, needs any).
+Views ajoutées pour ces tuiles : `revenue(date_from, date_to)` (lignes de prestation et de frais avec leur date ; anchor none, permission invoice) et `folder_budget` (folders avec estimé : estimé, consommé ; anchor none, permission any).
 
 Temps serveur par tuile sur 600k activities (une mesure) : 3 à 250 ms ; les plus lourdes agrègent `activity_p` sur l'année (« à valider » 234 ms, « marge par project » 246 ms). Le wrap ne trie pas sur un rapport de deux colonnes : « estimé / consommé » est trié par temps consommé.
 
@@ -817,7 +817,7 @@ Repères de mesure : `data-ready` sur la racine de l'écran quand ses données s
 
 ### Labels
 
-- Labels du registry : `labels/<lang>.json`, servis par le serveur, clés plates : `t.<table>`, `c.<colonne>`, `c.<table>.<colonne>`, `v.<view>`, `cmd.<command>`, `cond.<condition>`, `fn.<fn>`, `e.<enum>.<valeur>`, `s.<écran>`, `g.<groupe>`, `constraint.<nom>`
+- Labels du registry : `labels/<lang>.json`, servis par le serveur, clés plates : `t.<table>`, `c.<colonne>`, `c.<table>.<colonne>`, `v.<view>`, `cmd.<command>`, `cond.<condition>`, `permission.<permission>`, `e.<enum>.<valeur>`, `s.<écran>`, `g.<groupe>`, `constraint.<nom>`
 - Labels du shell et des composants : `ui/src/labels/<lang>.json`, clés `ui.<clé>`, dans le bundle
 - Français par défaut ; langue = `user.lang` ; nombres et dates par `Intl` (`de-CH` pour les nombres)
 - Les labels des éléments créés par l'admin sont leurs colonnes (`name`, `label`)
@@ -890,7 +890,7 @@ CASES (le model doit y tenir, sans les construire) :
 - S6 : contrainte unique → `constraint`
 - F5 : clôture = table child d'un root supérieur, invoices et paiements `under` ce root
 - A1, A3, S1 : reach nommés ; A2, C3 : views séparées ; A4, A5 : intersection ou droits propres
-- L1 à L4 : clés d'invalidation ; L3 = view sans anchor avec capability
+- L1 à L4 : clés d'invalidation ; L3 = view sans anchor avec permission
 - S7 : idempotence d'une command rejouée hors ligne, ouvert dans MODEL
 
 ## 25. Hors slice
@@ -908,11 +908,11 @@ Rien n'est écrit par opération : le kernel s'observe à ses points d'entrée, 
 
 - Traces OpenTelemetry : un span par requête HTTP (`otelhttp`), par command (`Kernel.Call`), par lecture de view, par job (River) et par appel MCP ; nom du span = clé du registry (`command activity.update`, `view activity_grid`, `job archive`) ; attributs communs : `sor.call`, `sor.principal`, `sor.for`, `sor.name`, `sor.rt` (allers-retours Postgres). Postgres par `otelpgx` (une span par query, nommée par sa query sqlc ; stats du pool)
 - `call` = trace id : une invocation qui reçoit un `traceparent` prend son trace id comme `call`, sinon le kernel en génère un ; chaque `event` porte donc le trace id de l'invocation qui l'a écrit. Un job a son propre `call` et sa propre trace, liée à celle de l'invocation qui l'a enfilé (span link) ; les roots d'un run partagent le `call` du run
-- Métriques (histogrammes et compteurs, attribut `sor.name` = clé du registry, cardinalité bornée par le registry) : `sor.command.duration`, `sor.view.duration`, `sor.job.duration`, `sor.refusal` (attributs `command`, `kind` : capability, not_found, rejection ; `condition` : chaque condition fausse), `sor.live.keys`, `sor.archive.rows`
+- Métriques (histogrammes et compteurs, attribut `sor.name` = clé du registry, cardinalité bornée par le registry) : `sor.command.duration`, `sor.view.duration`, `sor.job.duration`, `sor.refusal` (attributs `command`, `kind` : permission, not_found, rejection ; `condition` : chaque condition fausse), `sor.live.keys`, `sor.archive.rows`
 - Logs : `log/slog` reste l'API ; chaque ligne porte `trace_id` et `call` ; export OTLP par le pont `otelslog` (SDK logs de Go stable depuis v1.47)
 - Navigateur : le SPA pose `traceparent` sur ses requêtes (même origine) ; les repères `data-ready` et `data-saved` deviennent des mesures envoyées au serveur (`POST /api/telemetry`, OTLP relayé) : B1–B4, B9, B11 sont mesurés chez chaque utilisateur
 - Budgets : la table §23 est une donnée du registry, `r.Budget(id, ms, histogram, keys…)` déclaré par le sujet qui possède les clés (l'aggregate pour ses commands et views, l'écran pour `screen` et `saved`), exportée en gauge `sor.budget` ; une mesure navigateur va du dernier geste au repère (`screen <id>` : l'écran devient `data-fresh` ; `saved <id>` : `data-saved` change ; `command <name>` : tous les écrans redeviennent frais) ; chaque budget devient un objectif (p95 sur 1 h) calculé depuis les histogrammes ; un dépassement s'affiche dans l'écran Système et dans le backend
-- Écrans Système (groupe Système, capability `system`) : appels lents, refus par condition, jobs en échec, budgets, et « trace d'un appel » (ses spans, ses events, ses lignes de log, ses conditions fausses). Ce sont des views du kernel déclarées après les sujets : une annotation `@source <trace|traces|metrics|logs> <query>` dans `queries.sql` fait lire Tempo, Prometheus ou Loki par le proxy Grafana de `$OBS_URL`, rows typées en SQL, wrap comme toute view, aucun code par view ; une view sans roots n'est jamais fraîche dans le cache client ; elles passent donc par MCP : un agent lit la trace de ses propres appels
+- Écrans Système (groupe Système, permission `system`) : appels lents, refus par condition, jobs en échec, budgets, et « trace d'un appel » (ses spans, ses events, ses lignes de log, ses conditions fausses). Ce sont des views du kernel déclarées après les sujets : une annotation `@source <trace|traces|metrics|logs> <query>` dans `queries.sql` fait lire Tempo, Prometheus ou Loki par le proxy Grafana de `$OBS_URL`, rows typées en SQL, wrap comme toute view, aucun code par view ; une view sans roots n'est jamais fraîche dans le cache client ; elles passent donc par MCP : un agent lit la trace de ses propres appels
 - L'historique d'une row ouvre la trace de l'appel qui l'a changée ; une trace montre les rows qu'elle a changées
 - Contrat : `Col.link` (une colonne qui ouvre un écran avec sa valeur), la colonne `call` dans `history`, `POST /api/telemetry`, `r.Link`, `r.Budget`
 - Backend local : un container `obs` (`grafana/otel-lgtm` : collector OTLP, Tempo, Prometheus, Loki, Grafana) dans `compose.yaml`, port 3000 ; le kernel exporte en OTLP vers lui ; sans `OTEL_EXPORTER_OTLP_ENDPOINT`, rien n'est exporté et l'app tourne pareil
