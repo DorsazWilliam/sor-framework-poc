@@ -849,7 +849,7 @@ cross join lateral (
     join task t on t.id = x.task_id
     where x.id = any(array(select l.activity_id from invoice_item l where l.invoice_id = i.id))
     union all
-    select x.id, true, y.date, u.name, et.name, null, null, null, x.billed_amount
+    select x.id, true, y.date, u.name, et.name, null as description, null as minutes, null as rate, x.billed_amount
     from expense_p x
     join activity y on y.id = x.activity_id
     join "user" u on u.id = y.user_id
