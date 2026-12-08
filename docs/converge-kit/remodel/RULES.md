@@ -2,7 +2,7 @@
 
 This workspace holds the repositories of an existing product. The work: map the main product and write one spec of it, re-engineered on the framework's principles. The code of the product is never changed.
 
-Read `remodel/PROCESS.md` (the process, followed to the letter), `remodel/PRINCIPLES.md` (the principles the spec applies) and `remodel/STATE.md` (where the work stands; create it at the start).
+These rules apply to this work only; the workspace's own AGENTS.md / CLAUDE.md stay as they are. Read `remodel/PROCESS.md` (the process, followed to the letter), `remodel/PRINCIPLES.md` (the principles the spec applies) and `remodel/STATE.md` (where the work stands; create it at the start).
 
 ## Roles
 
