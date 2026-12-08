@@ -1,4 +1,4 @@
-Copy `CLAUDE.md` to the workspace root and the folder `remodel/` (PROCESS.md, PRINCIPLES.md) next to it. Start the session on opus, effort high, and paste:
+Copy `CLAUDE.md` to the workspace root and the folder `remodel/` (PROCESS.md, PRINCIPLES.md) next to it. Start the session on fable, effort high, and paste:
 
 ---
 

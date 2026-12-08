@@ -22,13 +22,13 @@ remodel/
 
 | Level | Who | Model | Effort |
 |---|---|---|---|
-| Orchestrator | main session | opus | high |
+| Orchestrator | main session | fable | high |
 | 0 Split | 1 agent | sonnet | medium |
 | 1 Slices | 1 agent per slice, all in parallel | sonnet | high |
 | 2 Open ends | 1 agent per batch of open ends | sonnet | high |
 | 3 Areas | 1 agent per area, in parallel | opus | high |
-| 4 Area specs | 1 agent per area, in parallel | opus | xhigh |
-| 5 Spec | orchestrator, or 1 agent | opus | xhigh |
+| 4 Area specs | 1 agent per area, in parallel | fable | xhigh |
+| 5 Spec | orchestrator, or 1 agent | fable | xhigh |
 
 ## 0. Split (one agent, then the PM reviews)
 
