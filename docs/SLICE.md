@@ -111,7 +111,7 @@ La feature slice que ce POC construit sur [MODEL.md](./MODEL.md) : saisie des he
 
 ## Écrans
 
-1. Saisie : journée et semaine au clavier ; fait main
+1. Saisie : journée et semaine au clavier ; fait main (construite comme le calendrier, SPEC §20, DECISIONS D55)
 2. Frais d'une activity : upload du ticket, montant pré-rempli par OCR, live
 3. À valider : liste du responsable, validation en masse, live
 4. Activities : grid générique, saved views

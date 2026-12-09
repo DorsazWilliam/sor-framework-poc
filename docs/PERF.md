@@ -4,6 +4,7 @@ Mesure unique du 2026-11-25 sur le code `012bd60`, sans réglage après coup. Do
 
 - Seed perf : 200 users, ~600k activities sur 3 ans, 38 914 invoices
 - Stack locale `docker compose` sur un poste Windows, pendant que d'autres conteneurs sans rapport tournaient (deux autres Postgres, un stack de 7 services) : les chiffres sont indicatifs, à ±20 %
+- Écran de saisie : la grille mesurée ici est remplacée par le calendrier, mesuré à sa livraison (B1 65 ms, B3 37–45 ms, [DECISIONS](./DECISIONS.md) D55) ; la campagne complète n'a pas été refaite depuis
 - Budgets : repères fixés avant toute mesure ([SPEC](./SPEC.md) §23). 100 ms et 1 s sont des seuils de perception connus ; les autres sont un jugement
 
 ## Résultat en trois lignes

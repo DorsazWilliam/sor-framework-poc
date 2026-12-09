@@ -2,6 +2,8 @@
 
 Journal des choix ouverts tranchés pour ce POC. Chaque entrée : la décision, ce qu'elle remplace, ses conséquences de 1er et de 2e ordre. Les changements du model sont aussi dans le journal de [MODEL.md](./MODEL.md).
 
+Une entrée n'est pas réécrite : celle qu'une autre remplace porte une ligne « Remplacé par ». Vocabulaire des entrées anciennes : avant D61, capability, `fn` et `@needs` désignent la permission ; avant D60, un module est un dossier du layout d'alors (D57), remplacé par un fichier par sujet.
+
 ## Model
 
 ### D1. Le temps entre par `sor_now()`
@@ -48,6 +50,7 @@ Journal des choix ouverts tranchés pour ce POC. Chaque entrée : la décision, 
 - Remplace : views relancées et diff poussé par le serveur
 - 1er ordre : serveur sans état d'abonnement ; un seul chemin pour une ou plusieurs instances ; reconnexion = tout relancer
 - 2e ordre : les roots d'une view sont dérivés du plan de sa query ; le filtrage par reach se fait sur les anchors portés par la clé
+- Remplacé par D56 pour le transport : un long-poll avec curseur au lieu du stream SSE ; clés d'invalidation et relance par le client restent
 
 ### D7. Le registry est une donnée
 
@@ -117,6 +120,7 @@ Journal des choix ouverts tranchés pour ce POC. Chaque entrée : la décision, 
 
 - Le serveur fait le flow authorization code + PKCE et pose le JWT en cookie HttpOnly ; agents et CLI envoient un bearer ; un seul chemin de vérification
 - 1er ordre : `EventSource` natif, pas de token dans le JavaScript
+- Remplacé en partie par D56 : le live est un long-poll (`fetch`), plus un `EventSource` ; le cookie reste
 
 ### D19. Upload direct signé avec checksum
 
@@ -134,6 +138,7 @@ Journal des choix ouverts tranchés pour ce POC. Chaque entrée : la décision, 
 ### D22. Hors slice
 
 - Archive Parquet, effacement, extensions WASM, webhooks, multi-tenant, OpenTelemetry, session replay : voir SPEC §25
+- Remplacé en partie : archive Parquet construite (D58), OpenTelemetry construite (D59) ; le reste est hors slice (SPEC §25, §26)
 
 ### D24. Formulation des projections, validée avant le code
 
@@ -143,18 +148,21 @@ Expérience sur Postgres 18, 600k activities, avant d'écrire le domaine. Une pr
 - Parallel-safe : aucune sous-requête corrélée dans une colonne. Mesuré : rentabilité sur tout l'historique 2.5 s avec `exists` et sous-requêtes scalaires, 0.6 s avec joins sur clé, containment de multirange et une fonction SQL `parallel safe`
 - 1er ordre : verrous de période lus comme multiranges ; classes d'heures par une fonction appelée seulement quand la durée touche un créneau ; `counted_min` entier
 - 2e ordre : `plan_cache_mode = force_custom_plan` (le plan générique d'une view paramétrée est 4× plus lent et sans parallélisme)
+- Remplacé par D29 pour les plans : plus de `force_custom_plan` global ; les deux règles de formulation restent
 
 ### D25. Pagination par id
 
 - Constat : sauter 5000 rows par `offset` à travers la projection coûte 250 ms, les joins s'exécutent pour les rows sautées
 - Décision : la colonne `id` d'une view est l'identité de sa row ; le kernel pagine sur les ids (seules les colonnes du tri et du filtre sont calculées), puis lit les rows de la page
 - 1er ordre : une page profonde coûte comme la première ; règle générale du wrap, aucune view n'est traitée à part
+- Forme SQL remplacée par D30 (lecture par tableau d'ids) ; le principe reste
 
 ### D26. Lock d'autres roots : un statement à part
 
 - Constat : en READ COMMITTED, un statement qui locke des rows et calcule depuis la projection lit les valeurs d'avant l'attente du lock
 - Décision : l'effet commence par un `select … for update` par id ; les statements suivants ont un snapshot postérieur. `mark_invoiced` : lock, rattachement, puis gel des valeurs lues dans la projection
 - 1er ordre : le check sur les colonnes figées devient `frozen ⇒ invoice_id`
+- Remplacé par D35 : le statement de lock rend `@locked`, le tampon s'écrit en un statement
 
 ### D27. Jobs : un aller-retour de plus
 
@@ -249,6 +257,7 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Constat : `payload jsonb` câblait le JSON ; le cas réel est un fichier de type CSV déposé chez la comptabilité
 - Décision : `content_type` + `body` ; l'effet de `invoice.export` construit le CSV en SQL, dans la transaction de la command
 - Hors slice : un contenu binaire ou volumineux (PDF par SFTP) = une delivery qui référence un `file`
+- Remplacé par D60 pour le format : l'effet livre les rows de `invoice_line` en JSON ; le connector du kind de la connection en fait le CSV à l'envoi (`r.Out`)
 
 ### D41. Migration des views : point ouvert
 
@@ -290,6 +299,7 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Polices et icônes : un look embarque les siennes quand leur licence le permet (Inter, Roboto ; Fluent, Tabler, Material Symbols, Lucide). La police et les icônes système d'une plateforme ne s'embarquent pas : `aluminium` demande la police du poste, exact sur un Mac, proche ailleurs
 - Écarté : un look de verre translucide (un navigateur donne un flou, pas une réfraction ; un grid de données blanc ne donne rien à voir à travers) ; un composant qui se ramifie sur le nom du look ; du code par look dans un écran
 - Trouvé en construisant, non corrigé : après un clic sur une row, le focus est sur l'élément de la row ; quand elle sort de la fenêtre virtuelle il tombe sur `body` et le clavier ne pilote plus le grid. Le smoke test lit le mois courant, vide dès que le mois change après le seed
+- Le focus perdu est corrigé à sa cause en D47
 
 ### D45. Formes de `linen` précisées en construisant
 
@@ -299,6 +309,7 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - 1er ordre : aucun champ ajouté au registry, aucun cas particulier par écran
 - 2e ordre : la lettre d'une command change avec la langue ; elle se lit toujours sur le bouton
 - Écarté : un raccourci déclaré par command dans le registry (une donnée de plus pour un seul look) ; les chiffres 1–9 (ne se lisent pas dans le label)
+- Remplacé en partie par D49 : la table des formes n'est plus fermée, les maquettes sont la cible entière
 - Construit : `linen` sur `main` (75152b8..4e3c9fd), `graphite` identique au pixel. Précisé en construisant : `N` exclu des lettres du floating quand l'écran a une création ; un dialog est une région, refusé il reste ouvert ; total en 15 px (20 px de la maquette ne tient pas dans une colonne de durée) ; texte atténué `#6b6b6b` pour tenir 4.5:1 sur un badge
 - Trouvé, non corrigé : popover plafonné à 360 px, « Se déconnecter » demande un défilement dans le menu utilisateur `searchable` ; saisie : barre de semaine décalée de 12 px par rapport au titre ; drawer : onglets décalés d'environ 20 px par rapport au titre
 
@@ -376,12 +387,12 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - 2e ordre : le calendrier est un composant du design system qui lit des formes (comme le grid) ; l'écran reste fait main et n'en lit aucune
 - Écarté : garder la grille comme vue de liste du calendrier (l'écran Activités montre déjà les activities en liste)
 - Construit : `a5a3758..feabf1c` ; B1 65 ms (30 ms au retour), B3 37–45 ms ; smoke vert. Abandonné de l'ancienne grille : vue jour, colonne montant
-- Trouvé, non corrigé : le stream live ne passe pas par le tunnel du PM ; `ceramic` montre « Créer » deux fois ; la carte défile avec la grille ; la légende coupe les labels longs ; des vacances sur plusieurs jours restent des blocs, pas une barre
+- Trouvé, non corrigé : le stream live ne passe pas par le tunnel du PM (corrigé par D56) ; `ceramic` montre « Créer » deux fois ; la carte défile avec la grille ; la légende coupe les labels longs ; des vacances sur plusieurs jours restent des blocs, pas une barre
 
 ### D56. Le live en long-poll avec curseur
 
 - Constat : un reverse proxy qui met en tampon les réponses en streaming (le tunnel du PM le fait, aucun header n'y change rien) ne laisse passer aucune clé SSE avant la fin de la réponse
-- Décision : `GET /api/live?after=<cursor>` rend `{cursor, keys, reset}` dès qu'une clé suit le curseur, sinon après 25 s ; le hub garde une fenêtre de 1024 clés par epoch ; un curseur perdu reçoit `reset`. Remplace le stream SSE de D9 / D18
+- Décision : `GET /api/live?after=<cursor>` rend `{cursor, keys, reset}` dès qu'une clé suit le curseur, sinon après 25 s ; le hub garde une fenêtre de 1024 clés par epoch ; un curseur perdu reçoit `reset`. Remplace le stream SSE de D6 / D18
 - Pourquoi : une réponse complète traverse tout proxy ; le serveur ne garde toujours aucun état par lecteur, seulement une fenêtre de clés
 - Construit : `a3e9655` ; clé vue dans un second navigateur en 0,93 s à travers le tunnel
 - Trouvé, non corrigé : `ViewScreen` dessine encore sa propre action principale au lieu de `ds/Primary.svelte` (deux sources) ; la règle `fit` des listes enfants touche aussi les drawers des autres écrans quand ils débordent
@@ -411,7 +422,7 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Constat : le MODEL prévoit OpenTelemetry et le replay ; seul existait `Server-Timing` et une ligne slog par requête
 - Décision : instrumenter les cinq points d'entrée du kernel, nommer spans et métriques par la clé du registry, faire du `call` le trace id, mesurer les budgets chez l'utilisateur depuis les repères existants, exposer l'observabilité comme views du kernel (écrans Système, MCP) ; backend local `grafana/otel-lgtm` (SPEC §26)
 - Pourquoi : zéro code par opération ; l'event log et les traces se rejoignent par une seule clé ; un agent peut se déboguer par les mêmes views qu'un humain
-- 2e ordre : `call` change d'origine (le trace id entrant) : D9 / §9 inchangés sur le fond, un job garde son propre `call`
+- 2e ordre : `call` change d'origine (le trace id entrant) : D33 / SPEC §9 inchangés sur le fond, un job garde son propre `call`
 - Écarté : Jaeger seul (pas de métriques ni de logs), SigNoz et Uptrace (plusieurs containers, 4 GB), ClickStack (lourd ; seul atout : le replay intégré, que le stockage `file` donne ici) 
 - Second lot : replay rrweb, masquage tiré des colonnes `personal`
 - Construit : `3c8ff9c..200fdd3` (OTel Go v1.48, otelpgx, `grafana/otel-lgtm`) ; River sans otelriver, un middleware dans `Work` (traceparent dans les metadata, span link) ; surcoût ~1–2 ms serveur, B3 dans le bruit
@@ -442,7 +453,7 @@ Une relecture indépendante du code (2026-11-25) a confirmé le cœur : un seul 
 - Trouvé, non corrigé : `pgschema apply` sur une base existante échoue (il supprime `csv_field` avant la view `invoice_csv` qui en dépend) ; une base neuve s'applique (même défaut que D41) ; pgschema n'applique pas les commentaires des colonnes de views : une base faite par `sor migrate` sert une OpenAPI sans ces descriptions
 - Construit (2e étape : architecture tests et déclarations) : `f9d72ea`. Déclaré : les tampons, `Stamps(table, colonnes…)` sur la command qui les pose et `Clears(command)` sur celle qui les efface (ils quittent `Guarded`) ; l'étendue du reach `team` qu'un groupe donne, view `user_group_team`, que `Principal` lit (le passage nom de fonction → étendue n'est écrit qu'une fois). Dérivé : ce qu'écrit chaque statement d'un effet (son texte), les roots que lit chaque condition (`EXPLAIN` de la condition seule sur la projection), le sujet et l'owner de chaque view (son fichier), le graphe des roots (`upstream`, depuis les noms que le SQL de l'aggregate utilise et `Under`). Tout est dans `/api/meta`, l'OpenAPI et les types TS. Tests : graphe sans cycle, écritures et tampons, imports sans database ; lectures contre la database (`CheckReads`). Chaque test a été vu échouer sur une violation jetable ; le code du domaine n'en a aucune ; `TestArchitecture` les joue sur le build
 - Écart : « ne lit un autre root que par sa projection » est précisé colonne par colonne. Une table d'un autre aggregate qui a une projection se lit dans les colonnes que la projection passe telles quelles (Postgres donne l'origine de chaque colonne) ou dans les tampons que l'aggregate lecteur pose ; une table sans projection, child comprise, est sa projection (MODEL §2) ; les views et fonctions qu'un aggregate crée dans son fichier sont publiées par lui. Pourquoi : la règle stricte (jamais la table, jamais une child, `views/` ne lit que des `_p`) refusait une quarantaine de lectures relevées à la main, aucune fausse : `invoice_p` lit son propre tampon sur l'activity, `principal` les membres d'un groupe, `folder_task_allowed` (que §3 range dans `views/`) une child, `balance` la fonction `work_due` ; passer par `activity_p` pour `folder_id` ou `date` aurait coûté la planification de ses 16 relations (D29) pour la même valeur
-- Écart : un effet peut ajouter une row à un registre (`append_only`) d'un autre aggregate : `invoice.export` écrit sa `delivery` (MODEL §14, l'outbox). D60 ne nommait que le tampon comme écriture croisée
+- Écart : un effet peut ajouter une row à un registre (`append_only`) d'un autre aggregate : `invoice.export` écrit sa `delivery` (MODEL §9, l'outbox). D60 ne nommait que le tampon comme écriture croisée
 - Écart : un tampon est posé par une command et effacé par celles qui le déclarent (`Clears`) : `invoice.back_to_draft`, `activity.unvalidate` ; MODEL §1 dit « écrites par sa seule command »
 - Écart : le graphe des roots sans cycle est le calcul de l'ordre des schemas (`Load`), une seule source ; son message nomme maintenant le cycle arête par arête. Les imports suivent toute la chaîne `kernel ← platform ← domain ← screens`, pas seulement `services/` et `connectors/` ; `connectors/fakeacct` n'importe pas le kernel (`Out` a la forme de `kernel.OutFunc` sans le nommer)
 - Trouvé, non corrigé : le corps d'une fonction SQL n'est pas lu par `CheckReads` (Postgres n'en garde pas les dépendances ; `work_due` lit `work_period_span` et `public_holiday`, permis) ; une lecture de row entière (`to_jsonb(t)`) d'une table brute ne montre pas ses colonnes ; le graphe lit les noms du SQL par mots : une colonne non qualifiée nommée comme une table compterait comme un usage

@@ -17,7 +17,7 @@ Cible : n'importe quelle web app ; optimisé pour les systems of record : donné
 ## 1. Données
 
 - Une database Postgres 18 par tenant
-- `schema.sql` par module = source of truth de la structure ; migrations par diff déclaratif (pgschema), vérifiées par squawk
+- Le SQL des sujets (`x.sql`, un par aggregate) = source of truth de la structure ; migrations par diff déclaratif (pgschema), vérifiées par squawk
 - Les tables sont la vérité ; une row change par une command
 - Stocké : les inputs, ce qu'un humain, un système ou le temps a décidé ou observé. Calculé : tout le reste, dans la projection
 - Tampon : ce qu'une décision pose sur une row (qui, quand, les valeurs observées à cet instant), en colonnes posées par sa seule command et remises à vide par la seule command déclarée qui l'annule ; valider et facturer en posent un. Une valeur que la projection d'un root lit pour décider vit sur la row de ce root
@@ -127,7 +127,7 @@ Même ordre pour humain, agent, reaction et job :
 
 ## 11. Surfaces
 
-- Le registry est une donnée : manifest sqlc (queries, params, commentaires) + catalog Postgres (types, FK) + déclarations des modules
+- Le registry est une donnée : manifest sqlc (queries, params, commentaires) + catalog Postgres (types, FK) + déclarations Go des sujets
 - Un registry de views et commands → HTTP JSON + live (Huma, OpenAPI), MCP (Go SDK officiel), CLI `sor`, client TypeScript ; tous dérivés, sans code par opération
 - UI : SPA Svelte 5 + TypeScript ; un écran = views live + commands
 - Bouton actif = action ∧ reach ∧ permission ; inactif, il nomme ses conditions fausses
@@ -156,11 +156,12 @@ ext/<x>/      extension : même forme, installée et retirée d'un bloc ; runtim
 test/         tests Go par l'API publique ; cases/<sujet>.sql
 gen/          manifest sqlc, OpenAPI
 ui/           shell SPA, composants génériques
-cmd/sor/      binaire : serve, migrate, check, docs, call, view, meta
+cmd/sor/      le binaire `sor` : serveur, migration, checks, documentation, client
 ```
 
-- Pas de module : la structure est le graphe des roots (§2), vérifié par `sor check` ; dépendances `kernel ← platform ← domain ← views ← screens`, `services` et `connectors` appelés par le domaine ; ordre des schemas calculé
+- Pas de module : la structure est le graphe des roots (§2), vérifié par `sor check` ; dépendances à sens unique `kernel ← platform ← domain ← screens`, `services` appelés par le domaine, `connectors` par le platform ; ordre des schemas calculé (kernel, platform, domain, views)
 - `sor docs` : site de documentation généré depuis le registry
+- Layout construit, règle par règle : [SPEC.md](./SPEC.md) §3
 
 - Go 1.27, net/http, pgx v5 ; un pool pgx par tenant, ouvert à la demande
 - Tenant = database (ce POC : une seule database)
@@ -175,7 +176,10 @@ cmd/sor/      binaire : serve, migrate, check, docs, call, view, meta
 - Custom fields en colonnes `_x` : à valider en pratique ; repli jsonb validé
 - Extensions : WASM, ou Go compilé par tenant
 - Idempotence d'une command rejouée par un client hors ligne (CASES S7)
-- Migration : le diff déclaratif a échoué sur des views empilées (les projections) ; piste : recréer views et fonctions, sans données, à chaque migration, et ne laisser au diff que les tables
+- Migration : le diff déclaratif (pgschema) a échoué en place sur des views empilées (les projections), ne renomme pas (un renommage = suppression puis création, données perdues) et n'applique pas les commentaires des colonnes de views ; piste : recréer views et fonctions, sans données, à chaque migration, ne laisser au diff que les tables, et déclarer les renommages
+- Frontières : `sor check` ne lit ni le corps d'une fonction SQL ni les colonnes d'une lecture de row entière ; le graphe des roots lit les noms du SQL par mots
+- Archive : l'historique d'un root sur 10 ans ouvre un fichier par semaine ; il manque un index root → périodes
+- Clôture : les soldes se reportent depuis la première activity ; un solde clôturé serait un input (une décision), pas une valeur dérivée ([PERF.md](./PERF.md))
 
 ## Journal
 
